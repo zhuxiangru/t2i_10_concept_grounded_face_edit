@@ -1,0 +1,14 @@
+operation_type	n	pct
+multi_person_edit	95216	27.51%
+clothing_edit	83447	24.11%
+accessory_edit	48936	14.14%
+other_human	26829	7.75%
+pose_action	24795	7.16%
+identity_swap	16608	4.80%
+stylize_symbolic	13671	3.95%
+hair_edit	12815	3.70%
+stylize_preserve_id	11171	3.23%
+face_edit	4591	1.33%
+body_edit	4576	1.32%
+age_gender	3407	0.98%
+TOTAL	346062	100.00%

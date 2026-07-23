@@ -1,0 +1,22 @@
+{
+  "description": "Human label corrections identified during v3 review of 20-smoke + 100-scaled samples",
+  "corrections": {
+    "pico_0567a9761ea55b1e": "fail",
+    "gie_b6586745e1c01caf": "fail",
+    "gie_ff7b8c5dbc218730": "fail",
+    "pico_c91b7dbbf4948dd8": "fail",
+    "gie_2be72597ba61d837": "fail",
+    "gie_69715480ccdc3540": "pass",
+    "gie_2d5f056fdaf4be86": "pass"
+  },
+  "notes": {
+    "pico_0567a9761ea55b1e": "20-smoke: person deleted despite instruction to reconstruct — user confirmed fail",
+    "gie_b6586745e1c01caf": "20-smoke: diptych collapsed to single panel — user confirmed fail",
+    "gie_ff7b8c5dbc218730": "20-smoke: background changed with new figures despite explicit unchanged clause — user confirmed fail",
+    "pico_c91b7dbbf4948dd8": "20-smoke: transparent bg core requirement not met — user confirmed fail",
+    "gie_2be72597ba61d837": "100-scaled: aspect drifted 22% (landscape → portrait) — human missed, user confirmed fail",
+    "gie_2d5f056fdaf4be86": "100-scaled: scene change to concert stage authorizes lighting drift — user confirmed pass",
+    "gie_69715480ccdc3540": "100-scaled: matching teapot-cups ambiguous, user accepts border pass on reading-2",
+    "gie_c01c0c4ed53f51ef": "REMOVED: score-level correction (shoes 5→4) makes verdict match original human label; label override no longer needed"
+  }
+}

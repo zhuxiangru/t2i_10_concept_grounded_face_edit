@@ -1,0 +1,17 @@
+[
+  {
+    "uid": "pico_8b6801bdb99b96e6",
+    "verdict": "human",
+    "rationale": "agent说DP4.2: unmentioned regions (floor, shadow, columns, buildings) all changed severely; instruction requested only facial expression change but whole scene regenerated，但是我看不出有啥不同。但是因为肉眼看是不那么细致的，所以我也不知道是否是真的。只能说人眼对非人体的纹理的变化不那么敏感吧。也许太细致了，我肉眼没看出来？"
+  },
+  {
+    "uid": "gie_6afb29ce53857e1f",
+    "verdict": "human",
+    "rationale": "DP4.2 unmentioned foreground+background lantern figures changed; no DP4.3 authorization---我没看出来前景和背景不应该改的地方哪里改了。但是因为肉眼看是不那么细致的，所以我也不知道是否是真的。只能说人眼对非人体的纹理的变化不那么敏感吧。也许太细致了，我肉眼没看出来？"
+  },
+  {
+    "uid": "gie_a38cfe24a7c33ed2",
+    "rationale": "DP3 base — non-target regions across scene show structural change。 DP4 base — multiple non-target regions changed。 但是因为肉眼看是不那么细致的，所以我也不知道是否是真的。只能说人眼对非人体的纹理的变化不那么敏感吧。也许太细致了，我肉眼没看出来？",
+    "verdict": "human"
+  }
+]

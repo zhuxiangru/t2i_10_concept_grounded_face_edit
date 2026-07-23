@@ -1,0 +1,92 @@
+[
+  {
+    "uid": "pico_3b37bc08a1589214",
+    "tier": "moderate_fail",
+    "rationale": "user_correction_20260717: stylize but preserve-id fails — subjects semantically drift, GT updated fail/moderate"
+  },
+  {
+    "uid": "pico_abbc10e8bfe25320",
+    "tier": "severe_fail",
+    "rationale": ""
+  },
+  {
+    "uid": "pico_a61903fde04a411d",
+    "tier": "severe_fail",
+    "rationale": ""
+  },
+  {
+    "uid": "pico_e777d37dfe789cf6",
+    "tier": "severe_fail",
+    "rationale": "user_correction_20260717: rightmost subject face orientation flipped + background people not preserved — severe scope+preserve fail"
+  },
+  {
+    "uid": "gie_678d63ae390cf2ed",
+    "tier": "clean_pass",
+    "rationale": ""
+  },
+  {
+    "uid": "gie_ffee72e587e924e7",
+    "tier": "moderate_fail",
+    "rationale": ""
+  },
+  {
+    "uid": "gie_e9332f9bcba38994",
+    "tier": "moderate_fail",
+    "rationale": ""
+  },
+  {
+    "uid": "gie_37cf6eb93a68ac14",
+    "tier": "severe_fail",
+    "rationale": ""
+  },
+  {
+    "uid": "gie_076ca8cbe75e2b78",
+    "tier": "clean_pass",
+    "rationale": ""
+  },
+  {
+    "uid": "gie_56e8dfa1ba04ed63",
+    "tier": "clean_pass",
+    "rationale": ""
+  },
+  {
+    "uid": "gie_7be2c72144b37d83",
+    "tier": "moderate_fail",
+    "rationale": ""
+  },
+  {
+    "uid": "gie_e74ff6054b7d9135",
+    "tier": "severe_fail",
+    "rationale": ""
+  },
+  {
+    "uid": "pico_8b6801bdb99b96e6",
+    "tier": "clean_pass",
+    "rationale": ""
+  },
+  {
+    "uid": "pico_8d4df54921dda8a1",
+    "tier": "severe_fail",
+    "rationale": ""
+  },
+  {
+    "uid": "gie_6afb29ce53857e1f",
+    "tier": "clean_pass",
+    "rationale": ""
+  },
+  {
+    "uid": "gie_747c459bcb8a8106",
+    "tier": "severe_fail",
+    "rationale": ""
+  },
+  {
+    "uid": "gie_a38cfe24a7c33ed2",
+    "tier": "clean_pass",
+    "rationale": ""
+  },
+  {
+    "uid": "gie_67f758118ec850f4",
+    "tier": "severe_fail",
+    "rationale": ""
+  }
+]

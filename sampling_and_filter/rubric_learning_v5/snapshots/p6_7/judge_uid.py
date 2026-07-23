@@ -1,0 +1,491 @@
+"""Phase A -> Classifier -> C -> Router -> D orchestrator: judge one UID end-to-end.
+
+v5 P6.6 pipeline:
+  Phase A: ROI Detector (1 MLLM call) -> list of ROIs
+  Phase A.5: M/P/F Classifier (per-ROI MLLM call, concurrent) -> label + optional sub-ROI split
+  Phase B: cv2 Measurer for each (sub-)ROI + full-image baseline
+  Phase C: Per-(sub-)ROI Judge with dimension-aware hypothesis
+  Phase C.5: Router -> map (M/P/F, Judge verdict) to routed outcome
+  Phase D: Aggregate -> DP scores -> final verdict + severity
+
+Safety fallback:
+  If Classifier labels ALL ROIs as F, revert to original P6.5 flow
+  (no gate: run Judge over Detector ROIs directly). Marked
+  `_mpf_fallback_all_f=True` on the record for audit.
+
+Agent (this file) does NOT look at images -- all vision goes through MLLM
+calls. cv2 is used only for measurement.
+"""
+from __future__ import annotations
+
+import time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from typing import Dict, List, Optional
+
+from ..tools.mllm_roi_detect import detect_rois
+from ..tools.mllm_crop_judge import judge_crop, DP_MINI_SOP
+from ..tools.cv2_crop import crop_by_bbox_1000
+from ..tools.cv2_measure import compute_baseline_stats, measure_pair
+from ..tools.stylize_detect import is_stylized, stylized_by_op
+from ..tools.mpf_classifier import classify_roi, expand_subrois
+from ..tools.mpf_router import route_verdict, all_f_fallback
+from ..tools.task_context_registry import DEFAULT_TASK
+from .aggregator import aggregate
+
+
+CLASSIFIER_WORKERS = 3   # matches Detector N=3 pattern
+
+_DIMENSION_HINTS = {
+    # v5 P6.7: dimension hints are PRIORITY guidance, not exclusive filter.
+    # Old wording ("OUT OF SCOPE") caused Judge to ignore obvious changes
+    # in other dimensions (e.g. mouth [pose] sub-ROI ignoring smile
+    # expression change because "not pose"). New wording: focus first on
+    # the named dimension but still report any clear violations in other
+    # dimensions.
+    "style": ("PRIMARY focus: visual style / texture / rendering / palette. "
+              "If clear violations exist in other dimensions (identity/pose/"
+              "content), still note them but keep the style dimension as "
+              "your main concern."),
+    "identity": ("PRIMARY focus: recognizable identity, facial structure, "
+                 "distinguishing marks. Style-only changes may be authorized "
+                 "if instruction allows stylization. Still note other-"
+                 "dimension violations if unmistakable."),
+    "pose": ("PRIMARY focus: body/head posture, gaze direction, orientation. "
+             "If facial expression or content clearly changed (e.g. mouth "
+             "smile appearing), that is relevant to your judgment even in a "
+             "pose ROI — do not artificially ignore it."),
+    "content": ("PRIMARY focus: WHAT the object is (semantic category). "
+                "Style/pose changes on the same object may be authorized. "
+                "Still note if content itself changed."),
+    "structure": ("PRIMARY focus: geometric / anatomical / physical structure. "
+                  "Style/color changes may be authorized. Still note if "
+                  "structural violations are clear."),
+}
+
+
+def _build_hypothesis(roi: Dict) -> str:
+    """Attach dimension focus hint to hypothesis for sub-ROIs.
+
+    Regular (non-sub) ROIs pass through unchanged.
+    """
+    base = roi.get("hypothesis", "") or ""
+    dim = roi.get("_mpf_dimension")
+    if not dim:
+        return base
+    hint = _DIMENSION_HINTS.get(dim, "")
+    if not hint:
+        return base
+    return f"{base}\n\n[Dimension focus: {dim}] {hint}"
+
+
+def _judge_one_roi(
+    roi: Dict,
+    src_path: str,
+    tgt_path: str,
+    baseline,
+    instruction: str,
+    engine: Optional[str],
+    interaction_logger,
+    log,
+    idx: int,
+    total: int,
+    src_image_wh: Optional[tuple] = None,
+) -> Dict:
+    """Run Phase B (crop + cv2) + Phase C (Judge) for a single (sub-)ROI.
+
+    Returns a per_roi_verdict rec (before Router mapping).
+    """
+    dp = roi["dp_category"]
+    bbox = roi["bbox"]
+    label = roi.get("label")
+    hypothesis = _build_hypothesis(roi)
+
+    rec = {
+        "roi_idx": idx,
+        "dp_category": dp,
+        "bbox": bbox,
+        "label": label,
+        "hypothesis": hypothesis,
+        "_mpf_label": roi.get("_mpf_label"),
+        "_mpf_reason": roi.get("_mpf_reason"),
+        "_mpf_dimension": roi.get("_mpf_dimension"),
+        "_mpf_parent_label": roi.get("_mpf_parent_label"),
+    }
+
+    if dp != "no_change" and dp not in DP_MINI_SOP:
+        log(f"    [{idx+1}/{total}] {dp:<22} SKIP (no mini-SOP)")
+        rec["skipped"] = "no_mini_sop"
+        return rec
+
+    if dp == "no_change":
+        rec["verdict"] = {"verdict": "no_change", "certainty": "plausible",
+                          "visual_observation": "Detector 报告无变化",
+                          "reasoning": "Detector Phase A output"}
+        return rec
+
+    try:
+        src_crop = crop_by_bbox_1000(src_path, bbox, pad_ratio=0.30)
+        tgt_crop = crop_by_bbox_1000(tgt_path, bbox, pad_ratio=0.30)
+    except Exception as e:
+        rec["error"] = f"crop: {e}"
+        log(f"    [{idx+1}/{total}] crop failed: {e}")
+        return rec
+
+    try:
+        stats = measure_pair(
+            src_crop, tgt_crop,
+            baseline=baseline if isinstance(baseline, dict) and "baseline_ssim" in baseline else None,
+        )
+    except Exception as e:
+        stats = {"error": str(e)}
+    rec["cv2_stats"] = stats
+
+    t_r = time.time()
+    try:
+        v = judge_crop(
+            src_crop=src_crop, tgt_crop=tgt_crop,
+            dp_category=dp, hypothesis=hypothesis, label=label,
+            instruction=instruction, cv2_stats=stats,
+            bbox_1000=bbox,
+            src_image_wh=src_image_wh,
+            engine=engine, interaction_logger=interaction_logger,
+        )
+        rec["verdict"] = v
+        rec["elapsed_sec"] = round(time.time() - t_r, 2)
+        log(f"    [{idx+1}/{total}] {dp:<22} mpf={rec.get('_mpf_label','?')} "
+            f"-> {v['verdict']:<14} ({v['certainty']}, {rec['elapsed_sec']}s)")
+    except Exception as e:
+        rec["error"] = f"judge: {type(e).__name__}: {e}"
+        rec["elapsed_sec"] = round(time.time() - t_r, 2)
+        log(f"    [{idx+1}/{total}] {dp:<22} JUDGE FAILED: {e}")
+    return rec
+
+
+def judge_uid(
+    uid: str,
+    op: str,
+    instruction: str,
+    src_path: str,
+    tgt_path: str,
+    task_context: str = DEFAULT_TASK,
+    engine: Optional[str] = None,
+    interaction_logger=None,
+    verbose: bool = True,
+) -> Dict:
+    """Judge one UID end-to-end with M/P/F gating (v5 P6.6).
+
+    Args:
+      uid, op, instruction: metadata
+      src_path, tgt_path: image paths
+      task_context: routes Classifier to strictness profile
+        (default `precision_edit`; auto-extended via registry on unseen ID)
+      engine: MLLM engine override (default None = config.py ENGINE)
+      interaction_logger: optional MLLM call logger
+      verbose: print progress
+
+    Returns record:
+      {
+        uid, op, instruction, src_path, tgt_path, task_context,
+        stylize_hint, baseline,
+        rois: [<Detector output>],
+        classify_results: [<Classifier output aligned with rois>],
+        expanded_rois: [<sub-ROI expansion>],
+        _mpf_fallback_all_f: bool,
+        per_roi_verdicts: [ ... with _routed_outcome / _routed_reason ],
+        aggregated: { ... },
+        elapsed: {phase_a, phase_classify, phase_b_plus_c, total}
+      }
+    """
+    t_all = time.time()
+    log = print if verbose else (lambda *a, **k: None)
+
+    # --- Stylize hint on src ---
+    try:
+        stylize_hint = is_stylized(src_path)
+    except Exception as e:
+        log(f"  stylize_detect failed: {e}")
+        stylize_hint = None
+    op_stylized = stylized_by_op(op)
+    if op_stylized and stylize_hint:
+        stylize_hint["is_stylized"] = True
+        stylize_hint["reason"] = (stylize_hint.get("reason") or "") + f"; op={op}"
+
+    # --- Phase A: ROI Detect ---
+    log(f"  Phase A: ROI Detect...")
+    t0 = time.time()
+    try:
+        rois = detect_rois(
+            src_path=src_path, tgt_path=tgt_path,
+            instruction=instruction, op=op,
+            stylize_hint=stylize_hint,
+            engine=engine, interaction_logger=interaction_logger,
+        )
+        elapsed_a = time.time() - t0
+        log(f"    -> {len(rois)} ROIs in {elapsed_a:.1f}s")
+    except Exception as e:
+        return {
+            "uid": uid, "op": op, "instruction": instruction,
+            "src_path": src_path, "tgt_path": tgt_path,
+            "task_context": task_context,
+            "error": f"Phase A failed: {type(e).__name__}: {e}",
+            "elapsed": {"total": round(time.time() - t_all, 2)},
+        }
+
+    # --- Phase A.5: M/P/F Classifier (concurrent per-ROI) ---
+    log(f"  Phase A.5: MPF Classifier (task_context={task_context})...")
+    t_cls = time.time()
+
+    def _classify_one(roi):
+        return classify_roi(
+            src_path=src_path,
+            bbox=roi["bbox"],
+            label=roi.get("label", ""),
+            dp_hint=roi.get("dp_category", "?"),
+            instruction=instruction,
+            task_context=task_context,
+            engine=engine,
+            interaction_logger=interaction_logger,
+        )
+
+    classify_results: List[Dict] = [None] * len(rois)
+    if rois:
+        with ThreadPoolExecutor(max_workers=CLASSIFIER_WORKERS) as ex:
+            futs = {ex.submit(_classify_one, r): i for i, r in enumerate(rois)}
+            for fu in futs:
+                i = futs[fu]
+                try:
+                    classify_results[i] = fu.result()
+                except Exception as e:
+                    classify_results[i] = {
+                        "label": "P",
+                        "reason": f"classifier failure: {type(e).__name__}: {e}",
+                        "_classifier_error": True,
+                    }
+    elapsed_cls = time.time() - t_cls
+    log(f"    -> classified {len(rois)} ROIs in {elapsed_cls:.1f}s")
+
+    # --- Expand sub-ROIs ---
+    expanded_rois: List[Dict] = []
+    for parent, cres in zip(rois, classify_results):
+        expanded_rois.extend(expand_subrois(parent, cres))
+
+    # Distribution log
+    label_counts: Dict[str, int] = {}
+    for r in expanded_rois:
+        label_counts[r.get("_mpf_label", "?")] = label_counts.get(r.get("_mpf_label", "?"), 0) + 1
+    log(f"    -> expanded to {len(expanded_rois)} (labels={label_counts})")
+
+    # --- Safety fallback: all-F case -> revert to original pipeline ---
+    fallback_all_f = all_f_fallback(expanded_rois)
+    if fallback_all_f:
+        log(f"    -> all-F fallback: reverting to original P6.5 flow")
+        rois_to_judge = []
+        for i, r in enumerate(rois):
+            rr = dict(r)
+            # Force P so Router treats them as preserve checks
+            rr["_mpf_label"] = "P"
+            rr["_mpf_reason"] = "all-F fallback: forced P"
+            rois_to_judge.append(rr)
+    else:
+        rois_to_judge = expanded_rois
+
+    # --- Phase B: baseline stats (full image) ---
+    log(f"  Phase B: baseline + cv2 per ROI...")
+    t_bc = time.time()
+    try:
+        baseline = compute_baseline_stats(src_path, tgt_path)
+    except Exception as e:
+        baseline = {"error": str(e)}
+        log(f"    baseline failed: {e}")
+
+    # Load source image dimensions once so Judge can reason about
+    # crop-vs-original scale (v5 P6.7: mitigate zoom-in hallucination).
+    src_image_wh: Optional[tuple] = None
+    try:
+        from PIL import Image as _PILImage
+        with _PILImage.open(src_path) as _im:
+            src_image_wh = _im.size  # (W, H)
+    except Exception as e:
+        log(f"    src wh load failed: {e}")
+
+    # v5 P6.7: load source image dimensions once for Judge crop context
+    # (helps Judge understand where the crop sits in the original image
+    #  and avoid hallucinating scale/composition changes)
+    src_image_wh = None
+    try:
+        from PIL import Image as _PILImage
+        with _PILImage.open(src_path) as _im:
+            src_image_wh = _im.size  # (W, H)
+    except Exception as e:
+        log(f"    load src wh failed: {e}")
+
+    # --- Phase C: Judge each (sub-)ROI (F skipped) ---
+    per_roi_verdicts: List[Dict] = []
+    for j, roi in enumerate(rois_to_judge):
+        if roi.get("_mpf_label") == "F":
+            per_roi_verdicts.append({
+                "roi_idx": j,
+                "dp_category": roi.get("dp_category"),
+                "bbox": roi.get("bbox"),
+                "label": roi.get("label"),
+                "hypothesis": roi.get("hypothesis"),
+                "_mpf_label": "F",
+                "_mpf_reason": roi.get("_mpf_reason"),
+                "_mpf_dimension": roi.get("_mpf_dimension"),
+                "_mpf_parent_label": roi.get("_mpf_parent_label"),
+                "_routed_outcome": "skipped_F",
+                "_routed_reason": "F: no judge needed",
+                "verdict": None,
+            })
+            log(f"    [{j+1}/{len(rois_to_judge)}] {roi.get('dp_category','?'):<22} "
+                f"mpf=F -> skipped")
+            continue
+
+        rec = _judge_one_roi(
+            roi=roi,
+            src_path=src_path, tgt_path=tgt_path,
+            baseline=baseline, instruction=instruction,
+            engine=engine, interaction_logger=interaction_logger,
+            log=log, idx=j, total=len(rois_to_judge),
+            src_image_wh=src_image_wh,
+        )
+
+        # Apply DP-aware Router mapping (only if we have a verdict)
+        routed = route_verdict(
+            rec.get("_mpf_label"),
+            rec.get("verdict"),
+            dp_category=rec.get("dp_category"),
+        )
+        rec["_routed_outcome"] = routed["_routed_outcome"]
+        rec["_routed_reason"] = routed["_routed_reason"]
+        if routed.get("verdict") is not None:
+            rec["verdict"] = routed["verdict"]
+
+        # DP1_execution: M+no_change means "instruction was not executed".
+        # The aggregator scores by raw Judge verdict; DP1 already treats
+        # no_change as -6, so no synthetic violation is needed. For other
+        # DP buckets Router now returns skipped_mismatch or sanity=pass
+        # instead of fail, so no translation happens at all.
+
+        per_roi_verdicts.append(rec)
+
+    elapsed_bc = time.time() - t_bc
+    log(f"  Phase B+C: {elapsed_bc:.1f}s total")
+
+    # --- Phase C.5: Op-conditional overrides (2026-07-19) ---
+    # Three confirmed fixes from train96 analysis:
+    #
+    # Fix A: identity_swap / age_gender — subject M-labeled violations on
+    #   DP4_preserve / DP6_spatial → override to authorized.
+    #   Rationale: whole subject is replaced/transformed; its appearance
+    #   change is fully authorized. Background P-labeled ROIs NOT overridden.
+    #
+    # Fix B: identity_swap / age_gender — P-labeled DP4_preserve env spillover
+    #   → override to authorized.
+    #   Rationale: deep identity/age transformations naturally cause slight
+    #   environment spillover. User confirmed these are acceptable.
+    #   Exception: P-labeled ROIs whose label mentions a person (scope violations
+    #   stay; non-target persons changing is never acceptable).
+    #
+    # Fix C: stylize_preserve_id — M-labeled DP8_stylize violations → override.
+    #   Rationale: instruction explicitly requests full stylization of the subject;
+    #   DP8 firing on the subject itself is a false positive. Background stays.
+
+    import re as _re
+    _PERSON_LABEL_RE = _re.compile(
+        r'\bperson\b|\bpeople\b|\bface\b|\bhuman\b|\bfigure\b'
+        r'|\baudienc\b|\bbystander\b', _re.I
+    )
+
+    # Fix A + B: identity_swap / age_gender
+    _OP_ABSTRACT_TRANSFORM = {"identity_swap", "age_gender"}
+    if op in _OP_ABSTRACT_TRANSFORM:
+        n_a = n_b = 0
+        for r in per_roi_verdicts:
+            v = r.get("verdict") or {}
+            if not isinstance(v, dict) or v.get("verdict") != "violation":
+                continue
+            dp = r.get("dp_category", "")
+            mpf = r.get("_mpf_label", "?")
+            label = r.get("label", "") or ""
+
+            # Fix A: subject M-labeled DP4/DP6
+            if mpf == "M" and dp in {"DP4_preserve", "DP6_spatial"}:
+                new_v = dict(v, verdict="authorized",
+                             reasoning=f"[op_override:{op}:A] Subject change "
+                                       f"is authorized. {v.get('reasoning','')}")
+                r["verdict"] = new_v
+                r["_routed_outcome"] = "pass"
+                r["_op_override"] = f"{op}:A:subject_M:{dp}"
+                n_a += 1
+
+            # Fix B: env/background P-labeled DP4 (skip person labels)
+            elif mpf == "P" and dp == "DP4_preserve":
+                if _PERSON_LABEL_RE.search(label):
+                    continue  # keep scope violations on non-target persons
+                new_v = dict(v, verdict="authorized",
+                             reasoning=f"[op_override:{op}:B] Env spillover "
+                                       f"acceptable for {op}. {v.get('reasoning','')}")
+                r["verdict"] = new_v
+                r["_routed_outcome"] = "pass"
+                r["_op_override"] = f"{op}:B:env_P:DP4"
+                n_b += 1
+
+        if n_a or n_b:
+            log(f"  Phase C.5 [{op}]: A={n_a} subject_M, B={n_b} env_P overrides")
+
+    # Fix C: stylize_preserve_id — M-labeled DP8_stylize violations
+    _OP_STYLIZE_ID = {"stylize_preserve_id"}
+    if op in _OP_STYLIZE_ID:
+        n_c = 0
+        for r in per_roi_verdicts:
+            v = r.get("verdict") or {}
+            if not isinstance(v, dict) or v.get("verdict") != "violation":
+                continue
+            dp = r.get("dp_category", "")
+            mpf = r.get("_mpf_label", "?")
+            if dp == "DP8_stylize" and mpf == "M":
+                new_v = dict(v, verdict="authorized",
+                             reasoning=f"[op_override:{op}:C] Stylization of "
+                                       f"subject is authorized. {v.get('reasoning','')}")
+                r["verdict"] = new_v
+                r["_routed_outcome"] = "pass"
+                r["_op_override"] = f"{op}:C:subject_M:DP8"
+                n_c += 1
+        if n_c:
+            log(f"  Phase C.5 [{op}]: C={n_c} DP8_stylize subject_M overrides")
+
+    # --- Phase D: Aggregate (only ROIs with a routable verdict) ---
+    _skip_outcomes = {"skipped_F", "skipped_mismatch"}
+    verdicts_for_agg = [
+        r for r in per_roi_verdicts
+        if r.get("_routed_outcome") not in _skip_outcomes and r.get("verdict")
+    ]
+    aggregated = aggregate(verdicts_for_agg)
+
+    elapsed_total = time.time() - t_all
+    log(f"  Phase D: {aggregated['verdict']} {aggregated['severity']} "
+        f"(min={aggregated['min_score']} driver={aggregated['min_score_dp']})")
+    log(f"  TOTAL: {elapsed_total:.1f}s")
+
+    return {
+        "uid": uid, "op": op, "instruction": instruction,
+        "src_path": src_path, "tgt_path": tgt_path,
+        "task_context": task_context,
+        "stylize_hint": stylize_hint,
+        "baseline": baseline if isinstance(baseline, dict) else None,
+        "rois": rois,
+        "classify_results": classify_results,
+        "expanded_rois": expanded_rois,
+        "_mpf_fallback_all_f": fallback_all_f,
+        "_mpf_label_counts": label_counts,
+        "per_roi_verdicts": per_roi_verdicts,
+        "aggregated": aggregated,
+        "elapsed": {
+            "phase_a": round(elapsed_a, 2),
+            "phase_classify": round(elapsed_cls, 2),
+            "phase_b_plus_c": round(elapsed_bc, 2),
+            "total": round(elapsed_total, 2),
+        },
+    }

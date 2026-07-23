@@ -1,0 +1,97 @@
+# =============================================================
+#  t2i_10_concept_grounded_face_edit  .gitignore
+#  Goal: version-control CODE only. Exclude data, images,
+#  large binaries, logs, and (critically) hardcoded secrets.
+# =============================================================
+
+# ---- SECRETS (hardcoded API keys — DO NOT COMMIT) ----
+# These files contain live sk-... keys. Excluded until keys are
+# moved to env vars / untracked config. See git setup report.
+filter_user_text_experiments/src/config.py
+target_image_generation/src/config.py
+sampling_and_filter/rubric_learning_v5/tools/llm_client/config.py
+sampling_and_filter/scripts/run_judge.sh
+sampling_and_filter/scripts/run_judge_round0.sh
+sampling_and_filter/scripts/run_gen_targets.sh
+sampling_and_filter/scripts/run_gen_watchdog.sh
+sampling_and_filter/rubric_learning_archive/HANDOFF.md
+# generic secret patterns
+*.env
+.env*
+configs/.env
+configs/api_keys.env
+*credential*
+*secret*
+*api_key*
+*.pem
+*.key
+*token*
+
+# ---- Python ----
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+.ipynb_checkpoints/
+*.egg-info/
+
+# ---- OS / IDE ----
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+.aris/
+
+# ---- Images (large; keep code, drop pixels) ----
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.bmp
+*.tiff
+*.webp
+
+# ---- Rendered review reports (large HTML with embedded images) ----
+*.html
+
+# ---- Large data / model artifacts ----
+*.tar.gz
+*.tar
+*.zip
+*.pdf
+*.csv
+*.npy
+*.npz
+*.ckpt
+*.pt
+*.pth
+*.safetensors
+*.bin
+
+# ---- Logs & temp ----
+*.log
+logs/
+/tmp/
+*.tmp
+*.bak
+*.swp
+
+# ---- Bulk dataset / download dirs ----
+pico_image_download/data/
+nonpico_image_download/data/
+filter_user_text_experiments/data/
+filter_user_text_experiments/logs/
+target_image_generation/data/
+
+# ---- Large pipeline output jsonl (data, not code) ----
+# NOTE: v5 pipeline *output* jsonl are data. Keep small config/registry
+# json (tracked below via negation) but drop bulk jsonl.
+*.jsonl
+
+# Keep small structural json (registries, manifests) — negate if needed:
+!sampling_and_filter/rubric_learning_v5/tools/task_context_registry.json
+
+# jsonl backup/variant snapshots (data, not code): .jsonl.pre_*, .jsonl.p6_*, .bak etc
+*.jsonl.*

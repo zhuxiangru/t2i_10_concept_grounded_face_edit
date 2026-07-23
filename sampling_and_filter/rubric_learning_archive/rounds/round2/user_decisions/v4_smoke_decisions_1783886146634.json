@@ -1,0 +1,25 @@
+[
+  {
+    "uid": "gie_a6037d2cc1fdbf20",
+    "rationale": "DP9_local_texture： “DP9.2 unique parking-lot floor pattern lost” 我没看出来哪里有独特的地板图案。你是说图片左下角的条纹吗？我觉得那好像不是图案。不过你这项观察倒是也不能算错。因为这个条纹确实没有了，取而代之是人物的影子了。DP4_preserve_strict： “DP4.1/DP4.2 non-authorized scene regeneration (Tier-1/2/3 授权均不成立)” 是指什么？是原图画面中间的黑色和灰色的圆柱体吗？确实在生成图里没有了，被人物挡住了。不过按理说只是人物在前面挡住一些，不应该全部消失。好吧，也不能算你错。毕竟我要求你了要对这些内容仔细观察。我也不能说你做错了，毕竟确实提到的地方和理由，你是对的 。",
+    "verdict": "v4"
+  },
+  {
+    "uid": "gie_387421373eb4cf24",
+    "verdict": "v4",
+    "rationale": "DP6_spatial_ratio 和DP4_preserve_strict 这个Evidence没写。为啥也空着"
+  },
+  {
+    "uid": "gie_552cf5ef30e234ec",
+    "verdict": "v4"
+  },
+  {
+    "uid": "pico_7dff9f12c4cadba9",
+    "rationale": "DP4_preserve_strict： 风格化很难说是什么样的，因为指令也没说。这个6分，存疑。但是不管是打10分还是4分，都不合适。所以你说的5-7分，也可以算合理吧。",
+    "verdict": "v4"
+  },
+  {
+    "uid": "pico_ea851cc14578371b",
+    "verdict": "v4"
+  }
+]

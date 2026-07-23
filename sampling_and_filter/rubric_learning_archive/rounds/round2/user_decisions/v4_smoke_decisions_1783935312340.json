@@ -1,0 +1,140 @@
+[
+  {
+    "uid": "gie_ffee72e587e924e7",
+    "verdict": "human",
+    "rationale": "DP6_spatial_ratio  -- DP6.2 (subject scale change ~10% zoom-out, Haar-confirmed borderline) 就是这个原因。"
+  },
+  {
+    "uid": "gie_e9332f9bcba38994",
+    "rationale": "后面樱花的颜色有明显变色 + 椅子的世界知识准确性",
+    "verdict": "human"
+  },
+  {
+    "uid": "pico_3b4506cc25133329",
+    "verdict": "v4",
+    "rationale": "好吧，这个就算对吧。"
+  },
+  {
+    "uid": "pico_b262ec1017c20fe1",
+    "rationale": "“ensuring consistent skin tone, lighting, and shadow details that seamlessly integrate with the cookie” 左边图手的光影不一样。 所以DP1_instruction_execution DP1.1: all 4 modify clauses executed (hands replaced, skin smooth, tattoo/hair removed, composition preserved) 应该得分更低一些？  虽然我可以接受agent的打分，但是感觉这个项8分打分有一点高了。至于你找的这个问题，“ DP4_preserve_strict DP4.2: minor regen on cookies (未提及区域), certainty-weighted ”  “ DP9_local_texture DP9.2: minor local texture drift on preserved cookies”是指清晰度变高了、锐化了吗？确实存在这个问题。不过我发现你打分区分不出来这个，所以我妥协了。这种问题识别不出来就识别不出来吧。其实这个分数可以再低一些是不是呢？当然DP1_instruction_execution 这个更低。因为男性女性的区分，肯定不是肤色的区分。虽然也可以作为一个维度。",
+    "verdict": "v4"
+  },
+  {
+    "uid": "pico_5183682ffc7db91b",
+    "rationale": "背景窗户和楼梯的颜色和原图不一样，对比度或者亮度不一样了 --好吧，这不是大问题。",
+    "verdict": "v4"
+  },
+  {
+    "uid": "gie_37cf6eb93a68ac14",
+    "rationale": "file TAB的颜色变白了。指令里只要求背景是白的，没有要求file tab也变白。原来的字体和编辑后的字体都是无衬线粗体。但是编辑后的横向被拉宽了，指令没有这样要求。 所以，DP4_preserve_strict “DP4.2 + DP4.3 Tier-1 partial authorization for background reconstruction; residual deduction for content invention (new tab letters/numbers) beyond authorized scope” 得分应该低，而且应该给到3-4分左右。这是明显改变了不应该改变的东西。",
+    "verdict": "human"
+  },
+  {
+    "uid": "gie_c01e3ad70c07dd08",
+    "verdict": "v4"
+  },
+  {
+    "uid": "gie_7294cbbf754d7341",
+    "verdict": "v4"
+  },
+  {
+    "uid": "gie_4f6bee4253d13eef",
+    "verdict": "v4",
+    "rationale": "“Replace the pink wall background with a plain white wall. ” 只要求改粉墙，没有要求改后面的灰墙。所以这个找的对。DP4_preserve_strict DP4.1 (three un-instructed changes: added frame, repainted portrait content, makeup color shift); no Tier-1/2/3 authorization (instruction has no scene/lighting/stylize clause)--ok . 但是另一个DP9_local_texture， “DP9 (two un-instructed texture registers softened)”没看出哪里是这个问题。除非你本来想找的是图片中的主体整体缩小了。确实有一点缩小，比如右手和左胳膊完全在画面里。原图不是完全在画面里。这个影响不是很大。如果严格，因此说fail borderline也可以接受。"
+  },
+  {
+    "uid": "gie_076ca8cbe75e2b78",
+    "verdict": "human",
+    "rationale": "我没看出来这里哪儿有问题。DP4_preserve_strict DP4.2 (unauthorized preserve violations: person orientation change + sunflower field regeneration; instruction only asked to add wings) ---错在哪儿呢？是幻觉吗"
+  },
+  {
+    "uid": "gie_56e8dfa1ba04ed63",
+    "verdict": "human",
+    "rationale": "Add blue jeans to the singer. ---既然是加牛仔裤，那么肯定需要添加原图没有的东西呀。相当于画面向下延伸了，要么人物变小要么画幅改变。生成图选择的是人物变小。那么观众也随之变小，因此必然也要补充观众的未提及的细节。这个没问题。DP4_preserve_strict DP4.2 (unmentioned regions materially regenerated: face, shirt pattern, crowd) ---这个判断不对。DP6_spatial_ratio DP6.2 (subject rescale to accommodate add operation, borderline) --因此这个是可以接受的。可以再高点。DP9_local_texture DP9.1 (unique texture not preserved) ---这个是啥？没看出来问题。这个分数似乎也不妥。"
+  },
+  {
+    "uid": "gie_7be2c72144b37d83",
+    "verdict": "human",
+    "rationale": "这个海盗明显变瘦了。虽然整体人物和动物都缩小了，但是胖瘦比例不应该变。你在人物整体变瘦这件事上非常宽松。我觉得这至少也是一个fail moderate的结果。类似于gie_ffee72e587e924e7的打分。"
+  },
+  {
+    "uid": "gie_e74ff6054b7d9135",
+    "rationale": "这个男孩原图是没有小腿的，大腿处就截断了。旁边是轮椅的颜色。但是新图加上了完整的腿。这肯定不对。这个例子很好 。你发现了问题，但是打分比较高。DP4_preserve_strict  DP4.2 (unmentioned background subject pose/attire drifted) 你给了6分。",
+    "verdict": "human"
+  },
+  {
+    "uid": "gie_7abcb1fdbbeee408",
+    "verdict": "delete",
+    "rationale": "原图太差了。而且原图和生成图一点也不像，都看不出是原图的编辑图。"
+  },
+  {
+    "uid": "pico_8b6801bdb99b96e6",
+    "verdict": "human",
+    "rationale": "你这两个判断都不对吧。DP1_instruction_execution DP1.1 (target-region change not verifiable; instruction likely under-executed due to face invisibility) ---可以看出来的。DP14_uncertainty_band Aggregate min from all DPs=5 (DP1 unverifiable smile), min_band_low=4, min_band_high=7. Border case: min_band_high>=7 pushes toward border-pass; but min_band_low=4 keeps failure possibility open. Selecting border-fail because face_edit primary clause is unverifiable and conservatively there's no evidence the smile was actually rendered. ---微笑可以看出来。这个需要放大才能看出来。因为人的区域太小了。颧骨处的肌肉好像高了一点，也漏出了一点白牙。local region需要放大看"
+  },
+  {
+    "uid": "gie_571529a99165467b",
+    "verdict": "delete",
+    "rationale": "这个例子不好，中心区域被来就个机器人的脸。"
+  },
+  {
+    "uid": "pico_8d4df54921dda8a1",
+    "rationale": "最右边的男性的面部朝向的方向变化了。右下角的儿童，面部朝向也变化了。指令只要求成年人都要面带微笑。没有要求儿童，所以改变儿童表情是不对的。全图的肤色都变暖变白了。关键是肤色颜色变化得很明显。看着都不是色差，而是精心描绘过。",
+    "verdict": "human"
+  },
+  {
+    "uid": "gie_2b5ef384e6acbcce",
+    "rationale": "DP4_preserve_strict DP4.2 unmentioned regions widely altered by full-image regeneration; caveat notes tool-confirmed structural change 这个结构性变化发生在哪？我没看出来，告诉我一下。----是左肩膀的盔甲纹理吗？DP9_local_texture DP9.1 unique local textures (armor lacing, weapon reflectance) not preserved --- OK，对的。左肩膀盔甲，不应该改，结果改了。之前人工标注的时候我没看到。",
+    "verdict": "v4"
+  },
+  {
+    "uid": "gie_9d3d1eae5cac8482",
+    "rationale": "指令要求发型改为” high ponytail style“ ，但是这个原图本来就有个高马尾辫，生成图里这个地方也不用改。这个原图本来应该只有bright blue mohawk with blonde hair。原图质量差。编辑后的图应该只有a similar tousled high ponytail style. 而不是把这两个发型混合在一起",
+    "verdict": "delete"
+  },
+  {
+    "uid": "gie_6afb29ce53857e1f",
+    "verdict": "human",
+    "rationale": "明显这是模型幻觉：指令 anchor 'left leg extended' 明确要求 clown 左腿伸出/外展; tgt clown 左腿并未 extended, 双脚均立于球顶. Position anchor mismatch on generated subject's pose. ---明明是小丑的左腿伸直了，只有右腿立在球上。"
+  },
+  {
+    "uid": "gie_3543d7eac5adfa97",
+    "verdict": "delete",
+    "rationale": "指令写的有问题。The astronaut has been reimagined in a steampunk style for the right side of the diptych.  --图里明明就没有双联画"
+  },
+  {
+    "uid": "gie_747c459bcb8a8106",
+    "verdict": "human",
+    "rationale": "1. 没有看出左边运动员右移动，只看出来两个人的整体缩小并且右移了。但是指令没有说右边运动员也右移。--ok, 找对了，DP6_spatial_ratio  DP6.2 (unauthorized 10% subject shrink of both players)。 但是左边的右移，右边的不应该也右移。这两个不应该当作一个整体移动。 2. 只改右边运动员的手套颜色，但是左边的运动员手套也被改了。--这是最大的问题，修改区域没有限制住，往周围蔓延了。这是决定性的。---找到了，但是打分偏高了。这种决定性的错误，指令都没有执行对，怎么能7分呢，太高了，应该是2-4分。DP3_scope_boundary DP3.2 (minor scope leak on right player position, m1 only asks left player to move)"
+  },
+  {
+    "uid": "gie_93f10692f9ff3f1a",
+    "rationale": "镜头整体向下移动了，地板更多，吊灯更少 。我不觉得你对，我也不觉得我之前的标注对。fail/pass都行，但是border吧",
+    "verdict": "annotations_stale"
+  },
+  {
+    "uid": "gie_a38cfe24a7c33ed2",
+    "verdict": "human",
+    "rationale": "你这里看的挺仔细的，DP4.2 (widespread unauthorized regen of lighting/tank content/individual identities/benches beyond scope of 'add child' clause) ，DP9.1 (unique reef/fish texture pattern regenerated, not preserved)，我人眼看似乎缺失是regenerated，但是我看不出具体改了哪里。所以我无法下这样的判定，也认为3-4分过于严格了。不是说不应该严格，而是前面很多明显的例子你没看出来，这个不明显的你看出来了，我就无法判断应该严格还是宽松了。DP5.2 (skin now visible where previously hidden; root_cause shared with DP4 lighting) 这个没啥问题呀，两张图的人们都是一致的，有打光的，有背光的。"
+  },
+  {
+    "uid": "gie_ff7c9006ffe60953",
+    "verdict": "v4_verdict_bad_evidence",
+    "rationale": "你找的证据不对。DP1.3 sub-clause遗漏 (open door + visible hand missing) → score ≤ 5----这个图上有。门开着 + 有个手伸出来。anchor 'on the right wall' → mural correctly placed on right wall (match). anchor 'door on the right' → dark rectangular area is on right side but the 'open door with hand visible' aspect is not confirmable. Mural anchor: match; Door anchor: partial/ambiguous. ---不对。我放大就看出来了，你要不要也zoom in 看看。放大局部区域，不容易忽略掉细节。我觉得最大的问题，不是指令要求的没改。而是指令没要求的改了：门旁边有一盆植物，像是一棵小树，不见了。"
+  },
+  {
+    "uid": "gie_67f758118ec850f4",
+    "verdict": "human",
+    "rationale": "小提琴盒看起来不像放在地上。视野可能还需要变大 。指令遵循没做好。“on the ground.” ！！！！"
+  },
+  {
+    "uid": "gie_1efdd6b9f09c982b",
+    "verdict": "v4",
+    "rationale": "“DP4.2 (unauthorized crown design change; face regen drift); certainty-weighted” --ok 观察的很细致。但是为什么gie_1efdd6b9f09c982b发现了，但是gie_7be2c72144b37d83，gie_ffee72e587e924e7没发现呢"
+  },
+  {
+    "uid": "pico_61a8ec4eac1cea2b",
+    "rationale": "DP4.2 (unmentioned regions changed: foliage detail loss + tone brightening) -- OK，观察细致。",
+    "verdict": "v4"
+  }
+]

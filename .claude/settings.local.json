@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(sips:*)",
+      "Bash(python3:*)",
+      "Bash(ls:*)",
+      "Bash(find:*)",
+      "Bash(grep:*)",
+      "Bash(cat:*)",
+      "Bash(xargs cat *)",
+      "Bash(/tmp/ssh_run.exp:*)",
+      "Read(//Users/zhuxiangru/Documents/workspace/_smoke_mirror/home/featurize/work/t2i_10_concept_grounded_face_edit/**)",
+      "Read(//Users/zhuxiangru/Documents/workspace/t2i_10_concept_grounded_face_edit/**)",
+      "Bash(awk 'NR==106' /Users/zhuxiangru/Documents/workspace/t2i_10_concept_grounded_face_edit/sampling_and_filter/rubric_learning/rounds/round1/blinded_input_v3.jsonl)",
+      "Bash(/Users/zhuxiangru/anaconda3/bin/python *)"
+    ]
+  }
+}
