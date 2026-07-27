@@ -37,11 +37,27 @@ evaluated. False positives are cheap; the Judge layer will filter them.
       "label": "<clear semantic name of the region/object>",
       "hypothesis": "<what visual change you observe in this region>",
       "dp_category": "<one of the DP categories below>",
-      "bbox": [x_min, y_min, x_max, y_max]
+      "bbox": [x_min, y_min, x_max, y_max],
+      
+      // ⭐ Required for DP4_preserve ROIs ONLY:
+      "tier": 1 or 2,  // 1=strict preserve (background/distant), 2=causal preserve (near target)
+      "relocation_strategy": "direct_mapping" or "mllm_relocate",  // direct for Tier 1, mllm for Tier 2
+      "strict_preserve": true or false,  // true for Tier 1, false for Tier 2
+      "exclude_dp1": true,  // always true for DP4
+      
+      // ⭐ Required for DP3_scope ROIs ONLY:
+      "granularity": "fine" or "coarse",  // fine=specific body part, coarse=overall
+      "target_body_part": "<body part name>",  // e.g. "gloves", "hat" (omit for coarse)
+      "exclude_dp1": true  // always true for DP3
     }
   ]
 }
 \`\`\`
+
+**Field requirements by DP category**:
+- `DP4_preserve`: MUST include `tier`, `relocation_strategy`, `strict_preserve`, `exclude_dp1`
+- `DP3_scope`: MUST include `granularity`, `exclude_dp1`; include `target_body_part` if `granularity="fine"`
+- All other DPs: only need `label`, `hypothesis`, `dp_category`, `bbox`
 
 **关键约束**:
 - Step 2 里必须**为 step 1 里每条 implicit_constraint 和 world_knowledge_check
@@ -324,9 +340,10 @@ Pick exactly one per ROI:
   "dp_category": "DP4_preserve",
   "tier": 2,
   "strict_preserve": false,
-  "relocation_strategy": "semantic_relocation",
+  "relocation_strategy": "mllm_relocate",
   "incidental_reason": "contact surface, may have footprint/shadow",
   "overlapping_dp1": ["humanoid figure"],
+  "exclude_dp1": true,
   "bbox": [180, 800, 470, 1000]
 }
 ```
