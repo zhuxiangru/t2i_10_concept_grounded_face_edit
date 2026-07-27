@@ -112,6 +112,13 @@ def _judge_one_roi(
         "_mpf_reason": roi.get("_mpf_reason"),
         "_mpf_dimension": roi.get("_mpf_dimension"),
         "_mpf_parent_label": roi.get("_mpf_parent_label"),
+        # ⭐ NEW: Preserve metadata fields from Detector
+        "tier": roi.get("tier"),
+        "relocation_strategy": roi.get("relocation_strategy"),
+        "strict_preserve": roi.get("strict_preserve"),
+        "granularity": roi.get("granularity"),
+        "target_body_part": roi.get("target_body_part"),
+        "exclude_dp1": roi.get("exclude_dp1"),
     }
 
     if dp != "no_change" and dp not in DP_MINI_SOP:

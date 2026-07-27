@@ -408,7 +408,7 @@ Pick exactly one per ROI:
     "dp_category": "DP4_preserve",
     "tier": 2,
     "strict_preserve": false,
-    "relocation_strategy": "semantic_relocation",
+    "relocation_strategy": "mllm_relocate",
     "incidental_reason": "contact surface with humanoid, reasonable to have footprint/shadow",
     "overlapping_dp1": ["humanoid figure"],
     "bbox": [180, 800, 470, 1000]
@@ -419,7 +419,7 @@ Pick exactly one per ROI:
     "dp_category": "DP4_preserve",
     "tier": 2,
     "strict_preserve": false,
-    "relocation_strategy": "semantic_relocation",
+    "relocation_strategy": "mllm_relocate",
     "incidental_reason": "inpainting after removal, acceptable minor texture differences",
     "bbox": [600, 700, 900, 1000]
   }
@@ -524,7 +524,7 @@ Before outputting, verify:
 - [ ] **DP4_preserve ROI 额外字段** ⭐ NEW:
   - `tier`: 1 或 2
   - `strict_preserve`: true (Tier 1) 或 false (Tier 2)
-  - `relocation_strategy`: "direct_mapping" (Tier 1) 或 "semantic_relocation" (Tier 2)
+  - `relocation_strategy`: "direct_mapping" (Tier 1) 或 "mllm_relocate" (Tier 2)
   - Tier 1: 必须有 `exclude_dp1: true`
   - Tier 2: 必须有 `incidental_reason` (说明为何允许连带改动)
   - Tier 2 如果与 DP1 重叠: 必须有 `overlapping_dp1: [...]`
