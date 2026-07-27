@@ -126,8 +126,18 @@ def _judge_one_roi(
         return rec
 
     try:
-        src_crop = crop_by_bbox_1000(src_path, bbox, pad_ratio=0.30)
-        tgt_crop = crop_by_bbox_1000(tgt_path, bbox, pad_ratio=0.30)
+        # ⭐ NEW: Use src_bbox and tgt_bbox for Tier 2 ROIs
+        src_bbox = roi.get('src_bbox', bbox)
+        tgt_bbox = roi.get('tgt_bbox', bbox)
+
+        src_crop = crop_by_bbox_1000(src_path, src_bbox, pad_ratio=0.30)
+        tgt_crop = crop_by_bbox_1000(tgt_path, tgt_bbox, pad_ratio=0.30)
+
+        # Store both bboxes in rec for audit
+        if src_bbox != tgt_bbox:
+            rec["src_bbox"] = src_bbox
+            rec["tgt_bbox"] = tgt_bbox
+            rec["bbox_relocated"] = True
     except Exception as e:
         rec["error"] = f"crop: {e}"
         log(f"    [{idx+1}/{total}] crop failed: {e}")
@@ -142,16 +152,35 @@ def _judge_one_roi(
         stats = {"error": str(e)}
     rec["cv2_stats"] = stats
 
+    # ⭐ NEW: Compute similarity metrics for DP4_preserve ROIs
+    similarity = None
+    if dp == "DP4_preserve":
+        try:
+            from rubric_learning_v5.tools.similarity_metrics import compute_similarity_metrics
+            tier = roi.get("tier", 2)  # default to Tier 2 if not specified
+            similarity = compute_similarity_metrics(src_crop, tgt_crop, tier=tier)
+            rec["similarity"] = similarity
+        except Exception as e:
+            rec["similarity"] = {"error": str(e)}
+
     t_r = time.time()
     try:
-        v = judge_crop(
-            src_crop=src_crop, tgt_crop=tgt_crop,
-            dp_category=dp, hypothesis=hypothesis, label=label,
-            instruction=instruction, cv2_stats=stats,
-            bbox_1000=bbox,
-            src_image_wh=src_image_wh,
-            engine=engine, interaction_logger=interaction_logger,
-        )
+        # Pass similarity to judge_crop for DP4_preserve
+        judge_kwargs = {
+            "src_crop": src_crop, "tgt_crop": tgt_crop,
+            "dp_category": dp, "hypothesis": hypothesis, "label": label,
+            "instruction": instruction, "cv2_stats": stats,
+            "bbox_1000": bbox,
+            "src_image_wh": src_image_wh,
+            "engine": engine, "interaction_logger": interaction_logger,
+        }
+        if similarity:
+            judge_kwargs["similarity"] = similarity
+            judge_kwargs["roi_tier"] = roi.get("tier")
+            judge_kwargs["relocation_strategy"] = roi.get("relocation_strategy")
+            judge_kwargs["incidental_reason"] = roi.get("incidental_reason")
+
+        v = judge_crop(**judge_kwargs)
         rec["verdict"] = v
         rec["elapsed_sec"] = round(time.time() - t_r, 2)
         log(f"    [{idx+1}/{total}] {dp:<22} mpf={rec.get('_mpf_label','?')} "
@@ -233,6 +262,29 @@ def judge_uid(
             "error": f"Phase A failed: {type(e).__name__}: {e}",
             "elapsed": {"total": round(time.time() - t_all, 2)},
         }
+
+    # --- Phase A+: Tier 2 ROI Relocation ⭐ NEW ---
+    tier2_count = sum(1 for r in rois if r.get('tier') == 2 and r.get('dp_category') == 'DP4_preserve')
+    if tier2_count > 0:
+        log(f"  Phase A+: Relocating {tier2_count} Tier 2 ROIs...")
+        t_reloc = time.time()
+        from rubric_learning_v5.tools.roi_relocate import relocate_tier2_rois
+        rois = relocate_tier2_rois(
+            src_path=src_path, tgt_path=tgt_path,
+            rois=rois, instruction=instruction,
+            engine=engine, interaction_logger=interaction_logger,
+        )
+        elapsed_reloc = time.time() - t_reloc
+        log(f"    -> Relocation done in {elapsed_reloc:.1f}s")
+    else:
+        # No Tier 2, just add src_bbox = tgt_bbox for all
+        # relocate_tier2_rois already handles this, but call it anyway for consistency
+        from rubric_learning_v5.tools.roi_relocate import relocate_tier2_rois
+        rois = relocate_tier2_rois(
+            src_path=src_path, tgt_path=tgt_path,
+            rois=rois, instruction=instruction,
+            engine=engine, interaction_logger=interaction_logger,
+        )
 
     # --- Phase A.5: M/P/F Classifier (concurrent per-ROI) ---
     log(f"  Phase A.5: MPF Classifier (task_context={task_context})...")

@@ -11,7 +11,9 @@ from __future__ import annotations
 import json
 import os
 import sys
+import threading
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent.parent
@@ -27,11 +29,40 @@ BLINDED_INPUT = ARCHIVE / "rounds/round2/blinded_input_v4_10_test264.jsonl"
 ANNOTATIONS = ARCHIVE / "rounds/round2/annotations_updated.json"
 OUTPUT = V5_ROOT / "rounds/round3/v5_test264.jsonl"
 
+CASE_WORKERS = int(os.environ.get("CASE_WORKERS", "10"))
+JUDGE_ENGINE = os.environ.get("JUDGE_ENGINE") or None
+
+_write_lock = threading.Lock()
+
+
+def _process_case(case, gt_map):
+    uid = case["uid"]
+    op = case["op"]
+    instruction = case["instruction"]
+    source_subset = case.get("source_subset", "")
+    try:
+        src_path, tgt_path = resolve_paths(uid, op, source_subset)
+    except FileNotFoundError as e:
+        return uid, None, f"SKIP path: {e}", 0.0
+
+    task_context = case.get("task_context", "precision_edit")
+    t0 = time.time()
+    try:
+        result = judge_uid(
+            uid=uid, op=op, instruction=instruction,
+            src_path=src_path, tgt_path=tgt_path,
+            task_context=task_context,
+            judge_engine=JUDGE_ENGINE,
+            verbose=False,
+        )
+    except Exception as e:
+        return uid, None, f"ERROR: {type(e).__name__}: {e}", time.time() - t0
+    return uid, result, None, time.time() - t0
+
 
 def main():
     uid_prefix = sys.argv[1] if len(sys.argv) > 1 else None
 
-    # Load GT: only run cases with pass/fail annotation
     gt = {}
     for r in json.load(open(ANNOTATIONS)):
         v = r.get("manual_verdict")
@@ -69,44 +100,29 @@ def main():
         cases = [c for c in cases if c["uid"] not in done_uids]
         print(f"Resume: {before - len(cases)} UIDs already done, {len(cases)} remaining")
 
-    _judge_engine = os.environ.get("JUDGE_ENGINE") or None
+    total = len(cases)
+    print(f"Dispatching {total} test264 cases with CASE_WORKERS={CASE_WORKERS}, judge_engine={JUDGE_ENGINE or 'default'}")
 
-    for i, case in enumerate(cases, 1):
-        uid = case["uid"]
-        op = case["op"]
-        instruction = case["instruction"]
-        source_subset = case.get("source_subset", "")
+    completed = 0
+    t_start = time.time()
+    with ThreadPoolExecutor(max_workers=CASE_WORKERS) as ex:
+        futs = {ex.submit(_process_case, c, gt): c["uid"] for c in cases}
+        for fut in as_completed(futs):
+            uid_key = futs[fut]
+            uid_short, result, err, elapsed = fut.result()
+            completed += 1
+            if err:
+                print(f"[{completed}/{total}] {uid_short[:22]} {err} [{elapsed:.1f}s]", flush=True)
+                continue
+            with _write_lock:
+                with OUTPUT.open("a") as f:
+                    f.write(json.dumps(result, ensure_ascii=False) + "\n")
+            agg = result.get("aggregated", {}) or {}
+            print(f"[{completed}/{total}] {uid_short[:22]} op={result.get('op','?'):<22} "
+                  f"GT={gt.get(uid_key,'?'):<4} {agg.get('verdict','?')}/{agg.get('severity','?')} "
+                  f"min={agg.get('min_score','?')} [{elapsed:.1f}s]", flush=True)
 
-        print(f"\n{'='*70}\n[{i}/{len(cases)}] {uid} (op={op}) GT={gt[uid]}\n{'='*70}")
-        print(f"instruction: {instruction[:120]}")
-
-        try:
-            src_path, tgt_path = resolve_paths(uid, op, source_subset)
-        except FileNotFoundError as e:
-            print(f"SKIP: {e}")
-            continue
-
-        task_context = case.get("task_context", "precision_edit")
-
-        t0 = time.time()
-        result = judge_uid(
-            uid=uid, op=op, instruction=instruction,
-            src_path=src_path, tgt_path=tgt_path,
-            task_context=task_context,
-            judge_engine=_judge_engine,
-            verbose=True,
-        )
-        elapsed = time.time() - t0
-
-        with OUTPUT.open("a") as f:
-            f.write(json.dumps(result, ensure_ascii=False) + "\n")
-
-        agg = result.get("aggregated", {})
-        print(f"\nRESULT: {agg.get('verdict','?')} {agg.get('severity','?')} "
-              f"min={agg.get('min_score','?')} driver={agg.get('min_score_dp','?')}  "
-              f"[{elapsed:.1f}s]")
-
-    print(f"\ndone → {OUTPUT}")
+    print(f"\ndone → {OUTPUT}  (wall={time.time()-t_start:.1f}s)")
 
 
 if __name__ == "__main__":

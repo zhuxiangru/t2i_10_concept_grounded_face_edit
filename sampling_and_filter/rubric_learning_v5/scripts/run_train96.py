@@ -15,6 +15,7 @@ Usage:
 from __future__ import annotations
 
 import json
+import os
 import sys
 import threading
 import time
@@ -33,10 +34,9 @@ ARCHIVE = ROOT / "rubric_learning_archive"
 BLINDED_INPUT = ARCHIVE / "rounds/round2/blinded_input_v4_10_train96.jsonl"
 OUTPUT = V5_ROOT / "rounds/round3/v5_train96.jsonl"
 
-# Case-level parallelism. Each case internally bursts Detector N=3 concurrent
-# calls, so peak concurrent MLLM calls ~= CASE_WORKERS * 3 during Detector
-# window; steady Judge concurrency ~= CASE_WORKERS. Keep total under API cap.
-CASE_WORKERS = 3
+# Case-level parallelism (override with env CASE_WORKERS).
+CASE_WORKERS = int(os.environ.get("CASE_WORKERS", "3"))
+JUDGE_ENGINE = os.environ.get("JUDGE_ENGINE") or None
 
 _write_lock = threading.Lock()
 
@@ -63,6 +63,7 @@ def _process_case(case, idx, total):
             uid=uid, op=op, instruction=instruction,
             src_path=src_path, tgt_path=tgt_path,
             task_context=task_context,
+            judge_engine=JUDGE_ENGINE,
             verbose=False,
         )
     except Exception as e:

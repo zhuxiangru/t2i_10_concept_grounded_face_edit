@@ -68,6 +68,60 @@ Judge 曾描述 "整体粉色花朵与绿色草地的色调略更鲜艳" 但判 
 
 ---
 
+## Similarity Metrics 辅助判断 ⭐ NEW (v5 P6.14)
+
+**背景**: 对 DP4_preserve ROI，系统会计算 SSIM/LPIPS 纹理相似度指标，作为"可疑度信号"传给你。
+
+**指标含义**:
+- **SSIM** (Structural Similarity): 0-1，越接近 1 越相似（像素级结构对比）
+- **LPIPS** (Learned Perceptual Similarity): 0+，越接近 0 越相似（感知级对比）
+- **SUSPICIOUS 标记**: 指标低于阈值，提示可能有显著变化
+
+**使用方式**:
+
+1. **指标只是提示，不是判决**
+   - 最终判断靠你的视觉观察，不是硬阈值
+   - 指标帮你发现"肉眼容易忽略的细节变化"（纹理、光影、星空细节）
+
+2. **SUSPICIOUS 时的检查重点**:
+   - 仔细对比两个 crop：颜色、纹理、细节、光影
+   - 描述具体差异：什么变了？在哪里？多明显？
+   - 判断性质：regen 噪声（no_change）vs 语义变化（violation）
+
+3. **Tier 1 (Strict Preserve) 时更严格**:
+   - 这些 ROI 是背景/远离目标，**不应该有任何变化**
+   - SSIM < 0.85 或 LPIPS > 0.25 → 高度可疑
+   - 即使变化不大，但如果是**语义级**（星空变了、远山色调变了）→ violation
+
+4. **Tier 2 (Allow Incidental) 时宽松**:
+   - 这些 ROI 邻近编辑目标，可能有合理连带改动
+   - 关注：保留目标**本身**是否维持？
+   - 例：脚下雪坡有脚印/阴影 → authorized（物理必然）
+   - 例：雪坡纹理整体变了 → violation（超出连带范围）
+
+5. **重定位说明（Tier 2 semantic_relocation）**:
+   - 两个 crop 可能有轻微位置/尺度差异（因构图调整）
+   - 不要因为"bbox 对不齐"就判 violation
+   - 关注：**语义区域本身**是否保留？
+
+**示例场景**:
+
+**场景 A: 星空 ROI (Tier 1, SSIM=0.68, SUSPICIOUS)**
+- 视觉观察：星星位置变了，极光形状不同
+- 判断：这是语义变化，不是 regen 噪声 → **violation certain**
+- 原因：背景星空与前景编辑（插入人形）无因果关系，不应该变
+
+**场景 B: 脚下雪坡 (Tier 2, SSIM=0.74, SUSPICIOUS, incidental: footprint/shadow)**
+- 视觉观察：雪坡有脚印和轻微阴影，纹理大体保留
+- 判断：脚印/阴影是接触面必然结果 → **authorized**
+- 原因：物理接触的合理连带，雪坡本身未被主动修改
+
+**场景 C: 远山 ROI (Tier 1, SSIM=0.92, not suspicious)**
+- 视觉观察：远山形状、颜色、纹理基本一致，只有轻微 diffusion 噪声
+- 判断：无语义变化 → **no_change certain**
+
+---
+
 ## Judging strategy
 
 1. **确认 ROI salience level** (从 label + hypothesis 判断 tier)

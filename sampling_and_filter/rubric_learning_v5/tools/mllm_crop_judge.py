@@ -68,6 +68,10 @@ def judge_crop(
     max_web_retries: int = 10,
     engine: Optional[str] = None,
     interaction_logger=None,
+    similarity: Optional[Dict] = None,  # ⭐ NEW
+    roi_tier: Optional[int] = None,  # ⭐ NEW
+    relocation_strategy: Optional[str] = None,  # ⭐ NEW
+    incidental_reason: Optional[str] = None,  # ⭐ NEW
 ) -> Dict:
     """Judge a single ROI. Returns validated verdict dict.
 
@@ -85,6 +89,10 @@ def judge_crop(
                       crop). Used with bbox_1000 to compute ROI's fraction
                       of original image for Judge's scale reasoning.
         max_parse_retries/max_web_retries/engine/interaction_logger: pass-through
+        similarity: ⭐ NEW - dict with {ssim, lpips, suspicious} for DP4_preserve ROIs
+        roi_tier: ⭐ NEW - 1 (strict preserve) or 2 (allow incidental) for DP4_preserve
+        relocation_strategy: ⭐ NEW - "direct_mapping" or "semantic_relocation"
+        incidental_reason: ⭐ NEW - explanation for Tier 2 ROIs
 
     Returns:
         Validated dict {verdict, certainty, visual_observation, reasoning,
@@ -138,6 +146,34 @@ def judge_crop(
             f"- ROI label: {label}\n"
             f"- Detector hypothesis: {hypothesis}\n"
             f"- cv2 stats: {cv2_summary}"
+        )
+
+        # ⭐ NEW: Add similarity metrics for DP4_preserve
+        if similarity and dp_category == "DP4_preserve":
+            ssim_val = similarity.get('ssim', -1.0)
+            lpips_val = similarity.get('lpips', -1.0)
+            suspicious = similarity.get('suspicious', False)
+
+            user_prompt += "\n\n**⚠️ Texture Similarity Metrics**:\n"
+            if ssim_val >= 0:
+                user_prompt += f"- SSIM: {ssim_val:.3f} (0-1, higher=similar)\n"
+            if lpips_val >= 0:
+                user_prompt += f"- LPIPS: {lpips_val:.3f} (0+, lower=similar)\n"
+
+            if suspicious:
+                user_prompt += f"- ⚠️ **SUSPICIOUS**: Metrics suggest significant change\n"
+                user_prompt += "  → Carefully verify: authorized change or unintended alteration?\n"
+
+            if roi_tier == 1:
+                user_prompt += "\n**Tier 1 (Strict Preserve)**: Background/far from targets, minimal tolerance\n"
+            elif roi_tier == 2:
+                user_prompt += "\n**Tier 2 (Allow Incidental)**: Near targets, reasonable side effects OK\n"
+                if incidental_reason:
+                    user_prompt += f"  → Expected: {incidental_reason}\n"
+                if relocation_strategy == "semantic_relocation":
+                    user_prompt += "  → Note: bbox may have slight position/scale variance\n"
+
+        user_prompt += (
             f"{crop_context}\n\n"
             f"Image 1 = src crop, Image 2 = tgt crop (both with padding for context).\n"
             f"Judge whether the change in this ROI is a violation, authorized, "

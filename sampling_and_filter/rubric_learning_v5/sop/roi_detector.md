@@ -154,12 +154,270 @@ Pick exactly one per ROI:
     - 例: "add child in pink shirt" → 周围既有人物的脸/姿势变化 → DP3_scope（不是"人群 preserve"）
   - DP4_preserve 保留给**真正的环境背景/无关物件**，不用于"其他人物"
 
+### DP3 细粒度部位级检测 ⭐ NEW
+
+**关键原则**: 当指令针对某 instance 的**具体部位**（手套、帽子、鞋子、配饰等）时，DP3 检查应该针对其他同类 instance 的**同一部位**生成专门的 ROI，而不是只检查整体。
+
+**触发条件**（满足任一即触发）:
+1. 指令明确提到**身体部位/配饰**（gloves, hat, shoes, shirt, pants, glasses, bag, etc.）
+2. 指令使用**空间定位词**锁定单个 instance（"on the left", "on the right", "in the center", "the woman", "the man"）
+3. 画面中有 **≥2 个同类 instance**（多个人、多个动物等）
+
+**检测策略**:
+
+#### 1. **部位粒度匹配原则**
+- 指令改的是什么粒度 → DP3 检查就用什么粒度
+- 例: "change **gloves** of player on right"
+  - ✅ 生成: "left player gloves" (DP3_scope) - **细粒度检查手套**
+  - ✅ 生成: "left player overall appearance" (DP3_scope) - **粗粒度检查整体**（兜底）
+  - ❌ 不要只生成粗粒度 ROI
+
+#### 2. **必须生成的 DP3 ROI**
+
+对于每个**非目标 instance**，生成：
+
+**A. 细粒度部位 ROI**（与指令目标部位对应）:
+```json
+{
+  "label": "[non-target instance] [specific body part]",
+  "bbox": [x1, y1, x2, y2],  // 只框该部位
+  "dp_category": "DP3_scope",
+  "granularity": "fine",  // 标记细粒度
+  "target_body_part": "gloves",  // 对应指令中的部位
+  "hypothesis": "指令只改右边球员的手套，左边球员的手套应保持原样",
+  "exclude_dp1": true
+}
+```
+
+**B. 粗粒度整体 ROI**（兜底，检查整体变化）:
+```json
+{
+  "label": "[non-target instance] overall appearance",
+  "bbox": [x1, y1, x2, y2],  // 框整个人/物体
+  "dp_category": "DP3_scope",
+  "granularity": "coarse",  // 标记粗粒度
+  "hypothesis": "左边球员整体外观（姿势、服装、位置）应保持原样",
+  "exclude_dp1": true
+}
+```
+
+#### 3. **具体示例**
+
+**Case 1: "change gloves of player on right"**
+- 画面: 左右各一个球员
+- 必须生成:
+  1. "left player gloves" (DP3_scope, fine) ← **细粒度，只框手套**
+  2. "left player overall appearance" (DP3_scope, coarse) ← **粗粒度，框整个人**
+  3. "right player gloves" (DP1_execution) ← 执行检查
+  4. "right player body excluding gloves" (DP4_preserve, tier 2) ← 右边球员其他部位
+
+**Case 2: "add hat to woman on far right"**
+- 画面: 3 个女人
+- 必须生成:
+  1. "left woman head/hat area" (DP3_scope, fine) ← 细粒度
+  2. "left woman overall appearance" (DP3_scope, coarse) ← 粗粒度
+  3. "center woman head/hat area" (DP3_scope, fine)
+  4. "center woman overall appearance" (DP3_scope, coarse)
+  5. "right woman head with new hat" (DP1_execution)
+
+**Case 3: "swap the knight with a clown"**（整体替换，无细粒度部位）
+- 画面: 3 个人
+- 只需生成粗粒度:
+  1. "left person overall appearance" (DP3_scope, coarse)
+  2. "right person overall appearance" (DP3_scope, coarse)
+  3. "center figure (knight→clown swap)" (DP1_execution)
+
+#### 4. **常见部位 → bbox 定位指导**
+
+| 指令部位 | bbox 应框住 | 粒度 |
+|---|---|---|
+| gloves / 手套 | 双手区域（腕部到指尖） | fine |
+| hat / 帽子 | 头顶帽子区域 | fine |
+| shoes / 鞋子 | 脚部+鞋 | fine |
+| shirt / 上衣 | 躯干上半部分 | fine |
+| pants / 裤子 | 腿部 | fine |
+| glasses / 眼镜 | 眼部区域 | fine |
+| hair / 头发 | 头部+头发 | fine |
+| face / 脸 | 面部 | fine |
+| [整体] (swap/replace) | 整个人物 | coarse |
+
+#### 5. **标注规范**
+
+所有 DP3 ROI 必须包含:
+- `granularity`: "fine" 或 "coarse"
+- `target_body_part`: 对应指令中的部位（如 "gloves", "hat"），整体检查时可省略
+- `hypothesis`: 清晰说明为什么这个区域应该保持不变
+
+#### 6. **关键陷阱**
+
+❌ **错误**: 只生成 "left player overall appearance"，手套变化被淹没在整体判定中  
+✅ **正确**: 同时生成 "left player gloves" (细) + "left player overall" (粗)
+
+❌ **错误**: 细粒度 ROI 的 bbox 框了整个人  
+✅ **正确**: 细粒度 ROI 的 bbox 只框对应部位（如双手）
+
+❌ **错误**: 指令是整体替换（swap），还生成细粒度部位 ROI  
+✅ **正确**: 整体替换只需要粗粒度 ROI
+
+---
+
+## DP4_preserve 全覆盖要求 ⭐ NEW
+
+**关键原则**: DP4_preserve 必须覆盖**所有非目标区域**，避免漏检背景/远景变化。
+
+### 必须生成 DP4_preserve ROI 的区域
+
+1. **背景元素**（天空、云、星空、极光、地平线、远山、海洋）
+2. **远景**（距离编辑目标较远的建筑、树木、地形）
+3. **非目标前景**（指令未提及但画面中存在的物体/区域）
+4. **画面边缘/角落**（容易被忽略但可能变化的区域）
+
+### DP4 ROI 分层策略 (Tier 1 vs Tier 2)
+
+**每个 DP4_preserve ROI 必须标记 `tier` 和 `relocation_strategy`**：
+
+#### **Tier 1: Strict Preserve（严格保留区）**
+
+**定义**: 与编辑目标**无物理/光学因果关系**的区域
+
+**判断标准**（满足任一即为 Tier 1）:
+- 是背景元素？（天空、星空、云、远山、地平线）
+- 远离所有编辑目标？（距离 > 画面 50% 宽/高）
+- 执行指令时，**物理上/光学上不会影响这个区域**？
+  - 例：插入人形 → 不会影响星空
+  - 例：添加远处城市 → 不会影响前景雪坡（如果城市在地平线）
+  - 例：删除残骸 → 不会影响左侧远山
+
+**标记**:
+```json
+{
+  "label": "upper sky with stars and aurora",
+  "dp_category": "DP4_preserve",
+  "tier": 1,
+  "strict_preserve": true,
+  "relocation_strategy": "direct_mapping",
+  "exclude_dp1": true,
+  "bbox": [0, 0, 1024, 200]
+}
+```
+
+**约束**:
+- `tier=1` 的 ROI **必须与所有 DP1_execution ROI 不重叠**
+- bbox 描述时明确排除新增物体区域
+  - 例："upper sky **excluding city skyline below y=400**"
+
+#### **Tier 2: Allow Incidental（允许连带区）**
+
+**定义**: 可能因编辑产生**合理次级影响**的区域
+
+**判断标准**（满足任一即为 Tier 2）:
+- 是新增物体的接触/支撑面？（脚下地面、手握物体）
+- 在新增物体的阴影投射范围内？（根据光源方向估计）
+- 是删除物体后露出的区域？（需要 inpainting 补全）
+- 光源变化会影响？（新增发光建筑 → 周围光照变化）
+- 邻近编辑目标，可能因构图调整而位置/尺度变化
+
+**标记**:
+```json
+{
+  "label": "snow terrain directly under humanoid footprint",
+  "dp_category": "DP4_preserve",
+  "tier": 2,
+  "strict_preserve": false,
+  "relocation_strategy": "semantic_relocation",
+  "incidental_reason": "contact surface, may have footprint/shadow",
+  "overlapping_dp1": ["humanoid figure"],
+  "bbox": [180, 800, 470, 1000]
+}
+```
+
+**允许**:
+- `tier=2` 的 ROI 可以与 DP1 ROI 重叠
+- 在 `overlapping_dp1` 中列出重叠的 DP1 label
+
+### 示例（multi_person_edit / other_human）
+
+**指令**: "Insert a humanoid figure gazing at snowy terrain, add futuristic cityscape, remove foreground wreck"
+
+**识别编辑目标**:
+- DP1 target 1: humanoid figure [180, 500, 470, 1000]
+- DP1 target 2: futuristic cityscape [0, 200, 1024, 500]
+- DP1 target 3: wreck removal [600, 700, 900, 1000]
+
+**生成 DP4 ROIs**:
+
+**Tier 1** (严格保留，无因果关系):
+```json
+[
+  {
+    "label": "upper sky with stars and aurora (excluding city skyline)",
+    "hypothesis": "background sky should be strictly preserved, no relation to foreground edits",
+    "dp_category": "DP4_preserve",
+    "tier": 1,
+    "strict_preserve": true,
+    "relocation_strategy": "direct_mapping",
+    "exclude_dp1": true,
+    "bbox": [0, 0, 1024, 180]
+  },
+  {
+    "label": "distant snow mountains on right horizon",
+    "hypothesis": "far background mountains, no physical connection to humanoid/city/wreck",
+    "dp_category": "DP4_preserve",
+    "tier": 1,
+    "strict_preserve": true,
+    "relocation_strategy": "direct_mapping",
+    "exclude_dp1": true,
+    "bbox": [700, 350, 1024, 650]
+  },
+  {
+    "label": "left background snow slope (far from humanoid)",
+    "hypothesis": "left side terrain, distance > 200px from humanoid, no shadow reach",
+    "dp_category": "DP4_preserve",
+    "tier": 1,
+    "strict_preserve": true,
+    "relocation_strategy": "direct_mapping",
+    "exclude_dp1": true,
+    "bbox": [0, 600, 150, 1000]
+  }
+]
+```
+
+**Tier 2** (允许连带，有因果):
+```json
+[
+  {
+    "label": "snow terrain directly under humanoid",
+    "hypothesis": "contact surface, may have footprint/compression/shadow",
+    "dp_category": "DP4_preserve",
+    "tier": 2,
+    "strict_preserve": false,
+    "relocation_strategy": "semantic_relocation",
+    "incidental_reason": "contact surface with humanoid, reasonable to have footprint/shadow",
+    "overlapping_dp1": ["humanoid figure"],
+    "bbox": [180, 800, 470, 1000]
+  },
+  {
+    "label": "foreground area where wreck was removed",
+    "hypothesis": "inpainting area after object removal, may have slight fill artifacts",
+    "dp_category": "DP4_preserve",
+    "tier": 2,
+    "strict_preserve": false,
+    "relocation_strategy": "semantic_relocation",
+    "incidental_reason": "inpainting after removal, acceptable minor texture differences",
+    "bbox": [600, 700, 900, 1000]
+  }
+]
+```
+
 ---
 
 ## Common pitfalls (你要主动检查)
 
 **基于 v4.10 audit 教训, 特别注意**:
 
+- **DP4_preserve 覆盖不全** ⭐ NEW: 必须覆盖所有背景/远景/非目标区，不能只有"邻近目标区"的 ROI
+- **背景元素漏检** ⭐ NEW: 星空、云层、远山、地平线 → 必须有 Tier 1 DP4 ROI
+- **Tier 1 与 DP1 重叠** ⭐ NEW: Tier 1 ROI 不能包含任何新增物体区域
 - **瞳孔/眼睛颜色** (subject-adjacent): 眼睛区域 ROI 必给, 即使很小 (bbox 至少 20×20)
 - **肤色变化**: 面部 ROI `DP5_body_skin`
 - **加了不该加的物件**: 背景扫描发现新出现 lamp post / 二楼窗户 / 车等 → `DP4_preserve`
@@ -246,6 +504,17 @@ Step 2 ROIs:
 
 Before outputting, verify:
 - [ ] Every ROI has `label`, `hypothesis`, `dp_category`, `bbox` (all 4 fields)
+- [ ] **DP4_preserve ROI 额外字段** ⭐ NEW:
+  - `tier`: 1 或 2
+  - `strict_preserve`: true (Tier 1) 或 false (Tier 2)
+  - `relocation_strategy`: "direct_mapping" (Tier 1) 或 "semantic_relocation" (Tier 2)
+  - Tier 1: 必须有 `exclude_dp1: true`
+  - Tier 2: 必须有 `incidental_reason` (说明为何允许连带改动)
+  - Tier 2 如果与 DP1 重叠: 必须有 `overlapping_dp1: [...]`
+- [ ] **DP4_preserve 覆盖检查** ⭐ NEW:
+  - 是否有背景 ROI（天空/云/星空/远山/地平线）？
+  - 是否有远景 ROI（距离目标较远的区域）？
+  - Tier 1 ROI 是否与 DP1 ROI 不重叠？
 - [ ] `bbox` = 4 **integers**, each in `[0, 1000]`
 - [ ] `x_min < x_max`, `y_min < y_max`, both dimensions ≥ 20
 - [ ] `dp_category` ∈ valid set (DP1_execution / DP2_position / DP3_scope /

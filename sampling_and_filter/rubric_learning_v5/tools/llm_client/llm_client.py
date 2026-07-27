@@ -30,6 +30,38 @@ except ImportError:
     ENGINE_ENDPOINT_OVERRIDE = {}
 
 
+# ---- Disk error log ----
+# Env: PIPELINE_ERROR_LOG (defaults to /tmp/pipeline_errors.jsonl)
+# Only failed API calls (non-200, exception, verify fail after max retries) are appended.
+import os as _os
+import datetime as _dt
+import threading as _threading
+
+_ERROR_LOG_PATH = _os.environ.get("PIPELINE_ERROR_LOG", "/tmp/pipeline_errors.jsonl")
+_ERROR_LOG_LOCK = _threading.Lock()
+
+
+def _log_api_error(engine, base_url, error_type, error_msg, prompt_snippet="", extra=None):
+    """Append one JSON record per API-level failure. Thread-safe."""
+    try:
+        rec = {
+            "ts": _dt.datetime.now().isoformat(timespec="seconds"),
+            "engine": engine,
+            "base_url": base_url,
+            "error_type": error_type,
+            "error_msg": (error_msg or "")[:1000],
+            "prompt_snippet": (prompt_snippet or "")[:500],
+        }
+        if extra:
+            rec.update(extra)
+        line = json.dumps(rec, ensure_ascii=False)
+        with _ERROR_LOG_LOCK:
+            with open(_ERROR_LOG_PATH, "a") as f:
+                f.write(line + "\n")
+    except Exception:
+        pass
+
+
 def _pick_endpoint(engine):
     """Return (base_url, api_key) for a given engine.
 
@@ -242,7 +274,7 @@ def call_mllm_refine(
                     # 解析/验证失败
                     logging.warning(f"Verification failed: {error_msg}")
                     last_error_msg = error_msg
-                    last_response_snippet = content[:500]
+                    last_response_snippet = (content or "")[:500]
                     parse_retry_count += 1
 
                     if enable_error_hint and parse_retry_count <= max_parse_retries:
@@ -269,10 +301,12 @@ def call_mllm_refine(
         # ========== 网络/解析异常处理（保持不变）==========
         except KeyError as e:
             logging.error(f"KeyError: {e}, api_key={api_key}")
+            _log_api_error(engine, base_url, "KeyError", str(e), prompt[:200], {"stage": logger_stage, "retry": try_time})
             time.sleep(2)
 
         except json.decoder.JSONDecodeError as e:
             logging.error(f"json.decoder.JSONDecodeError: {e}")
+            _log_api_error(engine, base_url, "JSONDecodeError", str(e), prompt[:200], {"stage": logger_stage, "retry": try_time})
             last_error_msg = f"JSON解析失败: {e}"
             parse_retry_count += 1
             if enable_error_hint and parse_retry_count <= max_parse_retries:
@@ -286,27 +320,68 @@ def call_mllm_refine(
 
         except IndexError as e:
             logging.error(f"IndexError: {e}")
+            _log_api_error(engine, base_url, "IndexError", str(e), prompt[:200], {"stage": logger_stage, "retry": try_time})
             time.sleep(2)
 
         except ConnectionResetError as e:
             logging.error(f"ConnectionResetError: {e}")
+            _log_api_error(engine, base_url, "ConnectionResetError", str(e), prompt[:200], {"stage": logger_stage, "retry": try_time})
             time.sleep(2)
 
         except requests.exceptions.ProxyError as e:
             logging.error(f"requests.exceptions.ProxyError: {e}")
+            _log_api_error(engine, base_url, "ProxyError", str(e), prompt[:200], {"stage": logger_stage, "retry": try_time})
             time.sleep(2)
 
         except requests.exceptions.SSLError as e:
             logging.error(f"requests.exceptions.SSLError: {e}")
+            _log_api_error(engine, base_url, "SSLError", str(e), prompt[:200], {"stage": logger_stage, "retry": try_time})
             time.sleep(2)
 
         except requests.exceptions.ConnectionError as e:
             logging.error(f"requests.exceptions.ConnectionError: {e}")
+            _log_api_error(engine, base_url, "ConnectionError", str(e), prompt[:200], {"stage": logger_stage, "retry": try_time})
             time.sleep(2)
 
         except requests.exceptions.Timeout as e:
             logging.error(f"requests.exceptions.Timeout: {e}")
+            _log_api_error(engine, base_url, "Timeout", str(e), prompt[:200], {"stage": logger_stage, "retry": try_time})
             time.sleep(2)
+
+        except requests.exceptions.HTTPError as e:
+            # ⭐ NEW: Handle HTTP errors (4xx, 5xx)
+            status_code = e.response.status_code if e.response else None
+
+            # If status_code is None, try to extract from error message
+            if status_code is None:
+                import re
+                match = re.search(r'(\d{3})\s+', str(e))
+                if match:
+                    status_code = int(match.group(1))
+
+            logging.error(f"requests.exceptions.HTTPError: {status_code} {e}")
+            _log_api_error(engine, base_url, f"HTTPError_{status_code}", str(e), prompt[:200], {"stage": logger_stage, "retry": try_time})
+            last_error_msg = f"HTTPError: {status_code} {e}"
+
+            # 安全相关错误：不重试
+            if status_code in [401, 403, 451]:
+                logging.error(f"Security/Auth error {status_code}, not retrying")
+                raise RuntimeError(f"API security error {status_code}: {e}")
+
+            # 客户端错误（除了429 rate limit）：不重试
+            if status_code and 400 <= status_code < 500 and status_code != 429:
+                logging.error(f"Client error {status_code}, not retrying")
+                raise RuntimeError(f"API client error {status_code}: {e}")
+
+            # 服务端错误 (5xx) 或 429 rate limit：重试，增加等待时间
+            if status_code and (status_code >= 500 or status_code == 429):
+                wait_time = min(5 + try_time * 2, 30)  # 指数退避，最多30秒
+                logging.info(f"Server error {status_code}, retry {try_time}/{max_web_retries} after {wait_time}s")
+                time.sleep(wait_time)
+            else:
+                # 未知状态码或无法提取，保守重试
+                logging.info(f"Unknown HTTP error, retry {try_time}/{max_web_retries} after 3s")
+                time.sleep(3)
 
         except json.JSONDecodeError as e:
             logging.error(f"json.JSONDecodeError: {e}")
@@ -484,7 +559,7 @@ def call_llm_refine(
                     # 解析/验证失败
                     logging.warning(f"Verification failed: {error_msg}")
                     last_error_msg = error_msg
-                    last_response_snippet = content[:500]
+                    last_response_snippet = (content or "")[:500]
                     parse_retry_count += 1
 
                     if enable_error_hint and parse_retry_count <= max_parse_retries:
@@ -511,10 +586,12 @@ def call_llm_refine(
         # ========== 网络/解析异常处理（保持不变）==========
         except KeyError as e:
             logging.error(f"KeyError: {e}, api_key={api_key}")
+            _log_api_error(engine, base_url, "KeyError", str(e), prompt[:200], {"stage": logger_stage, "retry": try_time})
             time.sleep(2)
 
         except json.decoder.JSONDecodeError as e:
             logging.error(f"json.decoder.JSONDecodeError: {e}")
+            _log_api_error(engine, base_url, "JSONDecodeError", str(e), prompt[:200], {"stage": logger_stage, "retry": try_time})
             last_error_msg = f"JSON解析失败: {e}"
             parse_retry_count += 1
             if enable_error_hint and parse_retry_count <= max_parse_retries:
@@ -528,27 +605,68 @@ def call_llm_refine(
 
         except IndexError as e:
             logging.error(f"IndexError: {e}")
+            _log_api_error(engine, base_url, "IndexError", str(e), prompt[:200], {"stage": logger_stage, "retry": try_time})
             time.sleep(2)
 
         except ConnectionResetError as e:
             logging.error(f"ConnectionResetError: {e}")
+            _log_api_error(engine, base_url, "ConnectionResetError", str(e), prompt[:200], {"stage": logger_stage, "retry": try_time})
             time.sleep(2)
 
         except requests.exceptions.ProxyError as e:
             logging.error(f"requests.exceptions.ProxyError: {e}")
+            _log_api_error(engine, base_url, "ProxyError", str(e), prompt[:200], {"stage": logger_stage, "retry": try_time})
             time.sleep(2)
 
         except requests.exceptions.SSLError as e:
             logging.error(f"requests.exceptions.SSLError: {e}")
+            _log_api_error(engine, base_url, "SSLError", str(e), prompt[:200], {"stage": logger_stage, "retry": try_time})
             time.sleep(2)
 
         except requests.exceptions.ConnectionError as e:
             logging.error(f"requests.exceptions.ConnectionError: {e}")
+            _log_api_error(engine, base_url, "ConnectionError", str(e), prompt[:200], {"stage": logger_stage, "retry": try_time})
             time.sleep(2)
 
         except requests.exceptions.Timeout as e:
             logging.error(f"requests.exceptions.Timeout: {e}")
+            _log_api_error(engine, base_url, "Timeout", str(e), prompt[:200], {"stage": logger_stage, "retry": try_time})
             time.sleep(2)
+
+        except requests.exceptions.HTTPError as e:
+            # ⭐ NEW: Handle HTTP errors (4xx, 5xx)
+            status_code = e.response.status_code if e.response else None
+
+            # If status_code is None, try to extract from error message
+            if status_code is None:
+                import re
+                match = re.search(r'(\d{3})\s+', str(e))
+                if match:
+                    status_code = int(match.group(1))
+
+            logging.error(f"requests.exceptions.HTTPError: {status_code} {e}")
+            _log_api_error(engine, base_url, f"HTTPError_{status_code}", str(e), prompt[:200], {"stage": logger_stage, "retry": try_time})
+            last_error_msg = f"HTTPError: {status_code} {e}"
+
+            # 安全相关错误：不重试
+            if status_code in [401, 403, 451]:
+                logging.error(f"Security/Auth error {status_code}, not retrying")
+                raise RuntimeError(f"API security error {status_code}: {e}")
+
+            # 客户端错误（除了429 rate limit）：不重试
+            if status_code and 400 <= status_code < 500 and status_code != 429:
+                logging.error(f"Client error {status_code}, not retrying")
+                raise RuntimeError(f"API client error {status_code}: {e}")
+
+            # 服务端错误 (5xx) 或 429 rate limit：重试，增加等待时间
+            if status_code and (status_code >= 500 or status_code == 429):
+                wait_time = min(5 + try_time * 2, 30)  # 指数退避，最多30秒
+                logging.info(f"Server error {status_code}, retry {try_time}/{max_web_retries} after {wait_time}s")
+                time.sleep(wait_time)
+            else:
+                # 未知状态码或无法提取，保守重试
+                logging.info(f"Unknown HTTP error, retry {try_time}/{max_web_retries} after 3s")
+                time.sleep(3)
 
         except json.JSONDecodeError as e:
             logging.error(f"json.JSONDecodeError: {e}")

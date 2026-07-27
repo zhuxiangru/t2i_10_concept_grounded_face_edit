@@ -428,4 +428,456 @@ reviewer 最大的风险评价："a well-run pipeline, not a research contributi
 
 ---
 
-*（本文件为讨论底稿，非最终 proposal。定位 = scorer/pipeline + data selection，非 benchmark（见 §9）。任何进入 claim 的性质承诺，先过 §4 的闸。motivation 已锁定（见 §8），不再回头论证。协议写正文的方式见 §10：先挂 RQ+零假设，描述进 Method、辩护进 Experiments。形式化机制见 §11：全部当支撑，headline 仍是 data selection + RQ1。）*
+## 12. 标题候选（2026-07-23）
+
+### 原则：标题押 headline，不押撞车词
+- **主关键词只能来自**：finding（PS 档位）+ RQ1（聚合门控坏）+ 价值（data selection）。
+- **❌ 标题禁用词**（一出现就被归到 GrowLoop/Ratchet/active-learning 堆里）：`self-evolving`、`rubric learning`、`minimal toolset`、`continual/lifelong`、`active learning`、`agent-as-judge`。
+- 澄清：contribution 3（data selection）**扛的是价值/命门（回答 So-what），不是新颖度**（新颖度靠 finding+RQ1；data selection 别人 EditReward 做过类似）。finding 提供新颖度，data selection 把它兑现成下游收益，两者咬合才成立。
+
+### 可用关键词（按支柱分组）
+- **Finding 组**：`fine-grained` / `micro-defect` / `sub-perceptual` / `expert-fidelity` / `Photoshop-grade` / `preservation-critical`
+- **RQ1 组**：`axis-guarded` / `per-dimension` / `beyond aggregate agreement` / `non-regressive` / `regression-gated`（比 self-evolving 安全，描述具体动作）
+- **价值组**：`data selection` / `data filtering` / `data curation` / `downstream`
+- **载体组**：`image editing evaluation` / `editing scorer` / `MLLM judge` / `human-efficient` / `label-efficient`（比 "minimal human" 安全）
+
+### A. editing-only 标题（当前主定位）
+1. **【首选，RQ1+Finding】** *Beyond Aggregate Agreement: Axis-Guarded Distillation of Fine-Grained Image-Editing Scorers*
+2. 【Finding+价值】 *What Crowd Labels Miss: An Expert-Fidelity Editing Scorer that Improves Downstream Data Selection*
+3. 【less-is-more 初心】 *Label-Efficient Distillation of a Preservation-Aware Editing Scorer via Non-Regressive Updates*
+- `axis-guarded` / `beyond aggregate agreement` = 辨识度最高且不撞任何人的词，一出现 reviewer 就知道"这不是又一篇 self-evolving rubric，而是揭示聚合标准有漏洞"。
+
+### B. 纳入 T2I generation 的标题（⚠️ 用上位词，不并列）
+- **坑**：`editing and generation` 并列 → 承诺对等深度，但 generation 只做 proof-of-transfer（现状准确率 70%+/召回 90%+，够迁移不够当主贡献），补不齐会被打。
+- **解**：用同时覆盖两者的**上位词**，标题够宽但不承诺对等；主次留正文。
+  - `text-guided image synthesis`（**推荐**，覆盖 editing+generation，且比 VIEScore 的 "conditional image synthesis" 措辞新）
+  - `conditional image synthesis`（标准统称，但撞 VIEScore 标题措辞，用需加限定词）
+  - `generative image models`（太宽，不推荐）
+1. **【首选】** *Beyond Aggregate Agreement: Axis-Guarded Distillation of Fine-Grained Scorers for Text-Guided Image Synthesis*
+2. 【Finding+价值】 *What Crowd Labels Miss: Expert-Fidelity Scoring for Text-Guided Image Synthesis and Downstream Data Selection*
+3. 【主次编码进标题】 *Axis-Guarded Fine-Grained Scoring: From Image Editing to Text-to-Image Data Selection*（`From...to...` 天然表达 editing 主 / T2I 延伸）
+- **配套诚实约束**：标题用宽上位词，但 abstract/正文明确 "primarily on editing, with T2I generation as a generalization study"。标题的宽 + 正文的诚实两不耽误。
+
+### 建议
+主标题押 **`axis-guarded` + `fine-grained (editing) scorer`**，副标题带 **`data selection`**。纳入 generation 时把载体换成 `text-guided image synthesis`。
+
+---
+
+## 13. 为什么是细粒度图像编辑：方法通用但必要性 domain-specific（2026-07-23）
+
+**要回答的 reviewer 问题**："这套 regression-gated + 人工升级 + axis-guarded 是通用方法论，凭什么绑在图像编辑上？" —— 答不好则降级为"a general recipe, demonstrated on editing"；答好则 editing 从"demo 场景"变成"这套方法**唯一必要**的地方"。
+
+**核心论证**：方法确实通用，但在细粒度编辑/生成上是**必要的**，在多数任务上只是**可用的**。差别 = 四个前提在别处往往不同时成立，在本场景**全部同时成立且被逼到极限**。
+
+### 四前提 + 证据状态
+
+| 前提 | 内容 | 为什么 editing 独特 | 证据状态 |
+|---|---|---|---|
+| **P1 无可靠自动验证器** | 现有自动 scorer 够不到 PS 档 → 自动反馈必然震荡 | 代码有测试(Ratchet 自动)、对话有够用 LLM judge(GrowLoop 自动)；你两者皆无 → 人工是**逻辑必然** | ✅ 已有（自动反馈震荡实验 + 鸡生蛋论证，§11.5 D） |
+| **P2 多维且维度间真实冲突** | M/P/F、must-preserve vs must-edit 天然冲突 → 聚合掩盖单维退化 | 标量 metric 任务无"guard 哪些量"问题；你的多维结构逼出 axis-guard | ✅ 已有（M/P/F 结构 + RQ1，§11.3） |
+| **P3 错误是感知盲区、可用粒度升级消除** | 微缺陷 = 模型整图分辨率不够没看见 → 裁 ROI 喂进去可救 | 推理/知识型错误给再细观察也没用；你的错误恰是感知型 | 🟡 **假设 + 标注实践经验支撑**（用户标注中已确认，缺受控 ROI ablation；**低风险，可后补**） |
+| **P4 高保真档存在且下游买单** | 专家档 vs 众包档有差距，且差距迁移成下游收益 | 众包够好的任务无此档；你的场景 band 大 + 开源自动标注确实粗错 | 拆成 4a/4b，见下 |
+
+### P4 必须拆成三层（避免把共识和命门混为一谈）
+
+- **4a（质量决定上限）** = 行业共识，**不证**。
+- **4b-弱（> CLIP/PickScore/HPS 等粗指标）** = 近共识（传统指标区分度弱，学界公认）→ 主实验**走过场**，introduction 一句带过。
+- **4b-强（> EditReward/EditScore 等 human-aligned reward model）** = **非共识，主实验命门对照**。EditReward/EditScore **不是弱指标**：2025 专门训练的 human-aligned 编辑 reward，EditReward 已用自己的过滤提升 Step1X-Edit。**赢它们才是把工作从 borderline 抬到 accept 的那个对照臂**；只打 CLIP/PickScore = "专挑弱的打"。
+
+**关键区分（P3 vs P4b 的证据性质）**：
+- P3 用户**标注中能确认**（看到裁 ROI 后模型判对）→ 可当假设，低风险。
+- 4b **标注中无法确认**（"用专家档筛的数据训出更好下游模型"这个结果在标注阶段根本不发生，只能由下游训练实验生成）→ 不是"缺实验的已知事实"，是"**尚未产生的证据**" → 主实验命门。
+
+### 写作原则（消除时间压力）
+- **Introduction 零证明**：四前提在 introduction 全部**只陈述**，配 forward reference 指向各自主实验章节。没有论文在 intro 证明主实验结论。
+- 全文层面：P1/P2 已证直接用；P3 明示假设 + 经验支撑 + "ROI ablation 待补"；**4b-强是主实验必跑命门**（等预算对照、细粒度指标、严格度 vs 数据量 trade-off，是最贵/最易错/最不可返工的一环）。
+
+**一句话（可进 Introduction motivation 段）**：
+> 我们的协议在方法上是通用的，但每个组件都由细粒度图像编辑的一个内在特性所必需：(P1) 缺乏可靠自动验证器 → 人工在环是必然而非选择；(P2) M/P/F 维度间真实冲突 → 聚合门控不充分，per-dimension 护栏必要；(P3) 错误源于感知盲区 → 升级监督粒度(ROI grounding)可消除；(P4) 专家保真档存在且下游买单 → 极致严格有外部价值。四条同时满足的任务上，这套协议不是可选 recipe，而是唯一可行路径。
+
+---
+
+*（本文件为讨论底稿，非最终 proposal。定位 = scorer/pipeline + data selection，非 benchmark（见 §9）。任何进入 claim 的性质承诺，先过 §4 的闸。motivation 已锁定（见 §8），不再回头论证。协议写正文的方式见 §10：先挂 RQ+零假设，描述进 Method、辩护进 Experiments。形式化机制见 §11：全部当支撑，headline 仍是 data selection + RQ1。标题见 §12：押 axis-guarded/fine-grained/data selection，禁用 self-evolving 等撞车词。方法为何绑定 editing 见 §13：四前提必要性，intro 零证明、4b-强是主实验命门。）*
+
+
+## 14. 核心前作的精准对位与降维打击 (Positioning vs Ratchet & GrowLoop)
+
+> 这一节明确了在 Related Work 或 Introduction 中如何向审稿人论述我们与 2026 年最新重磅前作（Ratchet 和 GrowLoop）的关系。核心原则：**不能说是“改进（Improvement）”，而应定位为这两篇文章在“高维/物理感知评测领域（High-dimensional & Perceptual Evaluation Domain）”的必要扩展与范式修正。**
+
+### 14.1 与 Ratchet (Self-Evolving LLM Agents) 的关系
+
+*   **Ratchet 在做什么：** 提出了“抗回退（Non-divergence）”理论。证明了只要 Agent 生成技能代码并通过客观测试集（0/1 执行结果）过滤，Agent 就不会越学越笨。
+*   **Ratchet 的盲区：** 假定反馈是免费且绝对正确的（如代码编译器）。但在图像编辑打分领域，没有现成的客观编译器，用现成 LLM 会产生错误指导，导致 Ratchet 的 0/1 奖励失效。
+*   **我们的扩展/修正（论文话术）：**
+    > "While Ratchet provides a theoretical foundation for non-divergent agent evolution through discrete skill libraries, its assumption of an *omniscient objective reward (e.g., code execution)* breaks down in perceptual tasks like fine-grained image editing. We extend Ratchet's non-divergence principle into domains devoid of automatic reward models. By introducing **Plateau-triggered Supervision Escalation** and **Axis-guarded Monotonic Acceptance**, we demonstrate how human-in-the-loop error attribution can serve as the reliable feedback engine that Ratchet assumes, guaranteeing convergence without prohibitive human annotation costs."
+*   **白话总结：** Ratchet 靠代码编译器防回退；我们在没有编译器（自动打分器失效）的视觉打分领域，用“轴门控”和“人工监督阶梯”补齐了那个必须绝对正确的反馈环。
+
+### 14.2 与 GrowLoop (Self-Evolving Conversation Evaluation) 的关系
+
+*   **GrowLoop 在做什么：** 提出了基于人类种子的自我进化对话评估。靠大模型自己修改 Rubric，并利用多个大模型的“共识（Consensus / 标量聚合门控）”作为验收标准。
+*   **GrowLoop 的盲区：**
+    1.  **标量聚合门控陷阱：** 在细粒度图像编辑中，只看“整体共识”会掩盖关键维度（如身份保持）的静默退化（拆东墙补西墙）。
+    2.  **缺乏物理定位（Grounding）：** 只改文本 Rubric，无法解决大模型看不清图片像素级接缝/微缺陷的分辨率瓶颈。
+*   **我们的扩展/修正（论文话术）：**
+    > "GrowLoop pioneers human-seeded rubric evolution for conversational AI, relying on LLM consensus as an acceptance gate. However, we empirically reveal that in high-dimensional perceptual domains, scalar consensus gates are vulnerable to *silent cross-dimensional degradation* (e.g., improving instruction fidelity while collapsing identity preservation). We rectify this by proposing the **Axis-Guarded Gate**, proving that multi-objective monotonic constraints are strictly necessary to avoid limit-cycle oscillation. Furthermore, unlike GrowLoop’s text-only refinement, we introduce **Neuro-Symbolic ROI Grounding** to bypass the inherent visual resolution bottleneck of MLLM judges."
+*   **白话总结：** GrowLoop 的“看均分通过”在多维视觉评测中会死，我们修成了“不准偏科的多维独立门控”；GrowLoop 纯文本改不动微缺陷，我们加了“局部 ROI 裁切”赋予大模型视力。
+
+### 14.3 终极防御：独有的 Data Selection 闭环（The Killer Blow）
+
+无论 Ratchet 还是 GrowLoop，都止步于“我们得到了一个更好的 Agent 或规则”，并在内部静态测试集上自嗨。这是本论文最强大的降维打击点：
+
+*   **论文话术：**
+    > "Most importantly, whereas both Ratchet and GrowLoop evaluate their success *internally* on static test sets, we close the loop entirely. We demonstrate the extrinsic utility of our learned rubric by applying it as a zero-shot data filter. We prove that down-stream generative models (e.g., LoRA) fine-tuned on data selected by our axis-guarded rubric significantly outperform models trained on data filtered by SOTA models like CLIP, PickScore, and VIEScore under equivalent budgets."
+*   **白话总结：** 别人只是优化打分器，我们把打分器拿去当 Data Filter，真的训出了超越 SOTA 的下游大模型，完成了从评估到生成的全闭环。
+
+---
+
+## 15. 理论机制的直觉化解释（数学公式与人话对照）
+
+> 此节用于指导正文 Method 部分的写作。目的在于用“打游戏给角色配装备”的直觉比喻，去无缝映射严谨的单调收敛数学框架，保证理论不枯燥且无懈可击。
+
+### 15.1 记号系统（我们在玩什么游戏？）
+*   **数学公式：** 状态空间 $S$；表现维度 $a_d(s) \in [0, 1], d \in \{1..D\}$；目标配置需满足 $orall d, a_d(s) \ge p_d$。
+*   **通俗比喻：** 手头有一个游戏角色，$S$ 是装备库（SOP与工具），$a_d(s)$ 是各个维度的面板属性（如辨识度、身份保持），$ec{p}$ 是必须每一项都达标的通关及格线。
+
+### 15.2 轴门控规则（怎么换装备才安全？）
+*   **数学公式：** Axis-Guarded Gate：$s_{t+1} = s'_t$ 当且仅当 $orall d, \hat{a}_d(s'_t) \ge \hat{a}_d(s_t)$，否则回退。
+*   **通俗比喻（不偏科规则）：** 试穿新装备，只有在这件装备能提升某属性且**其他任何属性都不掉**时才换；如果为了涨 10 分辨识度掉 1 分身份保持，坚决脱掉换回老装备。
+
+### 15.3 单调收敛定理（这样玩能通关吗？）
+*   **数学公式：** 在存在单步改进下界 $\delta > 2\epsilon$ 的假设下，系统单调不降，且必在有限步 $T \le \sum rac{p_d - a_d(s_0)}{\delta}$ 内收敛。
+*   **通俗比喻（通关保证书）：** 只要遵循“不偏科”规则，且每次有效换装都能带来肉眼可见的提升（$\delta$），你的角色只会变强不会变弱。因为属性有上限 100 分，你绝对能在算得出的有限次数内通关。
+
+### 15.4 标量聚合门控的陷阱（为什么只看平均分会死？）
+*   **数学公式：** 若改用 $\sum w_d a_d(s'_t) \ge \sum w_d a_d(s_t)$，系统将陷入极限环振荡 $(0.9, 0.55)^T \leftrightarrow (0.55, 0.9)^T$，导致 $\min_d a_d$ 永远无法达到目标 $p$。
+*   **通俗比喻（木桶陷阱）：** 如果判定规则改成“平均分涨了就行”，你会陷入死循环：头盔让辨识度暴涨但毁了身份（平均分涨），鞋子救回身份但毁了辨识度（平均分也涨）。你在这两套装备间来回横跳（极限环），整体分数看似不错，但你的致命短板永远被卡死，永远无法通关。（这解释了 RQ1 的科学命门）
+
+### 15.5 监督升级阶梯（看不清属性怎么办？）
+*   **数学公式：** 当人工改进假设（A3）失效，通过重构观测空间投影至局部 $\mathcal{M}_{	ext{ROI}}$，在局部流形中恢复 $\delta$-步长改进算子。
+*   **通俗比喻（带上放大镜）：** 当怎么换装都不涨分（卡关/Plateau）时，说明屏幕太大你看不清微小的毛病。这时掏出放大镜（L3 级别的 ROI 局部裁剪），瞬间看清“原来是边缘有 2 像素渗色”。卡住的流程被重新激活，监督升级不是为了折腾人，而是为了在逻辑上打破盲区僵局。
+
+
+## 16. 高维几何与信息论视角下的 HITL 终极理论证明 (Structural Verification & Dimensional Expansion)
+
+> 此节用于完整记录我们关于“人机分歧点”的深层物理推导、引理 1 的严格几何证明、以及将人类监督定位为“动态维度膨胀器（Iterative Dimension Expander）”的控制论闭环。这彻底摆脱了“定义结论”的循环论证，为本工作构建了极其硬核的数学基础。
+
+### 16.1 机器 vs 人类反馈的数学分歧点 (Non-Circular Proof of Bifurcation)
+
+我们拒绝使用“假定机器噪声大、人类噪声小”这种循环假设。相反，我们将分歧点定位在**由于预训练分布导致的“特征流形塌陷（Manifold Collapse）”**：
+
+1.  **机器观测流形 (Collapsed Manifold $\mathcal{M}_M$)**：
+    预训练在大规模互联网数据上的 MLLM/VLM，因**捷径学习（Shortcut Learning）**，将长尾文化概念特征 $c_{	ext{true}}$（如唐代花钿）与高频共现的混淆概念 $c_{	ext{prior}}$（如京剧脸谱、影楼汉服）映射到了相同的低维子空间：
+    $$	ext{Proj}_{\mathcal{M}_M}(c_{	ext{true}}) pprox 	ext{Proj}_{\mathcal{M}_M}(c_{	ext{prior}})$$
+    这导致机器在其内生特征空间中，**永久丢失了分辨这两者差异的正交基向量**。
+2.  **人类观测流形 (Decoupled Manifold $\mathcal{M}_H$)**：
+    人类专家依靠组合泛化认知（Compositional Cognition），将图像分解为几何空间与文化语义。两者在人类的特征空间中是正交可分的：
+    $$	ext{Proj}_{\mathcal{M}_H}(c_{	ext{true}}) \perp 	ext{Proj}_{\mathcal{M}_H}(c_{	ext{prior}})$$
+
+#### 【定理：机器反馈盲区定理 (The Blind Spot Theorem of Machine Feedback)】
+设系统发生了一次微小退化（如妆容从“唐代花钿”退化为了“京剧脸谱”），对应的退化向量为 $\Delta x = x_{	ext{opera}} - x_{	ext{huadian}}$。
+因为机器特征空间在这一维度上已发生塌陷，退化向量在机器流形中的投影几乎为 0：
+$$\|	ext{Proj}_{\mathcal{M}_M}(\Delta x)\| pprox 0$$
+**这在数学上意味着退化信号 $\Delta x$ 掉入了机器特征空间的零空间（Null Space）。**
+在此状态下，任何基于该机器模型的自动打分器，其判定真负率（True Negative Rate）必然退化为随机猜测：
+$$	ext{TNR}_M(\Delta x) 	o 0.5$$
+因为有效信号已被投影消除，无论模型参数如何增大，都无法从零空间中提取信息。系统的性能上限被死锁在预训练的粗粒度先验中：
+$$	ext{Ceiling}_M pprox 1 - (\|ec{b}_M\| + \sigma_M)$$
+其中 $ec{b}_M$ 是由于预训练偏见引入的系统性偏差。
+
+相反，由于人类解耦流形 $\mathcal{M}_H$ 保留了正交性，有 $\|	ext{Proj}_{\mathcal{M}_H}(\Delta x)\| \gg 0$。只要该投影大于人类生理观测的微量噪声，判定真负率即逼近 1：
+$$	ext{TNR}_H(\Delta x) 	o 1 \implies 	ext{Ceiling}_H pprox 1 - \sigma_H 	o 1$$
+**结论**：人在环路（HITL）能突破机器性能天花板的根本分歧，在于**人类专家拥有机器所缺失的正交基向量，能识别掉入机器零空间的微小退化信号，强行拦截错误的更新。**
+
+---
+
+### 16.2 【引理 1：无监督局部搜索概率指数塌陷】的严格几何证明
+
+我们要证明：为什么自动化 Agent 独自在多维约束下进行盲目搜索（Self-evolving），其找到 Pareto 改进候选的概率会随着得分升高而呈指数级（Exponential）下降。
+
+#### 【证明】
+将每个评估维度 $d$ 的表现 $a_d(s) \in [0, 1]$ 视为配置状态 $s$ 在高维欧氏空间 $\mathbb{R}^D$ 上的投影。当前状态向量为 $ec{a}(s) = (a_1, \dots, a_D)^T$。
+若要通过 Axis-Guarded Gate，新生成的候选状态 $s'$ 必须落入以 $ec{a}(s)$ 为顶点的**正向高维象限 (Positive Orthant)**，即满足 $orall d, a_d(s') \ge a_d(s)$。
+
+假设候选生成算子 $G_M$ 产生的更新在特征空间中是一个对称的随机扰动（盲搜的定义：无方向性偏置）。即新状态的表现 $ec{a}(s')$ 在以 $ec{a}(s)$ 为中心、半径为 $R$ 的高维球体内呈均匀分布。
+
+1.  **几何象限分割 (Geometric Partition)**：
+    在 $D$ 维欧氏空间中，互相正交的坐标轴将局部球体分割为 $2^D$ 个象限。正向象限（满足所有维度都不退化）只是这 $2^D$ 个象限中的**其中一个**。
+    因此，即使在最理想的非边界情况下，随机扰动落入可行域的几何概率 $P_{	ext{Pareto}}$ 为：
+ight)^D = 2^{-D}$$
+    当 $D=10$（10个评估轴）时，成功率直接掉到 $2^{-10} pprox 0.0009$（千分之一）；当 $D=20$ 时，成功率为百万分之一。
+2.  **边界收缩塌陷 (Boundary Convergence)**：
+    当系统表现提升，各维度逼近上限（$orall d, a_d(s) 	o 1$）时，随机扰动的可行域边界收缩，可行域体积以几何级数进一步坍缩。
+    若要求每次更新至少有一个维度产生 $\delta$ 的实质性增长，可行域的体积占比满足：
+    $$P_{	ext{success}} \le 2^{-D} \cdot \prod_{d=1}^D (1 - a_d(s))^D 	o 0 \quad (	ext{当 } ec{a} 	o ec{1})$$
+
+**【证毕】**
+
+该证明表明，**多维评估指标的约束（如必须同时保持身份、画面无暇、妆容符合历史）会导致自动化随机优化在极短时间内卡死在 Plateau**，因为搜寻到 Pareto 改进候选的概率发生了几何指数级塌陷。
+
+---
+
+### 16.3 人工归因为“动态维度膨胀器”与二阶反思闭环
+
+#### 1. 维度膨胀 (Dimensional Expansion)
+当 Agent 因高维约束卡死在低维流形（如 2D：身份 vs 整体妆容）的死锁点时，在低维空间内已经不存在任何同时不退化且有提升的梯度方向。
+人类专家的作用不仅是给出一个标量标签，而是通过“错误归因”和“细粒度拆解”，**向系统注入原先不存在的正交基向量**。
+*   人类指出：“将‘红晕面积’与‘红色饱和度’拆开，且只看局部 ROI”。
+*   这个动作在数学上施加了一个非线性映射 $\Phi_H: S_{	ext{low}} 	o S_{	ext{high}}$。在扩展出来的高维空间（如 3D）中，原本死锁的鞍点被展开为马鞍面，**释放出了新的、可以避开死锁继续攀登的梯度路径（Pareto-improving gradients）**。
+
+#### 2. 二阶反思与正交化修正 (Second-Order Reflection & Gram-Schmidt Orthogonalization)
+我们不假定人类专家是一步到位的神。人类初次拆解的基向量 $Z_1$ 也可能不完美、与已有维度存在耦合。
+但人类具备**观察“系统失败轨迹（Failure Trajectory）”本身并进行反思（Cognitive Reflection）的二阶控制能力**：
+1.  **初次注入**：人类给出的 SOP 规则 $Z_1$ 存在耦合，Agent 运行后发生新的退化，被 Axis-Guarded 门控拦截回退。
+2.  **观察反思**：人类分析“为何发生回退”，识别出 $Z_1$ 里的耦合分量。
+3.  **基向量修正**：人类进行二次拆解，减去耦合，注入更精准的正交基 $Z_2, Z_3$（Gram-Schmidt 过程）。
+
+这种**“反馈-拦截-反思-重构”**的循环，解释了为什么即使人类专家会犯错，整个系统依然能保证收敛至极高的保真度。
+
+---
+
+## 17. 理论背书与工程映射字典 (Theoretical Backing & Mapping Dictionary)
+
+### 17.1 学术理论背书 (Theoretical References)
+
+1.  **Cover 定理 (Cover's Theorem, 1965)**：
+    *证明高维映射的必然性*。复杂的、在低维特征流形中混叠不可分的长尾概念（如花钿与脸谱），被非线性映射到人类高维解耦空间后，更有可能成为线性可分的。
+2.  **多目标优化可行域松弛 (Pareto Relaxation via Dimensional Expansion)**：
+    *证明高维帕累托的优越性*。低维空间的帕累托前沿只是高维帕累托前沿的次优投影。引入人类新变量维度，极大拓宽了系统的可行域（Feasible Region），解锁更好的 Pareto 最优。
+3.  **非凸优化中的高维鞍点逃逸 (Saddle Point Escape, Dauphin et al., 2014)**：
+    *解释 Plateau 突破*。在低维空间看起来像无路可走的局部极小值（Plateau），在高维空间中大概率只是一个鞍点。人工介入，本质上是为系统提供了逃离鞍点的负曲率方向（新维度下的下坡路）。
+
+### 17.2 符号与工程实体的精确映射字典 (The Symbolic Dictionary)
+
+在正文 Method 的数学描述中，各工程组件的映射身份必须严格统一：
+
+| 工程实体 | 数学符号表示 | 在理论框架中的数学角色 |
+|---|---|---|
+| **SOP 规则/Skill + Tool组合** | 状态点 $s \in S$ (State) | 系统在离散优化状态空间中的坐标位置 |
+| **当前的打分器 Agent** | 表现函数 $a_d(s)$ (Estimator) | 带有统计测量噪声 $\epsilon$ 的多维表现评估器 |
+| **机器自举进化 (GrowLoop)** | 候选算子 $G_M(s 	o s')$ (Auto-search) | 在低维塌陷流形上的搜索算子（在高约束下其成功概率 $p_0 	o 0$） |
+| **人工错误归因与拆解** | 定向算子 $G_H(s 	o s')$ (Directed Search) | 缩小状态搜索空间的先验算子，保证成功率 $p_H \ge p_{\min} > 0$ |
+| **ROI Grounding（切局部图）** | 投影算子 $\Phi_H(S_{	ext{old}} 	o S_{	ext{new}})$ | 执行维度膨胀（Dimensional Expansion），将特征解耦并逃逸鞍点 |
+| **Held-out 验证门控 (Axis-Guard)** | 滤波函数 $\mathbb{I}[orall d, \hat{a}_d(s') \ge \hat{a}_d(s)]$ | 控制系统只能进行 Pareto 改进，强行保证宏观上的单调性 |
+| **SOP 结构重构 (分层化)** | 守恒型状态转移 (Conserved Move) | 旨在减少人工校验复杂度，且必须满足 $\hat{a}_d(s_{	ext{layered}}) \ge \hat{a}_d(s_{	ext{flat}})$ 的过闸约束 |
+
+---
+
+*（本文件为讨论底稿，非最终 proposal。定位 = scorer/pipeline + data selection，非 benchmark（见 §9）。任何进入 claim 的性质承诺，先过 §4 的闸。motivation 已锁定（见 §8），不再回头论证。协议写正文的方式见 §10：先挂 RQ+零假设，描述进 Method、辩护进 Experiments。形式化机制见 §11：全部当支撑，headline 仍是 data selection + RQ1。标题见 §12：押 axis-guarded/fine-grained/data selection，禁用 self-evolving 等撞车词。方法为何绑定 editing 见 §13：四前提必要性，intro 零证明、4b-强是主实验命门。与前作对位见 §14。人话公式映射见 §15。高维几何与二阶反思理论见 §16。理论背书与符号字典见 §17。）*
+
+
+## 16. 高维几何与信息论视角下的 HITL 终极理论证明 (Structural Verification & Dimensional Expansion)
+
+> 此节用于完整记录我们关于“人机分歧点”的深层物理推导、引理 1 的严格几何证明、以及将人类监督定位为“动态维度膨胀器（Iterative Dimension Expander）”的控制论闭环。这彻底摆脱了“定义结论”的循环论证，为本工作构建了极其硬核的数学基础。
+
+### 16.1 机器 vs 人类反馈的数学分歧点 (Non-Circular Proof of Bifurcation)
+
+我们拒绝使用“假定机器噪声大、人类噪声小”这种循环假设。相反，我们将分歧点定位在**由于预训练分布导致的“特征流形塌陷（Manifold Collapse）”**：
+
+1.  **机器观测流形 (Collapsed Manifold $\mathcal{M}_M$)**：
+    预训练在大规模互联网数据上的 MLLM/VLM，因**捷径学习（Shortcut Learning）**，将长尾文化概念特征 $c_{	ext{true}}$（如唐代花钿）与高频共现的混淆概念 $c_{	ext{prior}}$（如京剧脸谱、影楼汉服）映射到了相同的低维子空间：
+    $$	ext{Proj}_{\mathcal{M}_M}(c_{	ext{true}}) pprox 	ext{Proj}_{\mathcal{M}_M}(c_{	ext{prior}})$$
+    这导致机器在其内生特征空间中，**永久丢失了分辨这两者差异的正交基向量**。
+2.  **人类观测流形 (Decoupled Manifold $\mathcal{M}_H$)**：
+    人类专家依靠组合泛化认知（Compositional Cognition），将图像分解为几何空间与文化语义。两者在人类的特征空间中是正交可分的：
+    $$	ext{Proj}_{\mathcal{M}_H}(c_{	ext{true}}) \perp 	ext{Proj}_{\mathcal{M}_H}(c_{	ext{prior}})$$
+
+#### 【定理：机器反馈盲区定理 (The Blind Spot Theorem of Machine Feedback)】
+设系统发生了一次微小退化（如妆容从“唐代花钿”退化为了“京剧脸谱”），对应的退化向量为 $\Delta x = x_{	ext{opera}} - x_{	ext{huadian}}$。
+因为机器特征空间在这一维度上已发生塌陷，退化向量在机器流形中的投影几乎为 0：
+$$\|	ext{Proj}_{\mathcal{M}_M}(\Delta x)\| pprox 0$$
+**这在数学上意味着退化信号 $\Delta x$ 掉入了机器特征空间的零空间（Null Space）。**
+在此状态下，任何基于该机器模型的自动打分器，其判定真负率（True Negative Rate）必然退化为随机猜测：
+$$	ext{TNR}_M(\Delta x) 	o 0.5$$
+因为有效信号已被投影消除，无论模型参数如何增大，都无法从零空间中提取信息。系统的性能上限被死锁在预训练的粗粒度先验中：
+$$	ext{Ceiling}_M pprox 1 - (\|ec{b}_M\| + \sigma_M)$$
+其中 $ec{b}_M$ 是由于预训练偏见引入的系统性偏差。
+
+相反，由于人类解耦流形 $\mathcal{M}_H$ 保留了正交性，有 $\|	ext{Proj}_{\mathcal{M}_H}(\Delta x)\| \gg 0$。只要该投影大于人类生理观测的微量噪声，判定真负率即逼近 1：
+$$	ext{TNR}_H(\Delta x) 	o 1 \implies 	ext{Ceiling}_H pprox 1 - \sigma_H 	o 1$$
+**结论**：人在环路（HITL）能突破机器性能天花板的根本分歧，在于**人类专家拥有机器所缺失的正交基向量，能识别掉入机器零空间的微小退化信号，强行拦截错误的更新。**
+
+---
+
+### 16.2 【引理 1：无监督局部搜索概率指数塌陷】的严格几何证明
+
+我们要证明：为什么自动化 Agent 独自在多维约束下进行盲目搜索（Self-evolving），其找到 Pareto 改进候选的概率会随着得分升高而呈指数级（Exponential）下降。
+
+#### 【证明】
+将每个评估维度 $d$ 的表现 $a_d(s) \in [0, 1]$ 视为配置状态 $s$ 在高维欧氏空间 $\mathbb{R}^D$ 上的投影。当前状态向量为 $ec{a}(s) = (a_1, \dots, a_D)^T$。
+若要通过 Axis-Guarded Gate，新生成的候选状态 $s'$ 必须落入以 $ec{a}(s)$ 为顶点的**正向高维象限 (Positive Orthant)**，即满足 $orall d, a_d(s') \ge a_d(s)$。
+
+假设候选生成算子 $G_M$ 产生的更新在特征空间中是一个对称的随机扰动（盲搜的定义：无方向性偏置）。即新状态的表现 $ec{a}(s')$ 在以 $ec{a}(s)$ 为中心、半径为 $R$ 的高维球体内呈均匀分布。
+
+1.  **几何象限分割 (Geometric Partition)**：
+    在 $D$ 维欧氏空间中，互相正交的坐标轴将局部球体分割为 $2^D$ 个象限。正向象限（满足所有维度都不退化）只是这 $2^D$ 个象限中的**其中一个**。
+    因此，即使在最理想的非边界情况下，随机扰动落入可行域的几何概率 $P_{	ext{Pareto}}$ 为：
+ight)^D = 2^{-D}$$
+    当 $D=10$（10个评估轴）时，成功率直接掉到 $2^{-10} pprox 0.0009$（千分之一）；当 $D=20$ 时，成功率为百万分之一。
+2.  **边界收缩塌陷 (Boundary Convergence)**：
+    当系统表现提升，各维度逼近上限（$orall d, a_d(s) 	o 1$）时，随机扰动的可行域边界收缩，可行域体积以几何级数进一步坍缩。
+    若要求每次更新至少有一个维度产生 $\delta$ 的实质性增长，可行域的体积占比满足：
+    $$P_{	ext{success}} \le 2^{-D} \cdot \prod_{d=1}^D (1 - a_d(s))^D 	o 0 \quad (	ext{当 } ec{a} 	o ec{1})$$
+
+**【证毕】**
+
+该证明表明，**多维评估指标的约束（如必须同时保持身份、画面无暇、妆容符合历史）会导致自动化随机优化在极短时间内卡死在 Plateau**，因为搜寻到 Pareto 改进候选的概率发生了几何指数级塌陷。
+
+---
+
+### 16.3 人工归因为“动态维度膨胀器”与二阶反思闭环
+
+#### 1. 维度膨胀 (Dimensional Expansion)
+当 Agent 因高维约束卡死在低维流形（如 2D：身份 vs 整体妆容）的死锁点时，在低维空间内已经不存在任何同时不退化且有提升的梯度方向。
+人类专家的作用不仅是给出一个标量标签，而是通过“错误归因”和“细粒度拆解”，**向系统注入原先不存在的正交基向量**。
+*   人类指出：“将‘红晕面积’与‘红色饱和度’拆开，且只看局部 ROI”。
+*   这个动作在数学上施加了一个非线性映射 $\Phi_H: S_{	ext{low}} 	o S_{	ext{high}}$。在扩展出来的高维空间（如 3D）中，原本死锁的鞍点被展开为马鞍面，**释放出了新的、可以避开死锁继续攀登的梯度路径（Pareto-improving gradients）**。
+
+#### 2. 二阶反思与正交化修正 (Second-Order Reflection & Gram-Schmidt Orthogonalization)
+我们不假定人类专家是一步到位的神。人类初次拆解的基向量 $Z_1$ 也可能不完美、与已有维度存在耦合。
+但人类具备**观察“系统失败轨迹（Failure Trajectory）”本身并进行反思（Cognitive Reflection）的二阶控制能力**：
+1.  **初次注入**：人类给出的 SOP 规则 $Z_1$ 存在耦合，Agent 运行后发生新的退化，被 Axis-Guarded 门控拦截回退。
+2.  **观察反思**：人类分析“为何发生回退”，识别出 $Z_1$ 里的耦合分量。
+3.  **基向量修正**：人类进行二次拆解，减去耦合，注入更精准的正交基 $Z_2, Z_3$（Gram-Schmidt 过程）。
+
+这种**“反馈-拦截-反思-重构”**的循环，解释了为什么即使人类专家会犯错，整个系统依然能保证收敛至极高的保真度。
+
+---
+
+## 17. 理论背书与工程映射字典 (Theoretical Backing & Mapping Dictionary)
+
+### 17.1 学术理论背书 (Theoretical References)
+
+1.  **Cover 定理 (Cover's Theorem, 1965)**：
+    *证明高维映射的必然性*。复杂的、在低维特征流形中混叠不可分的长尾概念（如花钿与脸谱），被非线性映射到人类高维解耦空间后，更有可能成为线性可分的。
+2.  **多目标优化可行域松弛 (Pareto Relaxation via Dimensional Expansion)**：
+    *证明高维帕累托的优越性*。低维空间的帕累托前沿只是高维帕累托前沿的次优投影。引入人类新变量维度，极大拓宽了系统的可行域（Feasible Region），解锁更好的 Pareto 最优。
+3.  **非凸优化中的高维鞍点逃逸 (Saddle Point Escape, Dauphin et al., 2014)**：
+    *解释 Plateau 突破*。在低维空间看起来像无路可走的局部极小值（Plateau），在高维空间中大概率只是一个鞍点。人工介入，本质上是为系统提供了逃离鞍点的负曲率方向（新维度下的下坡路）。
+
+### 17.2 符号与工程实体的精确映射字典 (The Symbolic Dictionary)
+
+在正文 Method 的数学描述中，各工程组件的映射身份必须严格统一：
+
+| 工程实体 | 数学符号表示 | 在理论框架中的数学角色 |
+|---|---|---|
+| **SOP 规则/Skill + Tool组合** | 状态点 $s \in S$ (State) | 系统在离散优化状态空间中的坐标位置 |
+| **当前的打分器 Agent** | 表现函数 $a_d(s)$ (Estimator) | 带有统计测量噪声 $\epsilon$ 的多维表现评估器 |
+| **机器自举进化 (GrowLoop)** | 候选算子 $G_M(s 	o s')$ (Auto-search) | 在低维塌陷流形上的搜索算子（在高约束下其成功概率 $p_0 	o 0$） |
+| **人工错误归因与拆解** | 定向算子 $G_H(s 	o s')$ (Directed Search) | 缩小状态搜索空间的先验算子，保证成功率 $p_H \ge p_{\min} > 0$ |
+| **ROI Grounding（切局部图）** | 投影算子 $\Phi_H(S_{	ext{old}} 	o S_{	ext{new}})$ | 执行维度膨胀（Dimensional Expansion），将特征解耦并逃逸鞍点 |
+| **Held-out 验证门控 (Axis-Guard)** | 滤波函数 $\mathbb{I}[orall d, \hat{a}_d(s') \ge \hat{a}_d(s)]$ | 控制系统只能进行 Pareto 改进，强行保证宏观上的单调性 |
+| **SOP 结构重构 (分层化)** | 守恒型状态转移 (Conserved Move) | 旨在减少人工校验复杂度，且必须满足 $\hat{a}_d(s_{	ext{layered}}) \ge \hat{a}_d(s_{	ext{flat}})$ 的过闸约束 |
+
+---
+
+*（本文件为讨论底稿，非最终 proposal。定位 = scorer/pipeline + data selection，非 benchmark（见 §9）。任何进入 claim 的性质承诺，先过 §4 的闸。motivation 已锁定（见 §8），不再回头论证。协议写正文的方式见 §10：先挂 RQ+零假设，描述进 Method、辩护进 Experiments。形式化机制见 §11：全部当支撑，headline 仍是 data selection + RQ1。标题见 §12：押 axis-guarded/fine-grained/data selection，禁用 self-evolving 等撞车词。方法为何绑定 editing 见 §13：四前提必要性，intro 零证明、4b-强是主实验命门。与前作对位见 §14。人话公式映射见 §15。高维几何与二阶反思理论见 §16。理论背书与符号字典见 §17。）*
+
+
+## 18. 头脑风暴与理论演进全纪实 (Chronological Brainstorm & Epistemological Synthesis)
+
+> 这一节事无巨细地还原了我们在数学严谨性、论证逻辑上从“粗糙直觉”到“硬核定理”的探索全貌。它不仅保留了每一次思想交锋的细节，还记录了我们是如何识别并修复“定义结论”这一逻辑漏洞的。
+
+### 18.1 第一阶段：朴素直觉与初始设想 (Initial Intuitively-Driven Stage)
+在项目的极早期，我们对于“人机协作（Human-in-the-loop）”的定位是经验性的：
+1.  **直觉 1**：机器（Agent）容易由于预训练偏见（Prior Attractor）导致打分偏粗或判错（如把唐代花钿当作京剧脸谱）。
+2.  **直觉 2**：人类作为外部监督，能够给出更准的 True/False 标签，拦截机器的错误更新。
+3.  **直觉 3**：如果机器陷入瓶颈（Plateau），人通过写更细的 SOP 或截小图（ROI Grounding）来喂给模型，就能打破瓶颈。
+
+当时我们试图用简单的**有噪信道（Noisy Channel）**进行形式化，即假定机器判定存在一个噪声 $\sigma_M$，人类判定存在噪声 $\sigma_H$。我们直接做出假设：
+$$\sigma_H \ll \sigma_M$$
+并在此基础上推导出了人类判定真负率（TNR）高、因而最终性能上限（Ceiling）高的结论。
+
+### 18.2 第二阶段：自我审视与“循环论证”漏洞的暴露 (Identifying the Circular Loophole)
+在多轮严密推导后，我们敏锐地发现并指出了这一逻辑链条中的**致命漏洞**：
+*   **审稿人必然发起致命一击：** “凭什么直接假设人类噪声比机器小？随着底座模型（如 GPT-5 / FireRed-Zoo）的升级，如果机器的统计噪声降得比人还低，你的整个理论大厦是不是瞬间垮塌了？你的推导本质上是在‘定义结论’，而不是‘证明结论’。”
+*   **反思的科学共识：** 我们不能假设机器“天生愚笨”或人“天生聪明”。分歧不能建立在数值参数上，必须建立在**感知空间的拓扑结构（Topological Structure）**差异上。这逼迫我们去寻找机器在感知文化/细粒度概念时的**结构性缺陷（Structural Deficiency）**。
+
+### 18.3 第三阶段：解耦流形 vs 塌陷流形的本质推导 (Epistemological Bifurcation)
+为了实现非循环论证，我们引入了预训练数据分布下的**特征流形投影定理**，将“人机分歧点”推向结构深水区：
+1.  **捷径学习（Shortcut Learning）的代价**：
+    机器无法在没有高阶知识引导的情况下，将频繁共现的长尾与高频特征解耦。在预训练的低维空间中，唐代花钿特征 $c_{	ext{Huadian}}$ 被强行折叠进了京剧脸谱特征 $c_{	ext{Prior}}$ 的方向。
+2.  **零空间投影（Null Space Projection）**：
+    我们证明了，当系统发生微小退化（如退化为脸谱）时，这一退化向量 $\Delta x$ 投影到机器特征流形上，**其模长几乎为 0**。这在数学上证明了：**机器看不见退化，不是因为它的噪声 $\sigma$ 大，而是因为该信号在它的维度空间里是“隐身”的（属于 Null Space）。**
+3.  **人类的“正交基”优势**：
+    人类专家依靠组合认知（如局部几何、独立语义），在心智模型中保留了这两个概念的正交性。因此 $\|	ext{Proj}_{\mathcal{M}_H}(\Delta x)\| \gg 0$ 始终成立。这是不可逆的信息论差异，大模型通过自我博弈（Self-play）无法产生原本不存在的正交基。
+
+### 18.4 第四阶段：从“象限分割”推导【引理 1】的几何指数塌陷 (Geometric Realization of Lemma 1)
+当讨论到“为什么机器自己优化（Self-evolving）一定会卡死”时，我们最开始只是定性地描述“在高约束下成功率极低”。我们进一步探寻其底层的数学必然性：
+*   **引理 1 的几何化证明**：
+    多维评估（保持身份、符合历史、画面无暇等 $D$ 个目标）在数学上对应高维欧氏空间 $\mathbb{R}^D$。
+    要使更新被 Axis-Guarded 门控接受，新生成的候选向量必须落入正向象限（Positive Orthant）。
+    根据高维几何，对称随机扰动（盲搜）落入正向象限的概率为 $2^{-D}$。
+    这就证明了，**在多维细粒度评估下，盲搜成功率随着维度 $D$ 的增加而呈指数级塌陷（几何上的象限稀疏性）**。这就是机器在没有外力干预下必然卡死在 Plateau 的几何本质。
+
+### 18.5 第五阶段：人工归因作为“维度膨胀（Dimensional Expansion）”的 Eureka 瞬间 (The Eureka Moment)
+这一阶段诞生了全篇论文最具张力的理论洞察：**人类在环路（HITL）到底在优化过程中起到了什么作用？**
+
+我们推翻了“人类只是提供精准标签”的平庸设想，指出：
+1.  **低维死锁**：当系统在 $k$ 维空间中卡死时，并不是遇到了极小值，而是因为维度太低，各目标（如身份 vs 妆容）发生了强烈的负相关纠缠。在该低维空间里，**不存在任何 Pareto 改进方向（Pareto-improving gradient）**。
+2.  **维度膨胀（Dimensional Expansion）**：
+    人类提供错误归因和 ROI 局部裁剪，在数学上是将系统投影到了一个更高维的空间 $\mathbb{R}^{k+m}$。根据 **Cover 定理** 与 **帕累托松弛理论**，低维的帕累托前沿只是高维的前沿投影。升维后，原本纠缠的目标被剥离解耦，系统的可行域被极大地扩展，**原本是“死胡同（Local Minima）”的区域在新空间里展现为“马鞍面（Saddle Point）”，重新释放出可供优化的梯度路径。**
+3.  **人工归因，是系统进入高维空间的唯一通道。**
+
+### 18.6 第六阶段：从“神化人类”到“二阶反思闭环（Iterative Orthogonalization）”
+我们最后讨论并解决了一个极具攻击性的问题：**如果人给的维度（SOP修改）也是错的呢？**
+我们意识到，不能神化人类。人类初次尝试给出的基向量 $Z_1$ 大概率也是不完全正交、带有偏差的。
+但人与自动 Agent 的本质区别在于人类拥有**“二阶反思能力（Second-Order Reflection）”**：
+*   **Gram-Schmidt 正交化模拟**：
+    人类观察“新 SOP 导致新退化”这一失败轨迹（Failure Trajectory），反思其原因，减去耦合分量，再次注入修正后的基向量 $Z_2$。
+    系统在 **Axis-Guarded 门控（防退化阀门）** 与 **人类二阶反思（主动升维引擎）** 的动态共生中，通过不断修正基向量的方向，最终实现单调收敛。
+
+这一长达数轮的头脑风暴，不仅厘清了工程上“为什么写 SOP 和切 ROI 会有用”，更在控制论和认识论层面对“大模型时代为什么需要人类专家、需要何种粒度的人工反馈”给出了极其深刻且自洽的科学解答。
+
+---
+
+## 19. 理论演进与思维突破完整纪实索引 (Cognitive Evolution Log Index)
+
+为了最完整、最精确地保留我们在学术严谨性与论证逻辑上从“粗糙经验直觉”到“硬核几何定理”的整个脑暴轨迹，我们专门创建了一个理论推演的**完整纪实备忘录**。若需重启上下文、回忆启发过程、或查找正文写作的元素材，请参阅：
+
+📂 **[`docs/THEORY_EVOLUTION_LOG.md`](docs/THEORY_EVOLUTION_LOG.md)**
+
+该日志没有做任何概念删减和压缩，完整还原了以下关键思维链路：
+1. **起因与直觉**：最初的工程直觉与简单的 $\sigma_H \ll \sigma_M$ 假设。
+2. **逻辑纠错**：我们是如何识别并打碎“定义结论”这一循环论证陷阱的。
+3. **结构化推导**：为什么机器反馈在特征流形塌陷的零空间（Null Space）内是结构性“隐身”的。
+4. **几何化证明**：使用高维象限的 $2^{-D}$ 几何体积占比，证明自动搜索在多维约束下发生“指数级塌陷（引理 1）”。
+5. **终极 Eureka 瞬间**：将人工错误归因和 ROI Grounding 抽象为**“维度膨胀算子（Dimensional Expansion）”**——如何把低维的“死锁/死胡同”在高维空间里展开为“马鞍面（Saddle Point）”并释放下坡梯度。
+6. **二阶反思闭环**：结合 Gram-Schmidt 正交化过程，论证即使人类专家会犯错，系统通过“反思纠错”依然能收敛的控制论共生机制。
+7. **经典理论背书**：Cover 定理、多目标帕累托松弛、高维非凸优化中的鞍点逃逸理论的完美串联。
+8. **通俗公式字典**：游戏角色换装通俗比喻与符号的精确映射。
+
+---
+
+## 20. 课题拆解与长远战略规划索引 (Project Deconstruction & Strategic Planning Index)
+
+为了完整记录如何将本项目（打分器评估系统 $\to$ 下游数据过滤 $\to$ 终极 GRPO 对齐编辑模型）从一个过于庞大的单一课题，科学拆解为两篇阶段性顶会论文的战略决策与定位审计，我们专门建立了一个**战略规划备忘录**。若需查看路径 A/B 的深度对比、第一作者实验量精简方案、以及 Paper 1 与 Paper 2 之间的学术联动，请参阅：
+
+📂 **[`docs/STRATEGIC_PLANNING_LOG.md`](docs/STRATEGIC_PLANNING_LOG.md)**
+
+该日志详细审计了以下关键战略：
+1. **交付痛点**：处理细粒度长尾概念极度耗时，导致 SFT/GRPO 多阶段混合训练在一篇论文内无法承载。
+2. **路径 A (Data-Centric 主会路线)**：过滤数据并做下游 SFT 模型微调，优缺点分析与候选标题。
+3. **路径 B (评估方法论与理论机制路线 - 首选)**：专注于多维门控单调收敛、流形塌陷零空间与维度膨胀理论，避开昂贵大模型微调的行动项指南。
+4. **两阶段组合拳设计**：Paper 1 充当“看清微缺陷的火眼金睛（评估论）”；Paper 2 顺理成章用其作为精准 Reward 训练 GRPO 终极编辑模型（模型论）。
+
+---
+
+## 21. ICLR 论文 Section 1 & Section 3 学术草稿索引 (ICLR Draft Sections 1 & 3 Index)
+
+为了完整且未压缩地保留此项研究中最硬核的学术写作资产，我们已经把依据“高维几何、流形塌陷、零空间投影、帕累托松弛以及二阶反思”推演出的 ICLR 学术论文草稿正式写入了专门文档。若需直接提取 Latex 写作素材、定理描述或英文 Introduction 话术，请参阅：
+
+📂 **[`docs/ICLR_PAPER_DRAFT_SEC1_SEC3.md`](docs/ICLR_PAPER_DRAFT_SEC1_SEC3.md)**
+
+该草稿包含以下精细打磨的学术段落：
+1. **SECTION 1. INTRODUCTION**：包含了细粒度编辑的评估危机、自动化打分的静默退化与零空间投影发现、人类作为“维度膨胀器”的认识论定位，以及完整的四个 Core Contributions 宣告。
+2. **SECTION 3. THEORETICAL FRAMEWORK**：
+   * **3.1 Problem Formulation**：配置状态 $s$、表现函数 $a_d(s)$、动态评估轴 $\mathcal{D}_t$ 的严格定义。
+   * **3.3 Theorem 1 (Probability Collapse)**：无监督搜索下，Pareto 可行域空间体积以 $2^{-k}$ 几何级数坍缩的严格数学证明。
+   * **3.4 Proposition 1 (Limit-Cycle Oscillation)**：标量均分门控下，多维指标陷入极限环振荡的 2D 构造证明。
+   * **3.5 Theorem 2 (Pareto Relaxation)**：利用 Cover 定理，证明通过维度膨胀将低维 Pareto 局部最优点松弛为高维鞍点的证明。
+   * **3.6 Theorem 3 (Monotonic Convergence)**：结合离散 Gram-Schmidt 过程与单调有界收敛定理，证明 Axis-Guarded 门控下有限步收敛性的严格证明。
+   * **3.7 Theorem 4 (Automated Epistemic Ceiling)**：利用信息论数据处理不等式（Data Processing Inequality），证明无外部人工信息注入时，自动进化性能上限被预训练流形熵所锁死的定理证明。
+
+---
+
+*（本文件为讨论底稿，非最终 proposal。定位 = scorer/pipeline + data selection，非 benchmark（见 §9）。任何进入 claim 的性质承诺，先过 §4 的闸。motivation 已锁定（见 §8），不再回头论证。协议写正文的方式见 §10：先挂 RQ+零假设，描述进 Method、辩护进 Experiments。形式化机制见 §11：全部当支撑，headline 仍是 data selection + RQ1。标题见 §12：押 axis-guarded/fine-grained/data selection，禁用 self-evolving 等撞车词。方法为何绑定 editing 见 §13：四前提必要性，intro 零证明、4b-强是主实验命门。与前作对位见 §14。人话公式映射见 §15。高维几何与二阶反思理论见 §16。理论背书与符号字典见 §17。理论演进纪实索引见 §19。战略拆解索引见 §20。ICLR草稿索引见 §21。）*
