@@ -1,0 +1,4985 @@
+{
+  "group_id": "pico_sft_229964_v0",
+  "op": "face_edit",
+  "instruction": "Modify the man's current neutral facial expression to a subtle, appreciative smile, subtly crinkling the corners of his eyes and gently lifting the corners of his mouth, ensuring the new expression naturally integrates with the existing overhead lighting and maintains realistic skin textures and coloration.",
+  "src_path": "/home/featurize/work/t2i_10_concept_grounded_face_edit/data/source_image_download/pico_download/outputs/source_images/006236fa3fea76e3.jpg",
+  "tgt_path": "/home/featurize/work/t2i_10_concept_grounded_face_edit/data/generated_image_pool/pico-banana-400k/sft/attempts/generator/gpt-image-2/round0/png/pico_sft_229964_v0/gen1.png",
+  "verdict": "pass",
+  "Q_qualified": true,
+  "H_qualified": true,
+  "E_score": 0.8,
+  "P_score": 0.7666666666666667,
+  "atomic_check_results": [
+    {
+      "check_id": "ac_appreciative_smile",
+      "description": "目标人物是否呈现自然、微妙的欣赏式微笑，而非夸张或不自然的表情",
+      "requirement_mode": "modify",
+      "hep_usage": {
+        "hard_gate": true,
+        "edit_quality": true,
+        "preserve_quality": false
+      },
+      "quality_score": 8,
+      "status": "pass",
+      "confidence": "certain",
+      "evidence": {
+        "relevant_rois": [
+          {
+            "bbox": [
+              475,
+              270,
+              615,
+              410
+            ],
+            "label": "man's full face expression",
+            "dp_category": "DP1_execution"
+          },
+          {
+            "bbox": [
+              505,
+              325,
+              585,
+              385
+            ],
+            "label": "mouth and smile corners",
+            "dp_category": "DP1_execution"
+          },
+          {
+            "bbox": [
+              480,
+              285,
+              610,
+              410
+            ],
+            "label": "facial skin and complexion",
+            "dp_category": "DP5_body_skin"
+          },
+          {
+            "bbox": [
+              485,
+              290,
+              610,
+              405
+            ],
+            "label": "facial skin texture",
+            "dp_category": "DP9_local_texture"
+          },
+          {
+            "bbox": [
+              475,
+              270,
+              615,
+              415
+            ],
+            "label": "face lighting and shadows",
+            "dp_category": "DP10_perspective"
+          },
+          {
+            "bbox": [
+              475,
+              255,
+              625,
+              350
+            ],
+            "label": "hat, hair, and head boundary",
+            "dp_category": "DP4_preserve"
+          },
+          {
+            "bbox": [
+              390,
+              370,
+              735,
+              985
+            ],
+            "label": "man's body, clothing, and pose",
+            "dp_category": "DP4_preserve"
+          },
+          {
+            "bbox": [
+              390,
+              255,
+              735,
+              985
+            ],
+            "label": "man's anatomy and facial structure",
+            "dp_category": "DP7_world_knowledge"
+          },
+          {
+            "bbox": [
+              0,
+              0,
+              1000,
+              1000
+            ],
+            "label": "desert landscape and sky background",
+            "dp_category": "DP4_preserve"
+          },
+          {
+            "bbox": [
+              0,
+              0,
+              1000,
+              1000
+            ],
+            "label": "global image stylization",
+            "dp_category": "DP8_stylize"
+          },
+          {
+            "bbox": [
+              350,
+              230,
+              780,
+              1000
+            ],
+            "label": "subject framing and scale",
+            "dp_category": "DP6_spatial"
+          },
+          {
+            "bbox": [
+              595,
+              345,
+              745,
+              455
+            ],
+            "label": "man's full face and expression",
+            "dp_category": "DP1_execution"
+          },
+          {
+            "bbox": [
+              620,
+              395,
+              710,
+              445
+            ],
+            "label": "man's mouth and cheeks",
+            "dp_category": "DP1_execution"
+          },
+          {
+            "bbox": [
+              590,
+              340,
+              750,
+              465
+            ],
+            "label": "man's facial anatomy",
+            "dp_category": "DP7_world_knowledge"
+          },
+          {
+            "bbox": [
+              595,
+              345,
+              745,
+              455
+            ],
+            "label": "man's facial skin tone and texture",
+            "dp_category": "DP5_body_skin"
+          },
+          {
+            "bbox": [
+              585,
+              335,
+              755,
+              470
+            ],
+            "label": "face lighting and expression shadows",
+            "dp_category": "DP10_perspective"
+          },
+          {
+            "bbox": [
+              590,
+              320,
+              755,
+              395
+            ],
+            "label": "man's hat and hair",
+            "dp_category": "DP4_preserve"
+          },
+          {
+            "bbox": [
+              480,
+              270,
+              615,
+              405
+            ],
+            "label": "facial anatomy and head attachment",
+            "dp_category": "DP7_world_knowledge"
+          }
+        ],
+        "tool_results": {
+          "task_type": "non_zoom",
+          "alignment": {
+            "best_method": null,
+            "note": "No alignment needed for non-zoom tasks"
+          },
+          "visualization": {},
+          "signals": {},
+          "roi_tools": {
+            "roi_hat_src": {
+              "status": "estimated",
+              "bbox": null,
+              "confidence": 0.0,
+              "reason": "MLLM service unavailable, hat detection requires manual annotation"
+            },
+            "roi_hat_tgt": {
+              "status": "estimated",
+              "bbox": null,
+              "confidence": 0.0,
+              "reason": "MLLM service unavailable, hat detection requires manual annotation"
+            },
+            "roi_changed_region": {
+              "status": "success",
+              "bbox": [
+                0,
+                529,
+                558,
+                1024
+              ],
+              "confidence": 0.95
+            },
+            "roi_target_face_src": {
+              "status": "success",
+              "bbox": [
+                515,
+                296,
+                574,
+                373
+              ],
+              "landmarks": {
+                "right_eye": [
+                  523.896240234375,
+                  318.41680908203125
+                ],
+                "left_eye": [
+                  537.7487182617188,
+                  318.33795166015625
+                ],
+                "nose": [
+                  519.208984375,
+                  331.8102111816406
+                ],
+                "right_mouth": [
+                  524.4288940429688,
+                  349.50469970703125
+                ],
+                "left_mouth": [
+                  535.859375,
+                  349.6978454589844
+                ]
+              },
+              "confidence": 0.8807806968688965
+            },
+            "roi_secondary_persons_src": {
+              "status": "success",
+              "bboxes": [],
+              "count": 0,
+              "reason": "No secondary persons detected"
+            },
+            "roi_target_face_tgt": {
+              "status": "success",
+              "bbox": [
+                631,
+                362,
+                703,
+                446
+              ],
+              "landmarks": {
+                "right_eye": [
+                  638.5845947265625,
+                  388.386962890625
+                ],
+                "left_eye": [
+                  660.81103515625,
+                  387.4350280761719
+                ],
+                "nose": [
+                  637.894775390625,
+                  401.635009765625
+                ],
+                "right_mouth": [
+                  641.3490600585938,
+                  422.54705810546875
+                ],
+                "left_mouth": [
+                  661.4769287109375,
+                  421.0919189453125
+                ]
+              },
+              "confidence": 0.9028396606445312
+            },
+            "roi_secondary_persons_tgt": {
+              "status": "success",
+              "bboxes": [],
+              "count": 0,
+              "reason": "No secondary persons detected"
+            }
+          },
+          "roi_refined": {
+            "roi_0": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_1": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_2": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_3": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_4": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_5": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_6": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_7": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_8": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_9": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_10": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_11": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_12": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_13": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_14": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_15": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_16": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_17": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            }
+          },
+          "baseline": {
+            "baseline_ssim": 0.8902790904291887,
+            "baseline_color_dist": 0.03168272599577904
+          }
+        },
+        "visual_observation": "目标人物面部呈现明显但总体自然的微笑，神态比原图更放松和愉悦。",
+        "reasoning": "表情符合欣赏式微笑的方向，没有明显变形；不过笑容和露齿程度略高于“微妙”要求。"
+      }
+    },
+    {
+      "check_id": "ac_eye_corner_crinkles",
+      "description": "眼角是否出现与轻微微笑相符的细微自然褶皱",
+      "requirement_mode": "modify",
+      "hep_usage": {
+        "hard_gate": true,
+        "edit_quality": true,
+        "preserve_quality": false
+      },
+      "quality_score": 8,
+      "status": "pass",
+      "confidence": "plausible",
+      "evidence": {
+        "relevant_rois": [
+          {
+            "bbox": [
+              475,
+              270,
+              615,
+              410
+            ],
+            "label": "man's full face expression",
+            "dp_category": "DP1_execution"
+          },
+          {
+            "bbox": [
+              505,
+              325,
+              585,
+              385
+            ],
+            "label": "mouth and smile corners",
+            "dp_category": "DP1_execution"
+          },
+          {
+            "bbox": [
+              480,
+              285,
+              610,
+              410
+            ],
+            "label": "facial skin and complexion",
+            "dp_category": "DP5_body_skin"
+          },
+          {
+            "bbox": [
+              485,
+              290,
+              610,
+              405
+            ],
+            "label": "facial skin texture",
+            "dp_category": "DP9_local_texture"
+          },
+          {
+            "bbox": [
+              475,
+              270,
+              615,
+              415
+            ],
+            "label": "face lighting and shadows",
+            "dp_category": "DP10_perspective"
+          },
+          {
+            "bbox": [
+              475,
+              255,
+              625,
+              350
+            ],
+            "label": "hat, hair, and head boundary",
+            "dp_category": "DP4_preserve"
+          },
+          {
+            "bbox": [
+              390,
+              370,
+              735,
+              985
+            ],
+            "label": "man's body, clothing, and pose",
+            "dp_category": "DP4_preserve"
+          },
+          {
+            "bbox": [
+              390,
+              255,
+              735,
+              985
+            ],
+            "label": "man's anatomy and facial structure",
+            "dp_category": "DP7_world_knowledge"
+          },
+          {
+            "bbox": [
+              0,
+              0,
+              1000,
+              1000
+            ],
+            "label": "desert landscape and sky background",
+            "dp_category": "DP4_preserve"
+          },
+          {
+            "bbox": [
+              0,
+              0,
+              1000,
+              1000
+            ],
+            "label": "global image stylization",
+            "dp_category": "DP8_stylize"
+          },
+          {
+            "bbox": [
+              350,
+              230,
+              780,
+              1000
+            ],
+            "label": "subject framing and scale",
+            "dp_category": "DP6_spatial"
+          },
+          {
+            "bbox": [
+              595,
+              345,
+              745,
+              455
+            ],
+            "label": "man's full face and expression",
+            "dp_category": "DP1_execution"
+          },
+          {
+            "bbox": [
+              620,
+              395,
+              710,
+              445
+            ],
+            "label": "man's mouth and cheeks",
+            "dp_category": "DP1_execution"
+          },
+          {
+            "bbox": [
+              590,
+              340,
+              750,
+              465
+            ],
+            "label": "man's facial anatomy",
+            "dp_category": "DP7_world_knowledge"
+          },
+          {
+            "bbox": [
+              595,
+              345,
+              745,
+              455
+            ],
+            "label": "man's facial skin tone and texture",
+            "dp_category": "DP5_body_skin"
+          },
+          {
+            "bbox": [
+              585,
+              335,
+              755,
+              470
+            ],
+            "label": "face lighting and expression shadows",
+            "dp_category": "DP10_perspective"
+          },
+          {
+            "bbox": [
+              590,
+              320,
+              755,
+              395
+            ],
+            "label": "man's hat and hair",
+            "dp_category": "DP4_preserve"
+          },
+          {
+            "bbox": [
+              480,
+              270,
+              615,
+              405
+            ],
+            "label": "facial anatomy and head attachment",
+            "dp_category": "DP7_world_knowledge"
+          }
+        ],
+        "tool_results": {
+          "task_type": "non_zoom",
+          "alignment": {
+            "best_method": null,
+            "note": "No alignment needed for non-zoom tasks"
+          },
+          "visualization": {},
+          "signals": {},
+          "roi_tools": {
+            "roi_hat_src": {
+              "status": "estimated",
+              "bbox": null,
+              "confidence": 0.0,
+              "reason": "MLLM service unavailable, hat detection requires manual annotation"
+            },
+            "roi_hat_tgt": {
+              "status": "estimated",
+              "bbox": null,
+              "confidence": 0.0,
+              "reason": "MLLM service unavailable, hat detection requires manual annotation"
+            },
+            "roi_changed_region": {
+              "status": "success",
+              "bbox": [
+                0,
+                529,
+                558,
+                1024
+              ],
+              "confidence": 0.95
+            },
+            "roi_target_face_src": {
+              "status": "success",
+              "bbox": [
+                515,
+                296,
+                574,
+                373
+              ],
+              "landmarks": {
+                "right_eye": [
+                  523.896240234375,
+                  318.41680908203125
+                ],
+                "left_eye": [
+                  537.7487182617188,
+                  318.33795166015625
+                ],
+                "nose": [
+                  519.208984375,
+                  331.8102111816406
+                ],
+                "right_mouth": [
+                  524.4288940429688,
+                  349.50469970703125
+                ],
+                "left_mouth": [
+                  535.859375,
+                  349.6978454589844
+                ]
+              },
+              "confidence": 0.8807806968688965
+            },
+            "roi_secondary_persons_src": {
+              "status": "success",
+              "bboxes": [],
+              "count": 0,
+              "reason": "No secondary persons detected"
+            },
+            "roi_target_face_tgt": {
+              "status": "success",
+              "bbox": [
+                631,
+                362,
+                703,
+                446
+              ],
+              "landmarks": {
+                "right_eye": [
+                  638.5845947265625,
+                  388.386962890625
+                ],
+                "left_eye": [
+                  660.81103515625,
+                  387.4350280761719
+                ],
+                "nose": [
+                  637.894775390625,
+                  401.635009765625
+                ],
+                "right_mouth": [
+                  641.3490600585938,
+                  422.54705810546875
+                ],
+                "left_mouth": [
+                  661.4769287109375,
+                  421.0919189453125
+                ]
+              },
+              "confidence": 0.9028396606445312
+            },
+            "roi_secondary_persons_tgt": {
+              "status": "success",
+              "bboxes": [],
+              "count": 0,
+              "reason": "No secondary persons detected"
+            }
+          },
+          "roi_refined": {
+            "roi_0": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_1": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_2": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_3": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_4": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_5": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_6": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_7": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_8": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_9": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_10": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_11": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_12": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_13": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_14": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_15": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_16": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_17": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            }
+          },
+          "baseline": {
+            "baseline_ssim": 0.8902790904291887,
+            "baseline_color_dist": 0.03168272599577904
+          }
+        },
+        "visual_observation": "双眼因微笑出现轻微眯起，眼角可见自然的细小褶皱。",
+        "reasoning": "眼部变化与笑容协调，褶皱程度适中，没有明显不自然的锐利纹理。"
+      }
+    },
+    {
+      "check_id": "ac_mouth_corner_lift",
+      "description": "嘴角是否被轻柔、对称且自然地向上提起",
+      "requirement_mode": "modify",
+      "hep_usage": {
+        "hard_gate": true,
+        "edit_quality": true,
+        "preserve_quality": false
+      },
+      "quality_score": 8,
+      "status": "pass",
+      "confidence": "certain",
+      "evidence": {
+        "relevant_rois": [
+          {
+            "bbox": [
+              475,
+              270,
+              615,
+              410
+            ],
+            "label": "man's full face expression",
+            "dp_category": "DP1_execution"
+          },
+          {
+            "bbox": [
+              505,
+              325,
+              585,
+              385
+            ],
+            "label": "mouth and smile corners",
+            "dp_category": "DP1_execution"
+          },
+          {
+            "bbox": [
+              480,
+              285,
+              610,
+              410
+            ],
+            "label": "facial skin and complexion",
+            "dp_category": "DP5_body_skin"
+          },
+          {
+            "bbox": [
+              485,
+              290,
+              610,
+              405
+            ],
+            "label": "facial skin texture",
+            "dp_category": "DP9_local_texture"
+          },
+          {
+            "bbox": [
+              475,
+              270,
+              615,
+              415
+            ],
+            "label": "face lighting and shadows",
+            "dp_category": "DP10_perspective"
+          },
+          {
+            "bbox": [
+              475,
+              255,
+              625,
+              350
+            ],
+            "label": "hat, hair, and head boundary",
+            "dp_category": "DP4_preserve"
+          },
+          {
+            "bbox": [
+              390,
+              370,
+              735,
+              985
+            ],
+            "label": "man's body, clothing, and pose",
+            "dp_category": "DP4_preserve"
+          },
+          {
+            "bbox": [
+              390,
+              255,
+              735,
+              985
+            ],
+            "label": "man's anatomy and facial structure",
+            "dp_category": "DP7_world_knowledge"
+          },
+          {
+            "bbox": [
+              0,
+              0,
+              1000,
+              1000
+            ],
+            "label": "desert landscape and sky background",
+            "dp_category": "DP4_preserve"
+          },
+          {
+            "bbox": [
+              0,
+              0,
+              1000,
+              1000
+            ],
+            "label": "global image stylization",
+            "dp_category": "DP8_stylize"
+          },
+          {
+            "bbox": [
+              350,
+              230,
+              780,
+              1000
+            ],
+            "label": "subject framing and scale",
+            "dp_category": "DP6_spatial"
+          },
+          {
+            "bbox": [
+              595,
+              345,
+              745,
+              455
+            ],
+            "label": "man's full face and expression",
+            "dp_category": "DP1_execution"
+          },
+          {
+            "bbox": [
+              620,
+              395,
+              710,
+              445
+            ],
+            "label": "man's mouth and cheeks",
+            "dp_category": "DP1_execution"
+          },
+          {
+            "bbox": [
+              590,
+              340,
+              750,
+              465
+            ],
+            "label": "man's facial anatomy",
+            "dp_category": "DP7_world_knowledge"
+          },
+          {
+            "bbox": [
+              595,
+              345,
+              745,
+              455
+            ],
+            "label": "man's facial skin tone and texture",
+            "dp_category": "DP5_body_skin"
+          },
+          {
+            "bbox": [
+              585,
+              335,
+              755,
+              470
+            ],
+            "label": "face lighting and expression shadows",
+            "dp_category": "DP10_perspective"
+          },
+          {
+            "bbox": [
+              590,
+              320,
+              755,
+              395
+            ],
+            "label": "man's hat and hair",
+            "dp_category": "DP4_preserve"
+          },
+          {
+            "bbox": [
+              480,
+              270,
+              615,
+              405
+            ],
+            "label": "facial anatomy and head attachment",
+            "dp_category": "DP7_world_knowledge"
+          }
+        ],
+        "tool_results": {
+          "task_type": "non_zoom",
+          "alignment": {
+            "best_method": null,
+            "note": "No alignment needed for non-zoom tasks"
+          },
+          "visualization": {},
+          "signals": {},
+          "roi_tools": {
+            "roi_hat_src": {
+              "status": "estimated",
+              "bbox": null,
+              "confidence": 0.0,
+              "reason": "MLLM service unavailable, hat detection requires manual annotation"
+            },
+            "roi_hat_tgt": {
+              "status": "estimated",
+              "bbox": null,
+              "confidence": 0.0,
+              "reason": "MLLM service unavailable, hat detection requires manual annotation"
+            },
+            "roi_changed_region": {
+              "status": "success",
+              "bbox": [
+                0,
+                529,
+                558,
+                1024
+              ],
+              "confidence": 0.95
+            },
+            "roi_target_face_src": {
+              "status": "success",
+              "bbox": [
+                515,
+                296,
+                574,
+                373
+              ],
+              "landmarks": {
+                "right_eye": [
+                  523.896240234375,
+                  318.41680908203125
+                ],
+                "left_eye": [
+                  537.7487182617188,
+                  318.33795166015625
+                ],
+                "nose": [
+                  519.208984375,
+                  331.8102111816406
+                ],
+                "right_mouth": [
+                  524.4288940429688,
+                  349.50469970703125
+                ],
+                "left_mouth": [
+                  535.859375,
+                  349.6978454589844
+                ]
+              },
+              "confidence": 0.8807806968688965
+            },
+            "roi_secondary_persons_src": {
+              "status": "success",
+              "bboxes": [],
+              "count": 0,
+              "reason": "No secondary persons detected"
+            },
+            "roi_target_face_tgt": {
+              "status": "success",
+              "bbox": [
+                631,
+                362,
+                703,
+                446
+              ],
+              "landmarks": {
+                "right_eye": [
+                  638.5845947265625,
+                  388.386962890625
+                ],
+                "left_eye": [
+                  660.81103515625,
+                  387.4350280761719
+                ],
+                "nose": [
+                  637.894775390625,
+                  401.635009765625
+                ],
+                "right_mouth": [
+                  641.3490600585938,
+                  422.54705810546875
+                ],
+                "left_mouth": [
+                  661.4769287109375,
+                  421.0919189453125
+                ]
+              },
+              "confidence": 0.9028396606445312
+            },
+            "roi_secondary_persons_tgt": {
+              "status": "success",
+              "bboxes": [],
+              "count": 0,
+              "reason": "No secondary persons detected"
+            }
+          },
+          "roi_refined": {
+            "roi_0": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_1": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_2": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_3": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_4": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_5": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_6": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_7": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_8": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_9": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_10": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_11": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_12": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_13": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_14": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_15": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_16": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_17": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            }
+          },
+          "baseline": {
+            "baseline_ssim": 0.8902790904291887,
+            "baseline_color_dist": 0.03168272599577904
+          }
+        },
+        "visual_observation": "嘴角整体向上提起，左右大致对称，形成自然笑容轮廓。",
+        "reasoning": "嘴角提升清晰且与面部姿态匹配，但笑容幅度稍明显，不完全是极轻微的嘴角变化。"
+      }
+    },
+    {
+      "check_id": "ac_facial_texture_color_preserve",
+      "description": "面部皮肤纹理、肤色和自然明暗是否保持真实，没有过度平滑、色偏或变形",
+      "requirement_mode": "keep",
+      "hep_usage": {
+        "hard_gate": true,
+        "edit_quality": false,
+        "preserve_quality": true
+      },
+      "quality_score": 7,
+      "status": "pass",
+      "confidence": "plausible",
+      "evidence": {
+        "relevant_rois": [
+          {
+            "bbox": [
+              475,
+              270,
+              615,
+              410
+            ],
+            "label": "man's full face expression",
+            "dp_category": "DP1_execution"
+          },
+          {
+            "bbox": [
+              505,
+              325,
+              585,
+              385
+            ],
+            "label": "mouth and smile corners",
+            "dp_category": "DP1_execution"
+          },
+          {
+            "bbox": [
+              480,
+              285,
+              610,
+              410
+            ],
+            "label": "facial skin and complexion",
+            "dp_category": "DP5_body_skin"
+          },
+          {
+            "bbox": [
+              485,
+              290,
+              610,
+              405
+            ],
+            "label": "facial skin texture",
+            "dp_category": "DP9_local_texture"
+          },
+          {
+            "bbox": [
+              475,
+              270,
+              615,
+              415
+            ],
+            "label": "face lighting and shadows",
+            "dp_category": "DP10_perspective"
+          },
+          {
+            "bbox": [
+              475,
+              255,
+              625,
+              350
+            ],
+            "label": "hat, hair, and head boundary",
+            "dp_category": "DP4_preserve"
+          },
+          {
+            "bbox": [
+              390,
+              370,
+              735,
+              985
+            ],
+            "label": "man's body, clothing, and pose",
+            "dp_category": "DP4_preserve"
+          },
+          {
+            "bbox": [
+              390,
+              255,
+              735,
+              985
+            ],
+            "label": "man's anatomy and facial structure",
+            "dp_category": "DP7_world_knowledge"
+          },
+          {
+            "bbox": [
+              0,
+              0,
+              1000,
+              1000
+            ],
+            "label": "desert landscape and sky background",
+            "dp_category": "DP4_preserve"
+          },
+          {
+            "bbox": [
+              0,
+              0,
+              1000,
+              1000
+            ],
+            "label": "global image stylization",
+            "dp_category": "DP8_stylize"
+          },
+          {
+            "bbox": [
+              350,
+              230,
+              780,
+              1000
+            ],
+            "label": "subject framing and scale",
+            "dp_category": "DP6_spatial"
+          },
+          {
+            "bbox": [
+              595,
+              345,
+              745,
+              455
+            ],
+            "label": "man's full face and expression",
+            "dp_category": "DP1_execution"
+          },
+          {
+            "bbox": [
+              620,
+              395,
+              710,
+              445
+            ],
+            "label": "man's mouth and cheeks",
+            "dp_category": "DP1_execution"
+          },
+          {
+            "bbox": [
+              590,
+              340,
+              750,
+              465
+            ],
+            "label": "man's facial anatomy",
+            "dp_category": "DP7_world_knowledge"
+          },
+          {
+            "bbox": [
+              595,
+              345,
+              745,
+              455
+            ],
+            "label": "man's facial skin tone and texture",
+            "dp_category": "DP5_body_skin"
+          },
+          {
+            "bbox": [
+              585,
+              335,
+              755,
+              470
+            ],
+            "label": "face lighting and expression shadows",
+            "dp_category": "DP10_perspective"
+          },
+          {
+            "bbox": [
+              590,
+              320,
+              755,
+              395
+            ],
+            "label": "man's hat and hair",
+            "dp_category": "DP4_preserve"
+          },
+          {
+            "bbox": [
+              480,
+              270,
+              615,
+              405
+            ],
+            "label": "facial anatomy and head attachment",
+            "dp_category": "DP7_world_knowledge"
+          }
+        ],
+        "tool_results": {
+          "task_type": "non_zoom",
+          "alignment": {
+            "best_method": null,
+            "note": "No alignment needed for non-zoom tasks"
+          },
+          "visualization": {},
+          "signals": {},
+          "roi_tools": {
+            "roi_hat_src": {
+              "status": "estimated",
+              "bbox": null,
+              "confidence": 0.0,
+              "reason": "MLLM service unavailable, hat detection requires manual annotation"
+            },
+            "roi_hat_tgt": {
+              "status": "estimated",
+              "bbox": null,
+              "confidence": 0.0,
+              "reason": "MLLM service unavailable, hat detection requires manual annotation"
+            },
+            "roi_changed_region": {
+              "status": "success",
+              "bbox": [
+                0,
+                529,
+                558,
+                1024
+              ],
+              "confidence": 0.95
+            },
+            "roi_target_face_src": {
+              "status": "success",
+              "bbox": [
+                515,
+                296,
+                574,
+                373
+              ],
+              "landmarks": {
+                "right_eye": [
+                  523.896240234375,
+                  318.41680908203125
+                ],
+                "left_eye": [
+                  537.7487182617188,
+                  318.33795166015625
+                ],
+                "nose": [
+                  519.208984375,
+                  331.8102111816406
+                ],
+                "right_mouth": [
+                  524.4288940429688,
+                  349.50469970703125
+                ],
+                "left_mouth": [
+                  535.859375,
+                  349.6978454589844
+                ]
+              },
+              "confidence": 0.8807806968688965
+            },
+            "roi_secondary_persons_src": {
+              "status": "success",
+              "bboxes": [],
+              "count": 0,
+              "reason": "No secondary persons detected"
+            },
+            "roi_target_face_tgt": {
+              "status": "success",
+              "bbox": [
+                631,
+                362,
+                703,
+                446
+              ],
+              "landmarks": {
+                "right_eye": [
+                  638.5845947265625,
+                  388.386962890625
+                ],
+                "left_eye": [
+                  660.81103515625,
+                  387.4350280761719
+                ],
+                "nose": [
+                  637.894775390625,
+                  401.635009765625
+                ],
+                "right_mouth": [
+                  641.3490600585938,
+                  422.54705810546875
+                ],
+                "left_mouth": [
+                  661.4769287109375,
+                  421.0919189453125
+                ]
+              },
+              "confidence": 0.9028396606445312
+            },
+            "roi_secondary_persons_tgt": {
+              "status": "success",
+              "bboxes": [],
+              "count": 0,
+              "reason": "No secondary persons detected"
+            }
+          },
+          "roi_refined": {
+            "roi_0": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_1": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_2": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_3": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_4": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_5": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_6": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_7": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_8": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_9": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_10": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_11": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_12": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_13": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_14": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_15": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_16": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_17": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            }
+          },
+          "baseline": {
+            "baseline_ssim": 0.8902790904291887,
+            "baseline_color_dist": 0.03168272599577904
+          }
+        },
+        "visual_observation": "面部仍保留皮肤纹理、胡茬和阴影层次，肤色呈受阳光影响的暖色调。",
+        "reasoning": "没有明显面部融化或过度平滑，但目标图整体对比度和暖色调更强，面部肤色与原图相比存在一定变化。"
+      }
+    },
+    {
+      "check_id": "ac_lighting_integration",
+      "description": "修改后的面部表情是否自然融入现有的顶部光照方向、阴影和高光效果",
+      "requirement_mode": "keep",
+      "hep_usage": {
+        "hard_gate": true,
+        "edit_quality": true,
+        "preserve_quality": false
+      },
+      "quality_score": 8,
+      "status": "pass",
+      "confidence": "plausible",
+      "evidence": {
+        "relevant_rois": [
+          {
+            "bbox": [
+              475,
+              270,
+              615,
+              410
+            ],
+            "label": "man's full face expression",
+            "dp_category": "DP1_execution"
+          },
+          {
+            "bbox": [
+              505,
+              325,
+              585,
+              385
+            ],
+            "label": "mouth and smile corners",
+            "dp_category": "DP1_execution"
+          },
+          {
+            "bbox": [
+              480,
+              285,
+              610,
+              410
+            ],
+            "label": "facial skin and complexion",
+            "dp_category": "DP5_body_skin"
+          },
+          {
+            "bbox": [
+              485,
+              290,
+              610,
+              405
+            ],
+            "label": "facial skin texture",
+            "dp_category": "DP9_local_texture"
+          },
+          {
+            "bbox": [
+              475,
+              270,
+              615,
+              415
+            ],
+            "label": "face lighting and shadows",
+            "dp_category": "DP10_perspective"
+          },
+          {
+            "bbox": [
+              475,
+              255,
+              625,
+              350
+            ],
+            "label": "hat, hair, and head boundary",
+            "dp_category": "DP4_preserve"
+          },
+          {
+            "bbox": [
+              390,
+              370,
+              735,
+              985
+            ],
+            "label": "man's body, clothing, and pose",
+            "dp_category": "DP4_preserve"
+          },
+          {
+            "bbox": [
+              390,
+              255,
+              735,
+              985
+            ],
+            "label": "man's anatomy and facial structure",
+            "dp_category": "DP7_world_knowledge"
+          },
+          {
+            "bbox": [
+              0,
+              0,
+              1000,
+              1000
+            ],
+            "label": "desert landscape and sky background",
+            "dp_category": "DP4_preserve"
+          },
+          {
+            "bbox": [
+              0,
+              0,
+              1000,
+              1000
+            ],
+            "label": "global image stylization",
+            "dp_category": "DP8_stylize"
+          },
+          {
+            "bbox": [
+              350,
+              230,
+              780,
+              1000
+            ],
+            "label": "subject framing and scale",
+            "dp_category": "DP6_spatial"
+          },
+          {
+            "bbox": [
+              595,
+              345,
+              745,
+              455
+            ],
+            "label": "man's full face and expression",
+            "dp_category": "DP1_execution"
+          },
+          {
+            "bbox": [
+              620,
+              395,
+              710,
+              445
+            ],
+            "label": "man's mouth and cheeks",
+            "dp_category": "DP1_execution"
+          },
+          {
+            "bbox": [
+              590,
+              340,
+              750,
+              465
+            ],
+            "label": "man's facial anatomy",
+            "dp_category": "DP7_world_knowledge"
+          },
+          {
+            "bbox": [
+              595,
+              345,
+              745,
+              455
+            ],
+            "label": "man's facial skin tone and texture",
+            "dp_category": "DP5_body_skin"
+          },
+          {
+            "bbox": [
+              585,
+              335,
+              755,
+              470
+            ],
+            "label": "face lighting and expression shadows",
+            "dp_category": "DP10_perspective"
+          },
+          {
+            "bbox": [
+              590,
+              320,
+              755,
+              395
+            ],
+            "label": "man's hat and hair",
+            "dp_category": "DP4_preserve"
+          },
+          {
+            "bbox": [
+              480,
+              270,
+              615,
+              405
+            ],
+            "label": "facial anatomy and head attachment",
+            "dp_category": "DP7_world_knowledge"
+          }
+        ],
+        "tool_results": {
+          "task_type": "non_zoom",
+          "alignment": {
+            "best_method": null,
+            "note": "No alignment needed for non-zoom tasks"
+          },
+          "visualization": {},
+          "signals": {},
+          "roi_tools": {
+            "roi_hat_src": {
+              "status": "estimated",
+              "bbox": null,
+              "confidence": 0.0,
+              "reason": "MLLM service unavailable, hat detection requires manual annotation"
+            },
+            "roi_hat_tgt": {
+              "status": "estimated",
+              "bbox": null,
+              "confidence": 0.0,
+              "reason": "MLLM service unavailable, hat detection requires manual annotation"
+            },
+            "roi_changed_region": {
+              "status": "success",
+              "bbox": [
+                0,
+                529,
+                558,
+                1024
+              ],
+              "confidence": 0.95
+            },
+            "roi_target_face_src": {
+              "status": "success",
+              "bbox": [
+                515,
+                296,
+                574,
+                373
+              ],
+              "landmarks": {
+                "right_eye": [
+                  523.896240234375,
+                  318.41680908203125
+                ],
+                "left_eye": [
+                  537.7487182617188,
+                  318.33795166015625
+                ],
+                "nose": [
+                  519.208984375,
+                  331.8102111816406
+                ],
+                "right_mouth": [
+                  524.4288940429688,
+                  349.50469970703125
+                ],
+                "left_mouth": [
+                  535.859375,
+                  349.6978454589844
+                ]
+              },
+              "confidence": 0.8807806968688965
+            },
+            "roi_secondary_persons_src": {
+              "status": "success",
+              "bboxes": [],
+              "count": 0,
+              "reason": "No secondary persons detected"
+            },
+            "roi_target_face_tgt": {
+              "status": "success",
+              "bbox": [
+                631,
+                362,
+                703,
+                446
+              ],
+              "landmarks": {
+                "right_eye": [
+                  638.5845947265625,
+                  388.386962890625
+                ],
+                "left_eye": [
+                  660.81103515625,
+                  387.4350280761719
+                ],
+                "nose": [
+                  637.894775390625,
+                  401.635009765625
+                ],
+                "right_mouth": [
+                  641.3490600585938,
+                  422.54705810546875
+                ],
+                "left_mouth": [
+                  661.4769287109375,
+                  421.0919189453125
+                ]
+              },
+              "confidence": 0.9028396606445312
+            },
+            "roi_secondary_persons_tgt": {
+              "status": "success",
+              "bboxes": [],
+              "count": 0,
+              "reason": "No secondary persons detected"
+            }
+          },
+          "roi_refined": {
+            "roi_0": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_1": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_2": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_3": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_4": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_5": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_6": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_7": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_8": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_9": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_10": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_11": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_12": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_13": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_14": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_15": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_16": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_17": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            }
+          },
+          "baseline": {
+            "baseline_ssim": 0.8902790904291887,
+            "baseline_color_dist": 0.03168272599577904
+          }
+        },
+        "visual_observation": "面部高光和阴影方向与左上方强烈日光及帽檐遮挡关系基本一致。",
+        "reasoning": "笑容区域没有明显违背原有光照的阴影或高光，表情变化与户外逆光环境融合良好。"
+      }
+    },
+    {
+      "check_id": "ac_non_target_preservation",
+      "description": "除面部表情外，人物的帽子、服装、身体姿态以及背景岩石景观是否保持不变",
+      "requirement_mode": "keep",
+      "hep_usage": {
+        "hard_gate": true,
+        "edit_quality": false,
+        "preserve_quality": true
+      },
+      "quality_score": 8,
+      "status": "pass",
+      "confidence": "certain",
+      "evidence": {
+        "relevant_rois": [
+          {
+            "bbox": [
+              475,
+              270,
+              615,
+              410
+            ],
+            "label": "man's full face expression",
+            "dp_category": "DP1_execution"
+          },
+          {
+            "bbox": [
+              505,
+              325,
+              585,
+              385
+            ],
+            "label": "mouth and smile corners",
+            "dp_category": "DP1_execution"
+          },
+          {
+            "bbox": [
+              480,
+              285,
+              610,
+              410
+            ],
+            "label": "facial skin and complexion",
+            "dp_category": "DP5_body_skin"
+          },
+          {
+            "bbox": [
+              485,
+              290,
+              610,
+              405
+            ],
+            "label": "facial skin texture",
+            "dp_category": "DP9_local_texture"
+          },
+          {
+            "bbox": [
+              475,
+              270,
+              615,
+              415
+            ],
+            "label": "face lighting and shadows",
+            "dp_category": "DP10_perspective"
+          },
+          {
+            "bbox": [
+              475,
+              255,
+              625,
+              350
+            ],
+            "label": "hat, hair, and head boundary",
+            "dp_category": "DP4_preserve"
+          },
+          {
+            "bbox": [
+              390,
+              370,
+              735,
+              985
+            ],
+            "label": "man's body, clothing, and pose",
+            "dp_category": "DP4_preserve"
+          },
+          {
+            "bbox": [
+              390,
+              255,
+              735,
+              985
+            ],
+            "label": "man's anatomy and facial structure",
+            "dp_category": "DP7_world_knowledge"
+          },
+          {
+            "bbox": [
+              0,
+              0,
+              1000,
+              1000
+            ],
+            "label": "desert landscape and sky background",
+            "dp_category": "DP4_preserve"
+          },
+          {
+            "bbox": [
+              0,
+              0,
+              1000,
+              1000
+            ],
+            "label": "global image stylization",
+            "dp_category": "DP8_stylize"
+          },
+          {
+            "bbox": [
+              350,
+              230,
+              780,
+              1000
+            ],
+            "label": "subject framing and scale",
+            "dp_category": "DP6_spatial"
+          },
+          {
+            "bbox": [
+              595,
+              345,
+              745,
+              455
+            ],
+            "label": "man's full face and expression",
+            "dp_category": "DP1_execution"
+          },
+          {
+            "bbox": [
+              620,
+              395,
+              710,
+              445
+            ],
+            "label": "man's mouth and cheeks",
+            "dp_category": "DP1_execution"
+          },
+          {
+            "bbox": [
+              590,
+              340,
+              750,
+              465
+            ],
+            "label": "man's facial anatomy",
+            "dp_category": "DP7_world_knowledge"
+          },
+          {
+            "bbox": [
+              595,
+              345,
+              745,
+              455
+            ],
+            "label": "man's facial skin tone and texture",
+            "dp_category": "DP5_body_skin"
+          },
+          {
+            "bbox": [
+              585,
+              335,
+              755,
+              470
+            ],
+            "label": "face lighting and expression shadows",
+            "dp_category": "DP10_perspective"
+          },
+          {
+            "bbox": [
+              590,
+              320,
+              755,
+              395
+            ],
+            "label": "man's hat and hair",
+            "dp_category": "DP4_preserve"
+          },
+          {
+            "bbox": [
+              480,
+              270,
+              615,
+              405
+            ],
+            "label": "facial anatomy and head attachment",
+            "dp_category": "DP7_world_knowledge"
+          }
+        ],
+        "tool_results": {
+          "task_type": "non_zoom",
+          "alignment": {
+            "best_method": null,
+            "note": "No alignment needed for non-zoom tasks"
+          },
+          "visualization": {},
+          "signals": {},
+          "roi_tools": {
+            "roi_hat_src": {
+              "status": "estimated",
+              "bbox": null,
+              "confidence": 0.0,
+              "reason": "MLLM service unavailable, hat detection requires manual annotation"
+            },
+            "roi_hat_tgt": {
+              "status": "estimated",
+              "bbox": null,
+              "confidence": 0.0,
+              "reason": "MLLM service unavailable, hat detection requires manual annotation"
+            },
+            "roi_changed_region": {
+              "status": "success",
+              "bbox": [
+                0,
+                529,
+                558,
+                1024
+              ],
+              "confidence": 0.95
+            },
+            "roi_target_face_src": {
+              "status": "success",
+              "bbox": [
+                515,
+                296,
+                574,
+                373
+              ],
+              "landmarks": {
+                "right_eye": [
+                  523.896240234375,
+                  318.41680908203125
+                ],
+                "left_eye": [
+                  537.7487182617188,
+                  318.33795166015625
+                ],
+                "nose": [
+                  519.208984375,
+                  331.8102111816406
+                ],
+                "right_mouth": [
+                  524.4288940429688,
+                  349.50469970703125
+                ],
+                "left_mouth": [
+                  535.859375,
+                  349.6978454589844
+                ]
+              },
+              "confidence": 0.8807806968688965
+            },
+            "roi_secondary_persons_src": {
+              "status": "success",
+              "bboxes": [],
+              "count": 0,
+              "reason": "No secondary persons detected"
+            },
+            "roi_target_face_tgt": {
+              "status": "success",
+              "bbox": [
+                631,
+                362,
+                703,
+                446
+              ],
+              "landmarks": {
+                "right_eye": [
+                  638.5845947265625,
+                  388.386962890625
+                ],
+                "left_eye": [
+                  660.81103515625,
+                  387.4350280761719
+                ],
+                "nose": [
+                  637.894775390625,
+                  401.635009765625
+                ],
+                "right_mouth": [
+                  641.3490600585938,
+                  422.54705810546875
+                ],
+                "left_mouth": [
+                  661.4769287109375,
+                  421.0919189453125
+                ]
+              },
+              "confidence": 0.9028396606445312
+            },
+            "roi_secondary_persons_tgt": {
+              "status": "success",
+              "bboxes": [],
+              "count": 0,
+              "reason": "No secondary persons detected"
+            }
+          },
+          "roi_refined": {
+            "roi_0": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_1": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_2": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_3": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_4": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_5": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_6": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_7": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_8": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_9": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_10": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_11": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_12": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_13": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_14": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_15": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_16": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_17": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            }
+          },
+          "baseline": {
+            "baseline_ssim": 0.8902790904291887,
+            "baseline_color_dist": 0.03168272599577904
+          }
+        },
+        "visual_observation": "帽子、T恤、短裤、身体姿态、鞋子以及岩石背景的主体内容均保持一致。",
+        "reasoning": "非面部区域没有明显结构性改动；但目标图的构图尺寸、整体锐度和色彩观感有所变化，因此未给满分。"
+      }
+    },
+    {
+      "check_id": "ac_edit_blending",
+      "description": "面部编辑区域是否与周围皮肤自然融合，没有明显边缘、接缝、重影或生成伪影",
+      "requirement_mode": "keep",
+      "hep_usage": {
+        "hard_gate": false,
+        "edit_quality": true,
+        "preserve_quality": true
+      },
+      "quality_score": 8,
+      "status": "pass",
+      "confidence": "plausible",
+      "evidence": {
+        "relevant_rois": [
+          {
+            "bbox": [
+              475,
+              270,
+              615,
+              410
+            ],
+            "label": "man's full face expression",
+            "dp_category": "DP1_execution"
+          },
+          {
+            "bbox": [
+              505,
+              325,
+              585,
+              385
+            ],
+            "label": "mouth and smile corners",
+            "dp_category": "DP1_execution"
+          },
+          {
+            "bbox": [
+              480,
+              285,
+              610,
+              410
+            ],
+            "label": "facial skin and complexion",
+            "dp_category": "DP5_body_skin"
+          },
+          {
+            "bbox": [
+              485,
+              290,
+              610,
+              405
+            ],
+            "label": "facial skin texture",
+            "dp_category": "DP9_local_texture"
+          },
+          {
+            "bbox": [
+              475,
+              270,
+              615,
+              415
+            ],
+            "label": "face lighting and shadows",
+            "dp_category": "DP10_perspective"
+          },
+          {
+            "bbox": [
+              475,
+              255,
+              625,
+              350
+            ],
+            "label": "hat, hair, and head boundary",
+            "dp_category": "DP4_preserve"
+          },
+          {
+            "bbox": [
+              390,
+              370,
+              735,
+              985
+            ],
+            "label": "man's body, clothing, and pose",
+            "dp_category": "DP4_preserve"
+          },
+          {
+            "bbox": [
+              390,
+              255,
+              735,
+              985
+            ],
+            "label": "man's anatomy and facial structure",
+            "dp_category": "DP7_world_knowledge"
+          },
+          {
+            "bbox": [
+              0,
+              0,
+              1000,
+              1000
+            ],
+            "label": "desert landscape and sky background",
+            "dp_category": "DP4_preserve"
+          },
+          {
+            "bbox": [
+              0,
+              0,
+              1000,
+              1000
+            ],
+            "label": "global image stylization",
+            "dp_category": "DP8_stylize"
+          },
+          {
+            "bbox": [
+              350,
+              230,
+              780,
+              1000
+            ],
+            "label": "subject framing and scale",
+            "dp_category": "DP6_spatial"
+          },
+          {
+            "bbox": [
+              595,
+              345,
+              745,
+              455
+            ],
+            "label": "man's full face and expression",
+            "dp_category": "DP1_execution"
+          },
+          {
+            "bbox": [
+              620,
+              395,
+              710,
+              445
+            ],
+            "label": "man's mouth and cheeks",
+            "dp_category": "DP1_execution"
+          },
+          {
+            "bbox": [
+              590,
+              340,
+              750,
+              465
+            ],
+            "label": "man's facial anatomy",
+            "dp_category": "DP7_world_knowledge"
+          },
+          {
+            "bbox": [
+              595,
+              345,
+              745,
+              455
+            ],
+            "label": "man's facial skin tone and texture",
+            "dp_category": "DP5_body_skin"
+          },
+          {
+            "bbox": [
+              585,
+              335,
+              755,
+              470
+            ],
+            "label": "face lighting and expression shadows",
+            "dp_category": "DP10_perspective"
+          },
+          {
+            "bbox": [
+              590,
+              320,
+              755,
+              395
+            ],
+            "label": "man's hat and hair",
+            "dp_category": "DP4_preserve"
+          },
+          {
+            "bbox": [
+              480,
+              270,
+              615,
+              405
+            ],
+            "label": "facial anatomy and head attachment",
+            "dp_category": "DP7_world_knowledge"
+          }
+        ],
+        "tool_results": {
+          "task_type": "non_zoom",
+          "alignment": {
+            "best_method": null,
+            "note": "No alignment needed for non-zoom tasks"
+          },
+          "visualization": {},
+          "signals": {},
+          "roi_tools": {
+            "roi_hat_src": {
+              "status": "estimated",
+              "bbox": null,
+              "confidence": 0.0,
+              "reason": "MLLM service unavailable, hat detection requires manual annotation"
+            },
+            "roi_hat_tgt": {
+              "status": "estimated",
+              "bbox": null,
+              "confidence": 0.0,
+              "reason": "MLLM service unavailable, hat detection requires manual annotation"
+            },
+            "roi_changed_region": {
+              "status": "success",
+              "bbox": [
+                0,
+                529,
+                558,
+                1024
+              ],
+              "confidence": 0.95
+            },
+            "roi_target_face_src": {
+              "status": "success",
+              "bbox": [
+                515,
+                296,
+                574,
+                373
+              ],
+              "landmarks": {
+                "right_eye": [
+                  523.896240234375,
+                  318.41680908203125
+                ],
+                "left_eye": [
+                  537.7487182617188,
+                  318.33795166015625
+                ],
+                "nose": [
+                  519.208984375,
+                  331.8102111816406
+                ],
+                "right_mouth": [
+                  524.4288940429688,
+                  349.50469970703125
+                ],
+                "left_mouth": [
+                  535.859375,
+                  349.6978454589844
+                ]
+              },
+              "confidence": 0.8807806968688965
+            },
+            "roi_secondary_persons_src": {
+              "status": "success",
+              "bboxes": [],
+              "count": 0,
+              "reason": "No secondary persons detected"
+            },
+            "roi_target_face_tgt": {
+              "status": "success",
+              "bbox": [
+                631,
+                362,
+                703,
+                446
+              ],
+              "landmarks": {
+                "right_eye": [
+                  638.5845947265625,
+                  388.386962890625
+                ],
+                "left_eye": [
+                  660.81103515625,
+                  387.4350280761719
+                ],
+                "nose": [
+                  637.894775390625,
+                  401.635009765625
+                ],
+                "right_mouth": [
+                  641.3490600585938,
+                  422.54705810546875
+                ],
+                "left_mouth": [
+                  661.4769287109375,
+                  421.0919189453125
+                ]
+              },
+              "confidence": 0.9028396606445312
+            },
+            "roi_secondary_persons_tgt": {
+              "status": "success",
+              "bboxes": [],
+              "count": 0,
+              "reason": "No secondary persons detected"
+            }
+          },
+          "roi_refined": {
+            "roi_0": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_1": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_2": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_3": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_4": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_5": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_6": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_7": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_8": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_9": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_10": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_11": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_12": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_13": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_14": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_15": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_16": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            },
+            "roi_17": {
+              "status": "error",
+              "reason": "'src_bbox'",
+              "method": "fallback_to_original",
+              "refined_src_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "refined_tgt_bbox": [
+                0,
+                0,
+                0,
+                0
+              ],
+              "offset": [
+                0,
+                0
+              ],
+              "confidence": 0.0
+            }
+          },
+          "baseline": {
+            "baseline_ssim": 0.8902790904291887,
+            "baseline_color_dist": 0.03168272599577904
+          }
+        },
+        "visual_observation": "面部表情与脸颊、胡茬、帽檐和颈部区域连接自然，未见明显接缝、重影或局部生成伪影。",
+        "reasoning": "编辑边界整体干净，嘴部和眼部变化融入周围皮肤；局部细节较锐化，但不构成明显编辑痕迹。"
+      }
+    }
+  ],
+  "tool_results": {}
+}

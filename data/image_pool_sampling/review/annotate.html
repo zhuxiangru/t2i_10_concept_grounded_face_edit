@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Edit-quality manual annotation (pass/fail)</title>
+<style>
+  body { font-family: sans-serif; font-size: 13px; margin: 16px; max-width: 1500px; }
+  .row { display: flex; gap: 12px; margin: 16px 0; padding: 12px; border: 1px solid #ddd; border-radius: 6px; transition: background 0.15s; }
+  .row.my-pass    { background: #e6f7e6; border-color: #6c6; }
+  .row.my-fail    { background: #fde8e8; border-color: #d66; }
+  .row.disagree   { box-shadow: 0 0 0 3px #f0a000; }
+  .row img { height: 280px; width: auto; max-width: 280px; object-fit: contain; background: #f5f5f5; }
+  .meta { flex: 1; }
+  .uid { color: #888; font-size: 11px; }
+  .op { display: inline-block; background: #eef; padding: 2px 6px; border-radius: 3px; }
+  .instr { margin: 6px 0 12px; font-size: 14px; }
+  .judge-box { background: #fffbe6; padding: 8px; border-radius: 4px; font-size: 12px; margin: 6px 0; line-height: 1.5; }
+  .judge-box b { color: #555; }
+  .verdict { padding: 4px 10px; border-radius: 4px; font-weight: bold; display: inline-block; }
+  .verdict.pass { background: #c8f0c8; color: #2a7a2a; }
+  .verdict.fail { background: #f0c8c8; color: #a02020; }
+  .ctrls { margin: 12px 0 6px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  button.pass-btn  { padding: 8px 16px; font-size: 14px; cursor: pointer; background: #c8f0c8; border: 2px solid transparent; border-radius: 4px; font-weight: bold; }
+  button.fail-btn  { padding: 8px 16px; font-size: 14px; cursor: pointer; background: #f0c8c8; border: 2px solid transparent; border-radius: 4px; font-weight: bold; }
+  button.skip-btn  { padding: 8px 16px; font-size: 14px; cursor: pointer; background: #eee; border: 2px solid transparent; border-radius: 4px; }
+  button.pass-btn.active { border-color: #2a7a2a; background: #6cc26c; color: white; }
+  button.fail-btn.active { border-color: #a02020; background: #c26c6c; color: white; }
+  button.skip-btn.active { border-color: #888; background: #ccc; }
+  textarea.note { width: 100%; padding: 4px; font-size: 12px; height: 40px; }
+  header { position: sticky; top: 0; background: white; padding: 8px 0; border-bottom: 2px solid #888; z-index: 10; }
+  .progress { font-family: monospace; }
+  .stats { background: #eef5ff; padding: 8px 12px; border-radius: 4px; font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h2>Manual annotation (pass / fail) — calibrating Claude judge thresholds</h2>
+  <div class="ctrls">
+    <span class="progress" id="progress">annotated: 0 / 0</span>
+    <button onclick="exportJson()">Download annotations.json</button>
+    <input type="file" id="loadFile" accept=".json" onchange="loadFromFile(event)">
+    <label>filter op:
+      <select id="opFilter" onchange="render()">
+        <option value="">all</option>
+      </select>
+    </label>
+    <label>show:
+      <select id="showFilter" onchange="render()">
+        <option value="">all</option>
+        <option value="todo">unannotated</option>
+        <option value="done">annotated</option>
+        <option value="disagree">disagree with Claude</option>
+      </select>
+    </label>
+  </div>
+  <div class="ctrls">
+    <span class="stats" id="stats">stats: -</span>
+  </div>
+</header>
+<div id="rows"></div>
+
+<script>
+const STORE_KEY = 'manual_annot_v3';
+let RECORDS = [];
+let ANNOT = {};
+
+async function loadIndex() {
+  const r = await fetch('index.json');
+  RECORDS = await r.json();
+  RECORDS.sort((a, b) => (a.op + a.uid).localeCompare(b.op + b.uid));
+  const ops = [...new Set(RECORDS.map(r => r.op))].sort();
+  const sel = document.getElementById('opFilter');
+  for (const op of ops) {
+    const opt = document.createElement('option');
+    opt.value = opt.textContent = op;
+    sel.appendChild(opt);
+  }
+  try { ANNOT = JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); } catch (e) {}
+  render();
+}
+
+function render() {
+  const opFilter = document.getElementById('opFilter').value;
+  const show = document.getElementById('showFilter').value;
+  let visible = RECORDS.filter(r => !opFilter || r.op === opFilter);
+  if (show === 'todo')   visible = visible.filter(r => !ANNOT[r.uid]);
+  if (show === 'done')   visible = visible.filter(r =>  ANNOT[r.uid] && ANNOT[r.uid].verdict);
+  if (show === 'disagree') visible = visible.filter(r => {
+    const a = ANNOT[r.uid];
+    if (!a || !a.verdict || !r.judge) return false;
+    return a.verdict !== r.judge.verdict;
+  });
+
+  const root = document.getElementById('rows');
+  root.innerHTML = '';
+  for (const r of visible) {
+    const a = ANNOT[r.uid] || {};
+    const myV = a.verdict || '';
+    const judgeV = r.judge ? r.judge.verdict : '';
+    const disagree = myV && judgeV && myV !== judgeV;
+
+    let rowClass = 'row';
+    if (myV === 'pass') rowClass += ' my-pass';
+    else if (myV === 'fail') rowClass += ' my-fail';
+    if (disagree) rowClass += ' disagree';
+
+    let judgeHtml = '';
+    if (r.judge) {
+      const j = r.judge;
+      const cls = j.verdict === 'pass' ? 'pass' : 'fail';
+      judgeHtml = `<div class="judge-box">
+        <b>Claude (${j.model || 'claude-sonnet-4-6'}):</b>
+        weighted=${(j.weighted ?? 0).toFixed(3)}
+        cmp=${j.scores.compliance.toFixed(2)}
+        real=${j.scores.realism.toFixed(2)}
+        pres=${j.scores.preservation.toFixed(2)}
+        tech=${j.scores.technical.toFixed(2)}
+        <span class="verdict ${cls}">${j.verdict.toUpperCase()}</span>
+        <br><i style="color:#666">${escapeHtml(j.reason || '')}</i>
+      </div>`;
+    }
+
+    const div = document.createElement('div');
+    div.className = rowClass;
+    div.innerHTML = `
+      <img src="img?p=${encodeURIComponent(r.src_path)}" loading="lazy" title="src">
+      <img src="img?p=${encodeURIComponent(r.tgt_path)}" loading="lazy" title="tgt">
+      <div class="meta">
+        <div class="uid"><span class="op">${r.op}</span> ${r.uid}
+          ${r.source_subset ? ' &middot; ' + r.source_subset : ''}
+        </div>
+        <div class="instr">${escapeHtml(r.instruction || '')}</div>
+        ${judgeHtml}
+        <div class="ctrls">
+          <button class="pass-btn ${myV==='pass'?'active':''}" onclick="setV('${r.uid}','pass')">PASS</button>
+          <button class="fail-btn ${myV==='fail'?'active':''}" onclick="setV('${r.uid}','fail')">FAIL</button>
+          <button class="skip-btn ${myV==='skip'?'active':''}" onclick="setV('${r.uid}','skip')">不确定</button>
+          ${disagree ? '<span style="color:#d80; font-weight:bold">⚠ disagree with Claude</span>' : ''}
+        </div>
+        <textarea class="note" placeholder="note (optional, e.g. 'fail because face changed')" oninput="setNote('${r.uid}', this.value)">${escapeHtml(a.note || '')}</textarea>
+      </div>`;
+    root.appendChild(div);
+  }
+  updateStats();
+}
+
+function setV(uid, v) {
+  if (!ANNOT[uid]) ANNOT[uid] = {};
+  ANNOT[uid].verdict = v;
+  save();
+  render();
+}
+
+function setNote(uid, val) {
+  if (!ANNOT[uid]) ANNOT[uid] = {};
+  ANNOT[uid].note = val;
+  save();
+}
+
+function save() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(ANNOT));
+}
+
+function updateStats() {
+  const annotated = RECORDS.filter(r => ANNOT[r.uid] && ANNOT[r.uid].verdict).length;
+  const total = RECORDS.length;
+  document.getElementById('progress').textContent = `annotated: ${annotated} / ${total}`;
+
+  // agreement stats
+  let agree = 0, disagree = 0, unjudged = 0;
+  let claudePass_myPass = 0, claudePass_myFail = 0, claudeFail_myPass = 0, claudeFail_myFail = 0;
+  for (const r of RECORDS) {
+    const a = ANNOT[r.uid];
+    if (!a || !a.verdict || a.verdict === 'skip') continue;
+    if (!r.judge) { unjudged++; continue; }
+    const my = a.verdict;
+    const cl = r.judge.verdict;
+    if (my === cl) agree++; else disagree++;
+    if (cl === 'pass' && my === 'pass') claudePass_myPass++;
+    if (cl === 'pass' && my === 'fail') claudePass_myFail++;
+    if (cl === 'fail' && my === 'pass') claudeFail_myPass++;
+    if (cl === 'fail' && my === 'fail') claudeFail_myFail++;
+  }
+  const conf = (claudePass_myPass + claudePass_myFail + claudeFail_myPass + claudeFail_myFail);
+  const agreement = conf ? (agree / conf * 100).toFixed(1) : '-';
+  document.getElementById('stats').innerHTML =
+    `agreement: ${agreement}% (${agree}/${conf}) &middot; ` +
+    `Claude=PASS,me=PASS: ${claudePass_myPass} &middot; ` +
+    `Claude=PASS,me=FAIL: ${claudePass_myFail} (Claude too lenient) &middot; ` +
+    `Claude=FAIL,me=PASS: ${claudeFail_myPass} (Claude too strict) &middot; ` +
+    `Claude=FAIL,me=FAIL: ${claudeFail_myFail}`;
+}
+
+function exportJson() {
+  const out = [];
+  for (const r of RECORDS) {
+    const a = ANNOT[r.uid];
+    if (!a || !a.verdict) continue;
+    out.push({
+      uid: r.uid, op: r.op, instruction: r.instruction,
+      source_subset: r.source_subset,
+      manual_verdict: a.verdict,
+      manual_note: a.note || '',
+      claude_judge: r.judge || null,
+    });
+  }
+  const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'annotations.json';
+  a.click();
+}
+
+function loadFromFile(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const arr = JSON.parse(reader.result);
+    ANNOT = {};
+    for (const x of arr) {
+      ANNOT[x.uid] = { verdict: x.manual_verdict, note: x.manual_note || '' };
+    }
+    save();
+    render();
+  };
+  reader.readAsText(f);
+}
+
+function escapeHtml(s) {
+  return (s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+loadIndex();
+</script>
+</body>
+</html>

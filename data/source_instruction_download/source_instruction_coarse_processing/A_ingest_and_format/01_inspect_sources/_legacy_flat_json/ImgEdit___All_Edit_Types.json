@@ -1,0 +1,284 @@
+{
+  "name": "ImgEdit / All Edit Types",
+  "total_records": 91,
+  "total_fields": 6,
+  "fields": [
+    {
+      "name": "_edit_type",
+      "coverage": 100.0,
+      "count": 91,
+      "null_count": 0,
+      "types": {
+        "str": 91
+      },
+      "main_type": "str",
+      "samples": [
+        "action",
+        "action",
+        "action",
+        "action",
+        "action"
+      ]
+    },
+    {
+      "name": "_parquet_file",
+      "coverage": 100.0,
+      "count": 91,
+      "null_count": 0,
+      "types": {
+        "str": 91
+      },
+      "main_type": "str",
+      "samples": [
+        "action_part1.parquet",
+        "action_part1.parquet",
+        "action_part1.parquet",
+        "action_part1.parquet",
+        "action_part1.parquet"
+      ]
+    },
+    {
+      "name": "data",
+      "coverage": 23.076923076923077,
+      "count": 21,
+      "null_count": 0,
+      "types": {
+        "list": 21
+      },
+      "main_type": "list",
+      "samples": [
+        [
+          {
+            "input_images": [],
+            "output_images": [],
+            "prompt": "All subsequent edits must use vibrant tropical fruits and bright green leaves"
+          },
+          {
+            "input_images": [
+              "results_content_memory_part2/00087_00016_000166465/origin_0.png"
+            ],
+            "output_images": [
+              "results_content_memory_part2/00087_00016_000166465/result_0.png"
+            ],
+            "prompt": "replace the lemon with a mango"
+          },
+          {
+            "input_images": [
+              "results_content_memory_part2/00087_00016_000166465/origin_1.png"
+            ],
+            "output_images": [
+              "results_content_memory_part2/00087_00016_000166465/result_1.png"
+            ],
+            "prompt": "adjust the spinach leaves to look fresher and brighter"
+          }
+        ],
+        [
+          {
+            "input_images": [],
+            "output_images": [],
+            "prompt": "All subsequent edits should emphasize warm tones to match the sunset ambiance"
+          },
+          {
+            "input_images": [
+              "results_content_memory_part2/00048_00031_000316477/origin_0.png"
+            ],
+            "output_images": [
+              "results_content_memory_part2/00048_00031_000316477/result_0.png"
+            ],
+            "prompt": "adjust the canoe to harmonize with the sunset colors"
+          },
+          {
+            "input_images": [
+              "results_content_memory_part2/00048_00031_000316477/origin_1.png"
+            ],
+            "output_images": [
+              "results_content_memory_part2/00048_00031_000316477/result_1.png"
+            ],
+            "prompt": "replace the man with a woman"
+          }
+        ],
+        [
+          {
+            "input_images": [],
+            "output_images": [],
+            "prompt": "All subsequent edits must feature a metallic finish"
+          },
+          {
+            "input_images": [
+              "results_content_memory_part2/00121_00011_000119097/origin_0.png"
+            ],
+            "output_images": [
+              "results_content_memory_part2/00121_00011_000119097/result_0.png"
+            ],
+            "prompt": "adjust the device's appearance"
+          },
+          {
+            "input_images": [
+              "results_content_memory_part2/00121_00011_000119097/origin_1.png"
+            ],
+            "output_images": [
+              "results_content_memory_part2/00121_00011_000119097/result_1.png"
+            ],
+            "prompt": "adjust the 'EXIT' sign's appearance"
+          }
+        ],
+        [
+          {
+            "input_images": [],
+            "output_images": [],
+            "prompt": "All subsequent edits must feature plush fabric texture"
+          },
+          {
+            "input_images": [
+              "results_content_memory_part2/00040_00005_000051275/origin_0.png"
+            ],
+            "output_images": [
+              "results_content_memory_part2/00040_00005_000051275/result_0.png"
+            ],
+            "prompt": "replace the stuffed animals with new toys"
+          },
+          {
+            "input_images": [
+              "results_content_memory_part2/00040_00005_000051275/origin_1.png"
+            ],
+            "output_images": [
+              "results_content_memory_part2/00040_00005_000051275/result_1.png"
+            ],
+            "prompt": "adjust the stuffed animals' appearance"
+          }
+        ],
+        [
+          {
+            "input_images": [],
+            "output_images": [],
+            "prompt": "All subsequent edits must make the objects appear glossy and polished"
+          },
+          {
+            "input_images": [
+              "results_content_memory_part2/00081_00005_000059347/origin_0.png"
+            ],
+            "output_images": [
+              "results_content_memory_part2/00081_00005_000059347/result_0.png"
+            ],
+            "prompt": "adjust the leg to look sleek and shiny"
+          },
+          {
+            "input_images": [
+              "results_content_memory_part2/00081_00005_000059347/origin_1.png"
+            ],
+            "output_images": [
+              "results_content_memory_part2/00081_00005_000059347/result_1.png"
+            ],
+            "prompt": "adjust the horse’s overall appearance to be smooth and lustrous"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "input_images",
+      "coverage": 76.92307692307693,
+      "count": 70,
+      "null_count": 0,
+      "types": {
+        "list": 70
+      },
+      "main_type": "list",
+      "samples": [
+        [
+          "hOdCsLRNAyw_segment_21_frame_0.jpg"
+        ],
+        [
+          "unbUoB70fkk_segment_5_frame_32.jpg"
+        ],
+        [
+          "Kgrdxxd90Yk_segment_151_frame_164.jpg"
+        ],
+        [
+          "_0p7WSpGmtY_segment_16_frame_0.jpg"
+        ],
+        [
+          "aT7dRdmhT0k_segment_3_frame_52.jpg"
+        ]
+      ]
+    },
+    {
+      "name": "output_images",
+      "coverage": 76.92307692307693,
+      "count": 70,
+      "null_count": 0,
+      "types": {
+        "list": 70
+      },
+      "main_type": "list",
+      "samples": [
+        [
+          "hOdCsLRNAyw_segment_21_frame_55.jpg"
+        ],
+        [
+          "unbUoB70fkk_segment_5_frame_87.jpg"
+        ],
+        [
+          "Kgrdxxd90Yk_segment_151_frame_219.jpg"
+        ],
+        [
+          "_0p7WSpGmtY_segment_16_frame_55.jpg"
+        ],
+        [
+          "aT7dRdmhT0k_segment_3_frame_107.jpg"
+        ]
+      ]
+    },
+    {
+      "name": "prompt",
+      "coverage": 76.92307692307693,
+      "count": 70,
+      "null_count": 0,
+      "types": {
+        "str": 70
+      },
+      "main_type": "str",
+      "samples": [
+        "The person lowers the record closer to their chest.",
+        "The subject holds an eyeliner brush near their face.",
+        "The person lowers their hand and places it near their face.",
+        "The person lowers their head slightly and turns it more to the side.",
+        "A man scoops a bowl with a spatula and holds a measuring cup."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "input_images": [
+        "hOdCsLRNAyw_segment_21_frame_0.jpg"
+      ],
+      "output_images": [
+        "hOdCsLRNAyw_segment_21_frame_55.jpg"
+      ],
+      "prompt": "The person lowers the record closer to their chest.",
+      "_edit_type": "action",
+      "_parquet_file": "action_part1.parquet"
+    },
+    {
+      "input_images": [
+        "unbUoB70fkk_segment_5_frame_32.jpg"
+      ],
+      "output_images": [
+        "unbUoB70fkk_segment_5_frame_87.jpg"
+      ],
+      "prompt": "The subject holds an eyeliner brush near their face.",
+      "_edit_type": "action",
+      "_parquet_file": "action_part1.parquet"
+    },
+    {
+      "input_images": [
+        "Kgrdxxd90Yk_segment_151_frame_164.jpg"
+      ],
+      "output_images": [
+        "Kgrdxxd90Yk_segment_151_frame_219.jpg"
+      ],
+      "prompt": "The person lowers their hand and places it near their face.",
+      "_edit_type": "action",
+      "_parquet_file": "action_part1.parquet"
+    }
+  ]
+}

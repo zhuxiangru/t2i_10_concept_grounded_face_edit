@@ -1,0 +1,95 @@
+{
+  "name": "SFHQ-T2I",
+  "total_records": 100,
+  "total_fields": 4,
+  "fields": [
+    {
+      "name": "configs",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "str": 100
+      },
+      "main_type": "str",
+      "samples": [
+        "{\"size\": \"1024x1024\", \"quality\": \"standard\", \"style\": \"vivid\", \"orig_prompt\": \"Close-Up of a 18 month old South Asian baby boy,  with a disoriented expression, looking over right shoulder, generously ...",
+        "{\"size\": \"1024x1024\", \"quality\": \"standard\", \"style\": \"natural\", \"orig_prompt\": \"A cutaway shot of a 5 month old Lybian baby boy,  with a frustrated gesture, with dark brown side-braided hair, Illumin...",
+        "{\"size\": \"1024x1024\", \"quality\": \"standard\", \"style\": \"natural\", \"orig_prompt\": \"Expressive portrait of a 67 year old Sub-Saharan African father,  with an inquisitive tilt, wearing a r tracksuit, with...",
+        "{\"size\": \"1024x1024\", \"quality\": \"standard\", \"style\": \"natural\", \"orig_prompt\": \"Portrait of a 33 year old Arctic young male,  with a solemn expression, during lunchtime, ultra realistic, detailed ski...",
+        "{\"size\": \"1024x1024\", \"quality\": \"standard\", \"style\": \"vivid\", \"orig_prompt\": \"A full shot of a 67 year old Middle Eastern grandfather,  with a frowning expression, stout, in ceremonial tribal wear, w..."
+      ]
+    },
+    {
+      "name": "image_filename",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "str": 100
+      },
+      "main_type": "str",
+      "samples": [
+        "DALLE3_image_0000001.jpg",
+        "DALLE3_image_0000002.jpg",
+        "DALLE3_image_0000003.jpg",
+        "DALLE3_image_0000004.jpg",
+        "DALLE3_image_0000005.jpg"
+      ]
+    },
+    {
+      "name": "model_used",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "str": 100
+      },
+      "main_type": "str",
+      "samples": [
+        "DALLE3",
+        "DALLE3",
+        "DALLE3",
+        "DALLE3",
+        "DALLE3"
+      ]
+    },
+    {
+      "name": "text_prompt",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "str": 100
+      },
+      "main_type": "str",
+      "samples": [
+        "Close up image of an 18 month old South Asian baby boy. He has a puzzled expression as he looks over his right shoulder. This well-proportioned toddler wears gradient lens sunglasses, which adds a cha...",
+        "A detailed ultra-realistic image, like a film still shot using a 120mm, 35mm film roll Hasselblad camera. Depict a cutaway shot of a 5-month-old baby boy of Lybian descent, displaying a mild sign of f...",
+        "Create a photorealistic and raw candid cinema style portrait of a 67 year old Sub-Saharan African father. He is displaying a casual pose, with an inquisitive tilt of his head and a slightly rotated to...",
+        "Render an ultra-realistic portrait of a 33-year-old young male from the Arctic with a solemn expression. He is pictured during dinner time, under the muggy night sky. He is noted for his sharp feature...",
+        "Create a cinematic movie still of a 67-year-old Middle Eastern grandfather. This gentleman is seen in a high angle full shot, bathed in the diffused light that beautifully softens his features. He has..."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "image_filename": "DALLE3_image_0000001.jpg",
+      "model_used": "DALLE3",
+      "text_prompt": "Close up image of an 18 month old South Asian baby boy. He has a puzzled expression as he looks over his right shoulder. This well-proportioned toddler wears gradient lens sunglasses, which adds a charming touch to his persona. His hair, medium length and of a beautiful bronze color, adds more to his innocent charm. The ambiance is set in an elegant art gallery, enriched with distinguished art pieces in the background.",
+      "configs": "{\"size\": \"1024x1024\", \"quality\": \"standard\", \"style\": \"vivid\", \"orig_prompt\": \"Close-Up of a 18 month old South Asian baby boy,  with a disoriented expression, looking over right shoulder, generously proportioned, with gradient lens sunglasses, with bronze medium-length hair, in an elegant art gallery\"}"
+    },
+    {
+      "image_filename": "DALLE3_image_0000002.jpg",
+      "model_used": "DALLE3",
+      "text_prompt": "A detailed ultra-realistic image, like a film still shot using a 120mm, 35mm film roll Hasselblad camera. Depict a cutaway shot of a 5-month-old baby boy of Lybian descent, displaying a mild sign of frustration. He has dark brown hair styled in side-braids. Use a split lighting technique that symbolizes the meeting of two worlds, taken at late afternoon, thus creating a dramatic atmospheric effect. He appears to be deep in thought, gazing in the middle distance. The scene is set in a rich and vibrant tropical treehouse resort, surrounded by lush vegetation.",
+      "configs": "{\"size\": \"1024x1024\", \"quality\": \"standard\", \"style\": \"natural\", \"orig_prompt\": \"A cutaway shot of a 5 month old Lybian baby boy,  with a frustrated gesture, with dark brown side-braided hair, Illuminated with a split lighting technique, emphasizing duality, at late afternoon, professional photography, ultra realistic, detailed skin texture, still from a film, 120mm, 35mm film roll photo, hasselblad, gazing into middle distance, deep in thought, in a lush tropical treehouse resort\"}"
+    },
+    {
+      "image_filename": "DALLE3_image_0000003.jpg",
+      "model_used": "DALLE3",
+      "text_prompt": "Create a photorealistic and raw candid cinema style portrait of a 67 year old Sub-Saharan African father. He is displaying a casual pose, with an inquisitive tilt of his head and a slightly rotated to the left orientation. He is wearing a tracksuit, along with traditional attire. His espresso quiff hair adds to his persona. His face, highlighted in a way that emphasizes contours and depth, exudes wisdom and life stories. In his eyes, there gleams a mischievous twinkle that reveals a playful spirit. He is set against the backdrop of a lush vegetable garden.",
+      "configs": "{\"size\": \"1024x1024\", \"quality\": \"standard\", \"style\": \"natural\", \"orig_prompt\": \"Expressive portrait of a 67 year old Sub-Saharan African father,  with an inquisitive tilt, wearing a r tracksuit, with their head slightly rotated to the left, with espresso quiff hair, wearing traditional attire, casual pose, photorealism, raw candid cinema, Highlighted in a way that captures the face's contours and depth, with a mischievous twinkle in their eyes, in a vegetable garden\"}"
+    }
+  ]
+}

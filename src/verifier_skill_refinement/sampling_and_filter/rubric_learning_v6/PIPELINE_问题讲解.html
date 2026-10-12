@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>修图质检流水线 · 问题讲解</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #f4f6fa; color: #1f2933; line-height: 1.7;
+    padding: 40px 20px; max-width: 960px; margin: 0 auto;
+  }
+  h1 { font-size: 28px; margin-bottom: 8px; }
+  .sub { color: #6b7280; font-size: 15px; margin-bottom: 32px; }
+  h2 { font-size: 21px; margin: 40px 0 16px; padding-bottom: 8px;
+       border-bottom: 2px solid #e5e7eb; }
+  .analogy { background: #fff; border-radius: 12px; padding: 24px;
+             box-shadow: 0 1px 3px rgba(0,0,0,.08); margin-bottom: 20px; }
+
+  /* 流水线 */
+  .line { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap;
+          margin: 24px 0; }
+  .station { flex: 1; min-width: 130px; background: #fff; border-radius: 10px;
+             padding: 16px 12px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.08);
+             border-top: 4px solid #3b82f6; position: relative; }
+  .station .num { display: inline-block; width: 24px; height: 24px; line-height: 24px;
+                  background: #3b82f6; color: #fff; border-radius: 50%; font-size: 13px;
+                  margin-bottom: 8px; }
+  .station b { display: block; font-size: 15px; margin-bottom: 4px; }
+  .station span { font-size: 13px; color: #6b7280; }
+  .station.bad { border-top-color: #ef4444; }
+  .station.bad .num { background: #ef4444; }
+  .arrow { align-self: center; color: #9ca3af; font-size: 20px; }
+
+  /* 问题卡片 */
+  .prob { background: #fff; border-radius: 12px; padding: 0; margin-bottom: 24px;
+          overflow: hidden; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+  .prob-head { padding: 16px 22px; display: flex; align-items: center; gap: 12px; }
+  .prob-head h3 { font-size: 18px; }
+  .sev { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 20px;
+         color: #fff; white-space: nowrap; }
+  .sev.high { background: #dc2626; }
+  .sev.mid  { background: #f59e0b; }
+  .sev.low  { background: #6b7280; }
+  .prob-body { padding: 0 22px 22px; }
+  .prob-body .block { margin-top: 14px; }
+  .prob-body .tag { font-size: 13px; font-weight: 700; color: #374151;
+                    background: #f3f4f6; padding: 2px 8px; border-radius: 4px; }
+  .prob-body p { margin-top: 6px; }
+  .flow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+          background: #fafafa; border: 1px dashed #d1d5db; border-radius: 8px;
+          padding: 12px; margin-top: 10px; font-size: 14px; }
+  .chip { background: #eef2ff; padding: 5px 10px; border-radius: 6px; }
+  .chip.crash { background: #fee2e2; color: #b91c1c; font-weight: 700; }
+  .chip.ok { background: #dcfce7; color: #166534; }
+  .g { color: #9ca3af; }
+  .head-high { background: #fef2f2; } .head-mid { background: #fffbeb; }
+  .head-low { background: #f9fafb; }
+  .box-note { background:#eff6ff; border-left:4px solid #3b82f6; padding:14px 18px;
+              border-radius:6px; margin-top:14px; font-size:14px;}
+</style>
+</head>
+<body>
+<h1>AI 修图质检流水线 · 问题讲解</h1>
+<p class="sub">给非技术同事看的版本 — 用工厂流水线打比方</p>
+
+<div class="analogy">
+  <p>我们做的东西，本质是一条 <b>"AI 修图的自动质检流水线"</b>。</p>
+  <p>比如客户下单："把这个人换成小丑，但背景别动。" AI 修完图，
+  我们这条流水线负责判断：<b>这张修得合格不合格</b>。</p>
+  <p>它不是一个人在看，而是像工厂一样分成 5 个工位，一张图依次流过：</p>
+</div>
+
+<div class="line">
+  <div class="station"><span class="num">1</span><b>标记员</b><span>圈出图上要检查的区域</span></div>
+  <div class="arrow">→</div>
+  <div class="station bad"><span class="num">2</span><b>定位员</b><span>在修后图里找"要保留"的区域跑哪去了</span></div>
+  <div class="arrow">→</div>
+  <div class="station"><span class="num">3</span><b>分类员</b><span>给每块贴标签：该改/该留/随意</span></div>
+  <div class="arrow">→</div>
+  <div class="station"><span class="num">4</span><b>裁判</b><span>逐块看图，判合格或违规</span></div>
+  <div class="arrow">→</div>
+  <div class="station"><span class="num">5</span><b>汇总员</b><span>综合所有工位，给最终结论</span></div>
+</div>
+
+<div class="box-note">
+红色的 <b>2 号"定位员"</b> 就是这次要拆掉的工位 —— 老板你之前拍板"这条路走不通、回退"，
+说的就是它。下面先讲它坏在哪，再讲几个顺带发现的小毛病。
+</div>
+
+<h2>问题 1 · 定位员把区域框到了"图纸外面"，导致整张图作废</h2>
+<div class="prob">
+  <div class="prob-head head-high">
+    <span class="sev high">最严重</span>
+    <h3>越界的坐标没人拦，一路走到裁判那里才崩</h3>
+  </div>
+  <div class="prob-body">
+    <p><b>打个比方：</b>图片就像一张宽度 0～1000 的地图。"定位员"要在修后的图里
+    重新框出"需要保留的区域"（比如星空、雪地）。结果它框歪了，报了一个
+    <b>右边界 = 1110</b> 的坐标 —— 已经超出地图右边缘了。</p>
+
+    <div class="block">
+      <span class="tag">出错链条</span>
+      <div class="flow">
+        <span class="chip">定位员报坐标 1110（越界）</span>
+        <span class="g">→</span>
+        <span class="chip">质检没检查"是否超出边界" ✗</span>
+        <span class="g">→</span>
+        <span class="chip">裁判想按这个坐标裁图</span>
+        <span class="g">→</span>
+        <span class="chip crash">裁不出来 · 崩溃</span>
+        <span class="g">→</span>
+        <span class="chip crash">整张图判为"无法评分"</span>
+      </div>
+    </div>
+
+    <p style="margin-top:14px">问题不在"崩溃"本身 —— 崩了总比乱给分好。问题在于
+    <b>定位员这个工位太不可靠</b>：它连坐标别超出边界这种基本要求都保证不了，
+    做的活儿反而让本来能评分的图变成废品。</p>
+
+    <div class="box-note">修好办法：拆掉定位员，让每块区域<b>直接用原来标记员圈好的位置</b>
+    去比对（原位置本来就是校验过的，不会越界）。这就是回退方案。</div>
+  </div>
+</div>
+
+<h2>问题 2 · 就算不越界，定位员也框得不准</h2>
+<div class="prob">
+  <div class="prob-head head-high">
+    <span class="sev high">最严重</span>
+    <h3>该保留的东西是"散落好几块"，它只框住一块</h3>
+  </div>
+  <div class="prob-body">
+    <p><b>真实案例：</b>有张图要求保留背景的星空、极光、雪地。这些东西
+    <b>散落在画面好几个角落</b>。但定位员只框住了"地平线那一处"，
+    其余的星空极光根本没圈进去。</p>
+    <p>更糟的是，它框住的那一块里，还<b>混进了 AI 新加的一座城市</b>。
+    这块区域于是被下游误判成"这里本来就该改"，结果<b>真正的乱改反而被放过了</b>。</p>
+    <div class="flow">
+      <span class="chip ok">应该检查：星空 + 极光 + 雪地（散落多处）</span>
+      <span class="g">→</span>
+      <span class="chip crash">实际只框了：地平线一处（还混入新城市）</span>
+    </div>
+    <p style="margin-top:14px">结论：这个工位的<b>整体思路就不对</b>，不是调一调参数能救的。
+    所以回退、重新设计。（"该保留的东西散落多处"这个问题本身还在，
+    但那是 1 号标记员的活儿，跟定位员无关，之后单独处理。）</p>
+  </div>
+</div>
+
+<h2>问题 3 · 定位员找不到时，偷偷"蒙一个"，不吭声</h2>
+<div class="prob">
+  <div class="prob-head head-mid">
+    <span class="sev mid">中等</span>
+    <h3>失败了不报告，装作正常继续 —— 这是最危险的习惯</h3>
+  </div>
+  <div class="prob-body">
+    <p>当定位员找不到对应区域时，它没有喊"我搞不定"，而是<b>悄悄用原始位置顶上</b>，
+    然后一切照常往下走。表面上流水线很顺，实际上这一块的结论是<b>蒙出来的</b>。</p>
+    <p>老板你之前定过一条铁律：<b>信息不全，就绝不打分，也绝不粉饰</b>。
+    偷偷蒙一个正好违反这条 —— 它会让"其实没查清楚"的图，
+    拿到一个看起来正常的合格结论。</p>
+    <div class="box-note">这块代码回退后会留作"待重新设计"。重设计时的硬要求：
+    <b>失败必须大声报出来，宁可这张图不评分，也不许蒙</b>。</div>
+  </div>
+</div>
+
+<h2>问题 4 · 3 号分类员失败时，也在偷偷蒙</h2>
+<div class="prob">
+  <div class="prob-head head-mid">
+    <span class="sev mid">中等 · 独立问题</span>
+    <h3>把"我出故障了"和"这块该保留"混为一谈</h3>
+  </div>
+  <div class="prob-body">
+    <p>"分类员"负责给每块区域贴标签：该改 / 该留 / 随意。
+    当它自己出故障时（比如调用 AI 的接口报错），代码<b>默认给它贴上"该留"</b>，
+    然后当成正常结果继续评分。</p>
+    <p>"该留"是一个<b>真实参与打分</b>的标签。于是"分类员罢工了"被伪装成了
+    "这块该保留" —— 又是拿残缺信息硬凑结论。而最后的"作废闸门"
+    只盯着 4 号裁判有没有出错，<b>根本看不到分类员这一层的故障</b>。</p>
+    <div class="flow">
+      <span class="chip crash">分类员接口报错</span>
+      <span class="g">→</span>
+      <span class="chip">被默默改成"该留"</span>
+      <span class="g">→</span>
+      <span class="chip">照常打分</span>
+      <span class="g">→</span>
+      <span class="chip crash">出了故障却给了个"正常"结论</span>
+    </div>
+    <div class="box-note">建议：分类员的故障也要接进"作废闸门" ——
+    一旦它罢工，这张图同样判"无法评分"，而不是蒙一个"该留"。</div>
+  </div>
+</div>
+
+<h2>问题 5 · 一段"写了两遍、还自己把自己抹掉"的冗余代码</h2>
+<div class="prob">
+  <div class="prob-head head-low">
+    <span class="sev low">轻微 · 清理项</span>
+    <h3>不影响结果，但是脆弱、该顺手擦干净</h3>
+  </div>
+  <div class="prob-body">
+    <p>有一段"读取图片尺寸"的代码，被<b>连着写了两遍</b>，
+    中间还有一行把第一遍的结果<b>清空成空白</b>。目前靠第二遍兜底，能跑，
+    但这属于典型的"没打扫干净"，哪天第二遍出问题就会莫名其妙拿到空值。</p>
+    <p>不紧急，回退时可以顺手清掉。</p>
+  </div>
+</div>
+
+<h2>一句话总结</h2>
+<div class="analogy">
+  <p><b>核心动作：</b>拆掉不靠谱的 2 号"定位员"，让流水线回到简单可靠的老路子
+  （每块区域用原始位置直接比对）。这一步能同时消灭问题 1、2、3。</p>
+  <p><b>顺带清理：</b>问题 4（分类员偷偷蒙）和问题 5（冗余代码）是独立的小毛病，
+  可以一并处理，但需要你点头。</p>
+  <p><b>共同的教训：</b>好几个问题都出在同一个坏习惯 ——
+  <b>"出了故障不吭声，偷偷蒙一个继续走"</b>。我们的原则应该是反过来的：
+  <b>宁可判这张图无法评分，也绝不用残缺信息凑一个好看的结论。</b></p>
+</div>
+
+</body>
+</html>

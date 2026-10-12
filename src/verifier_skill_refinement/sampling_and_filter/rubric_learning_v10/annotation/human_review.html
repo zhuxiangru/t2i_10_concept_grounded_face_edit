@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>编辑图片人工简标</title><link rel="stylesheet" href="human_review.css?v=20260925-tools"></head>
+<body>
+<header><h1>编辑图片 · 人工简标</h1><p>先看原图和指令。只标你最有把握的证据；未标的部分不视为通过。无需写文字。</p>
+<div class="toolbar"><button id="export">导出标注 JSON</button><label class="file">恢复标注 <input id="import" type="file" accept="application/json,.json"></label><span id="storage" role="status"></span></div></header>
+<main>
+<nav class="toolbar"><label>Case <select id="case"></select></label><label>生成图 <select id="candidate"></select></label><button id="prev">上一张</button><button id="next">下一张</button><span id="progress"></span></nav>
+<p id="split"></p><section class="instruction"><h2>编辑指令</h2><p id="instruction"></p></section>
+<p class="hint">正常观看：完整图片并排、每幅最长边最多 480 CSS 像素。先记录初判，再放大；“变化不明显”和“可接受”分别判断。</p>
+<div id="pair"><figure><figcaption>Source · 原图</figcaption><div class="viewport"><div class="canvas" id="source-canvas"><img id="source" alt="原始图片"><div class="markers" id="source-markers"></div></div></div></figure><figure><figcaption>Target · 生成图</figcaption><div class="viewport"><div class="canvas" id="target-canvas"><img id="target" alt="生成图片"><div class="markers" id="target-markers"></div></div></div></figure></div>
+<p id="image-error" role="alert"></p>
+<section id="initial"><h2>第一遍：两项独立判断</h2><p>成功 = 本次观察认为达成；这份简标不表示已穷举所有检查项。可以只回答有把握的一项。</p><div class="columns" id="first-choices"></div><div class="toolbar"><button id="save-first" class="primary">记录原图初判</button><button id="reveal-tools" class="primary" disabled>查看全部辅助工具（6 类）</button><span id="first-status"></span></div><p class="hint">先记录原图初判，再点击查看全部工具。补充原因、位置和文字均可跳过；未评价的工具不会视为无用。</p></section>
+<section id="detail" hidden><h2>补充最明显的证据（可选）</h2><p>原图初判已保留。下面可补充或修正判断，不覆盖第一遍记录；Judge 结论始终不展示。</p>
+<div class="toolbar"><label>查看大小 <select id="zoom"><option value="1">正常大小</option><option value="2">放大 2 倍</option><option value="4">放大 4 倍</option></select></label><label>点击图片标记属于 <select id="point-axis"><option value="edit">改动证据</option><option value="preserve">保留证据</option></select></label><button id="clear-points">清除此项位置</button></div>
+<p class="hint">位置可在原图或生成图上点击；不要求找齐全部缺陷。细微但违反关键要求仍可失败，明显但属于要求的编辑可以成功。</p><div id="detail-choices" class="columns"></div>
+<label>备注（可留空）<textarea id="note" rows="2" placeholder="只有选项无法表达时才写"></textarea></label><button id="save-next" class="primary">保存并看下一张</button></section>
+<section id="tool-section" hidden><h2>全部辅助工具 · 哪些帮助你判断？</h2><p>六类工具集中展示，不先按类型筛掉任何一种。点击图片可在新标签页查看大图。选“有帮助”后，可再点“略有帮助 / 明显帮助 / 关键帮助”；衡量的是判断帮助，不是高亮强度或缺陷严重程度。</p><p>只点最有把握的项，未选择 = 未评价。工具只能引导观察，不能单独支持 fail；亮度和色度图会放大差异，热图按本对图片最大差异归一化，高亮不等于严重。回到原图确认是否违反要求。原图观察已另存，之后的补充会标记为看过工具后的记录。</p><div id="tool-reference" class="tool-reference"></div><div id="tools" class="tool-grid"></div><button id="tool-save-next" class="primary">保存工具评价并看下一张</button></section>
+</main><footer>当前浏览器会自动保存草稿。完成一段后请导出 JSON 备份；换浏览器或移动页面后可恢复同一批数据的标注。</footer>
+<script id="dataset" type="application/json">__HUMAN_DATA__</script><script src="human_review.js?v=20260925-tools"></script>
+</body></html>

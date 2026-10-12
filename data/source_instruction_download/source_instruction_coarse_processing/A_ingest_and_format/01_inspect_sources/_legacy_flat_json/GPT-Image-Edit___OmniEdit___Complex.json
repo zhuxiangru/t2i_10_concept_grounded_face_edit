@@ -1,0 +1,234 @@
+{
+  "name": "GPT-Image-Edit / OmniEdit / Complex",
+  "total_records": 100,
+  "total_fields": 6,
+  "fields": [
+    {
+      "name": "conversations",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "list": 100
+      },
+      "main_type": "list",
+      "samples": [
+        [
+          {
+            "from": "human",
+            "value": "<image>\nReplace the background with a sunset sky. Change the color of the billboard text to white to ensure visibility against the updated background. Add a plane flying across the sunset sky in the u..."
+          },
+          {
+            "from": "gpt",
+            "value": "<gen_image>"
+          }
+        ],
+        [
+          {
+            "from": "human",
+            "value": "<image>\nTransform the sky into a vibrant sunset scene, add silhouettes of birds flying beneath it, and adjust the buildings’ colors to harmonize with the warm tones of the sunset."
+          },
+          {
+            "from": "gpt",
+            "value": "<gen_image>"
+          }
+        ],
+        [
+          {
+            "from": "human",
+            "value": "<image>\nTransform the scene by replacing the background with a fantasy castle interior, having the figure on the left hold a glowing lantern, and altering the texture of their attire to resemble stone..."
+          },
+          {
+            "from": "gpt",
+            "value": "<gen_image>"
+          }
+        ],
+        [
+          {
+            "from": "human",
+            "value": "<image>\nReplace the background with a sunny, clear sky, recolor the train to blue, and add the text 'Speed and Elegance' below the train in bold, white font."
+          },
+          {
+            "from": "gpt",
+            "value": "<gen_image>"
+          }
+        ],
+        [
+          {
+            "from": "human",
+            "value": "<image>\nReplace the background with a cosmic scene featuring distant planets and nebulas. Enlarge the silhouette of the central figure and encircle it with glowing symbols or ethereal figures emanatin..."
+          },
+          {
+            "from": "gpt",
+            "value": "<gen_image>"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "conversations[0]",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "dict": 100
+      },
+      "main_type": "dict",
+      "samples": [
+        {
+          "from": "human",
+          "value": "<image>\nReplace the background with a sunset sky. Change the color of the billboard text to white to ensure visibility against the updated background. Add a plane flying across the sunset sky in the u..."
+        },
+        {
+          "from": "human",
+          "value": "<image>\nTransform the sky into a vibrant sunset scene, add silhouettes of birds flying beneath it, and adjust the buildings’ colors to harmonize with the warm tones of the sunset."
+        },
+        {
+          "from": "human",
+          "value": "<image>\nTransform the scene by replacing the background with a fantasy castle interior, having the figure on the left hold a glowing lantern, and altering the texture of their attire to resemble stone..."
+        },
+        {
+          "from": "human",
+          "value": "<image>\nReplace the background with a sunny, clear sky, recolor the train to blue, and add the text 'Speed and Elegance' below the train in bold, white font."
+        },
+        {
+          "from": "human",
+          "value": "<image>\nReplace the background with a cosmic scene featuring distant planets and nebulas. Enlarge the silhouette of the central figure and encircle it with glowing symbols or ethereal figures emanatin..."
+        }
+      ]
+    },
+    {
+      "name": "conversations[length]",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "int": 100
+      },
+      "main_type": "int",
+      "samples": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ]
+    },
+    {
+      "name": "image",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "list": 100
+      },
+      "main_type": "list",
+      "samples": [
+        [
+          "input/task_obj_swap_joint_mask_791978.png",
+          "output/task_obj_swap_joint_mask_791978.png"
+        ],
+        [
+          "input/task_obj_swap_joint_mask_552490.png",
+          "output/task_obj_swap_joint_mask_552490.png"
+        ],
+        [
+          "input/task_obj_swap_joint_mask_307807.png",
+          "output/task_obj_swap_joint_mask_307807.png"
+        ],
+        [
+          "input/task_obj_swap_joint_mask_405493.png",
+          "output/task_obj_swap_joint_mask_405493.png"
+        ],
+        [
+          "input/task_obj_swap_joint_mask_359305.png",
+          "output/task_obj_swap_joint_mask_359305.png"
+        ]
+      ]
+    },
+    {
+      "name": "image[0]",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "str": 100
+      },
+      "main_type": "str",
+      "samples": [
+        "input/task_obj_swap_joint_mask_791978.png",
+        "input/task_obj_swap_joint_mask_552490.png",
+        "input/task_obj_swap_joint_mask_307807.png",
+        "input/task_obj_swap_joint_mask_405493.png",
+        "input/task_obj_swap_joint_mask_359305.png"
+      ]
+    },
+    {
+      "name": "image[length]",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "int": 100
+      },
+      "main_type": "int",
+      "samples": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "image": [
+        "input/task_obj_swap_joint_mask_791978.png",
+        "output/task_obj_swap_joint_mask_791978.png"
+      ],
+      "conversations": [
+        {
+          "from": "human",
+          "value": "<image>\nReplace the background with a sunset sky. Change the color of the billboard text to white to ensure visibility against the updated background. Add a plane flying across the sunset sky in the upper left corner of the image."
+        },
+        {
+          "from": "gpt",
+          "value": "<gen_image>"
+        }
+      ]
+    },
+    {
+      "image": [
+        "input/task_obj_swap_joint_mask_552490.png",
+        "output/task_obj_swap_joint_mask_552490.png"
+      ],
+      "conversations": [
+        {
+          "from": "human",
+          "value": "<image>\nTransform the sky into a vibrant sunset scene, add silhouettes of birds flying beneath it, and adjust the buildings’ colors to harmonize with the warm tones of the sunset."
+        },
+        {
+          "from": "gpt",
+          "value": "<gen_image>"
+        }
+      ]
+    },
+    {
+      "image": [
+        "input/task_obj_swap_joint_mask_307807.png",
+        "output/task_obj_swap_joint_mask_307807.png"
+      ],
+      "conversations": [
+        {
+          "from": "human",
+          "value": "<image>\nTransform the scene by replacing the background with a fantasy castle interior, having the figure on the left hold a glowing lantern, and altering the texture of their attire to resemble stone."
+        },
+        {
+          "from": "gpt",
+          "value": "<gen_image>"
+        }
+      ]
+    }
+  ]
+}

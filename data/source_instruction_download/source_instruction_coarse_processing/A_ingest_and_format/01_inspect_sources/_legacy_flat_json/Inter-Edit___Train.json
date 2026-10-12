@@ -1,0 +1,387 @@
+{
+  "name": "Inter-Edit / Train",
+  "total_records": 100,
+  "total_fields": 16,
+  "fields": [
+    {
+      "name": "asset_archive",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "str": 100
+      },
+      "main_type": "str",
+      "samples": [
+        "asset_shards/asset-00000-of-00275.tar",
+        "asset_shards/asset-00000-of-00275.tar",
+        "asset_shards/asset-00000-of-00275.tar",
+        "asset_shards/asset-00000-of-00275.tar",
+        "asset_shards/asset-00000-of-00275.tar"
+      ]
+    },
+    {
+      "name": "bbox_reference_dimensions",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "dict": 100
+      },
+      "main_type": "dict",
+      "samples": [
+        {
+          "width": 960,
+          "height": 960
+        },
+        {
+          "width": 960,
+          "height": 960
+        },
+        {
+          "width": 640,
+          "height": 960
+        },
+        {
+          "width": 960,
+          "height": 960
+        },
+        {
+          "width": 960,
+          "height": 960
+        }
+      ]
+    },
+    {
+      "name": "bbox_reference_dimensions.height",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "int": 100
+      },
+      "main_type": "int",
+      "samples": [
+        960,
+        960,
+        960,
+        960,
+        960
+      ]
+    },
+    {
+      "name": "bbox_reference_dimensions.width",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "int": 100
+      },
+      "main_type": "int",
+      "samples": [
+        960,
+        960,
+        640,
+        960,
+        960
+      ]
+    },
+    {
+      "name": "better_data",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "bool": 100
+      },
+      "main_type": "bool",
+      "samples": [
+        false,
+        true,
+        true,
+        false,
+        false
+      ]
+    },
+    {
+      "name": "bounding_box",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "list": 100
+      },
+      "main_type": "list",
+      "samples": [
+        [
+          357,
+          694,
+          902,
+          926
+        ],
+        [
+          0,
+          0,
+          960,
+          960
+        ],
+        [
+          283,
+          471,
+          644,
+          875
+        ],
+        [
+          547,
+          712,
+          623,
+          795
+        ],
+        [
+          632,
+          647,
+          887,
+          810
+        ]
+      ]
+    },
+    {
+      "name": "bounding_box[0]",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "int": 100
+      },
+      "main_type": "int",
+      "samples": [
+        357,
+        0,
+        283,
+        547,
+        632
+      ]
+    },
+    {
+      "name": "bounding_box[length]",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "int": 100
+      },
+      "main_type": "int",
+      "samples": [
+        4,
+        4,
+        4,
+        4,
+        4
+      ]
+    },
+    {
+      "name": "edit_type",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "str": 100
+      },
+      "main_type": "str",
+      "samples": [
+        "Add",
+        "Texture",
+        "Add",
+        "Add",
+        "Add"
+      ]
+    },
+    {
+      "name": "instruction",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "str": 100
+      },
+      "main_type": "str",
+      "samples": [
+        "添加一双发光的筷子",
+        "将其改为大理石纹理",
+        "添加一条白色丝带",
+        "add a coffee cup on the railing",
+        "添加一杯热气腾腾的咖啡"
+      ]
+    },
+    {
+      "name": "mask_file",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "str": 100
+      },
+      "main_type": "str",
+      "samples": [
+        "masks/mask_0000000.png",
+        "masks/mask_0000001.png",
+        "masks/mask_0000002.png",
+        "masks/mask_0000003.png",
+        "masks/mask_0000004.png"
+      ]
+    },
+    {
+      "name": "sample_id",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "int": 100
+      },
+      "main_type": "int",
+      "samples": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "name": "source_archive",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "str": 100
+      },
+      "main_type": "str",
+      "samples": [
+        "source_shards/source-00000-of-00245.tar",
+        "source_shards/source-00000-of-00245.tar",
+        "source_shards/source-00000-of-00245.tar",
+        "source_shards/source-00000-of-00245.tar",
+        "source_shards/source-00000-of-00245.tar"
+      ]
+    },
+    {
+      "name": "source_file",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "str": 100
+      },
+      "main_type": "str",
+      "samples": [
+        "sources/source_0000000.png",
+        "sources/source_0000001.png",
+        "sources/source_0000002.png",
+        "sources/source_0000003.png",
+        "sources/source_0000004.png"
+      ]
+    },
+    {
+      "name": "source_id",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "int": 100
+      },
+      "main_type": "int",
+      "samples": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    {
+      "name": "target_file",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "str": 100
+      },
+      "main_type": "str",
+      "samples": [
+        "targets/target_0000000.png",
+        "targets/target_0000001.png",
+        "targets/target_0000002.png",
+        "targets/target_0000003.png",
+        "targets/target_0000004.png"
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "sample_id": 0,
+      "source_id": 0,
+      "edit_type": "Add",
+      "instruction": "添加一双发光的筷子",
+      "better_data": false,
+      "bounding_box": [
+        357,
+        694,
+        902,
+        926
+      ],
+      "bbox_reference_dimensions": {
+        "width": 960,
+        "height": 960
+      },
+      "source_archive": "source_shards/source-00000-of-00245.tar",
+      "source_file": "sources/source_0000000.png",
+      "asset_archive": "asset_shards/asset-00000-of-00275.tar",
+      "target_file": "targets/target_0000000.png",
+      "mask_file": "masks/mask_0000000.png"
+    },
+    {
+      "sample_id": 1,
+      "source_id": 1,
+      "edit_type": "Texture",
+      "instruction": "将其改为大理石纹理",
+      "better_data": true,
+      "bounding_box": [
+        0,
+        0,
+        960,
+        960
+      ],
+      "bbox_reference_dimensions": {
+        "width": 960,
+        "height": 960
+      },
+      "source_archive": "source_shards/source-00000-of-00245.tar",
+      "source_file": "sources/source_0000001.png",
+      "asset_archive": "asset_shards/asset-00000-of-00275.tar",
+      "target_file": "targets/target_0000001.png",
+      "mask_file": "masks/mask_0000001.png"
+    },
+    {
+      "sample_id": 2,
+      "source_id": 2,
+      "edit_type": "Add",
+      "instruction": "添加一条白色丝带",
+      "better_data": true,
+      "bounding_box": [
+        283,
+        471,
+        644,
+        875
+      ],
+      "bbox_reference_dimensions": {
+        "width": 640,
+        "height": 960
+      },
+      "source_archive": "source_shards/source-00000-of-00245.tar",
+      "source_file": "sources/source_0000002.png",
+      "asset_archive": "asset_shards/asset-00000-of-00275.tar",
+      "target_file": "targets/target_0000002.png",
+      "mask_file": "masks/mask_0000002.png"
+    }
+  ]
+}

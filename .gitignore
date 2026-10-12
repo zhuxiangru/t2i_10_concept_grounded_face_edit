@@ -10,6 +10,10 @@
 filter_user_text_experiments/src/config.py
 target_image_generation/src/config.py
 sampling_and_filter/rubric_learning_v5/tools/llm_client/config.py
+# Key-bearing files recur inside every version snapshot — match by name anywhere
+# so a new snapshots/p6_NN/ dir can never leak keys by being forgotten here.
+**/llm_client/config.py
+**/llm_client/model_registry.py
 sampling_and_filter/scripts/run_judge.sh
 sampling_and_filter/scripts/run_judge_round0.sh
 sampling_and_filter/scripts/run_gen_targets.sh
@@ -95,3 +99,98 @@ target_image_generation/data/
 
 # jsonl backup/variant snapshots (data, not code): .jsonl.pre_*, .jsonl.p6_*, .bak etc
 *.jsonl.*
+
+# ---- Current layout (2026-10): data/ also contains maintained code ----
+# Do NOT ignore /data/ wholesale: downloaders, parsers and sampling code live there.
+/data/generated_image_pool/
+/data/huggingface_models/
+/data/source_instruction_download/original_instructions/
+/data/source_image_download/*/data/
+/data/image_pool_sampling/data/
+# Some verifier data/ directories are Python packages or contain preparation tools.
+# Keep their source and README files; ignore datasets and sample subdirectories.
+/src/**/data/*
+!/src/**/data/*.py
+!/src/**/data/*.md
+
+# Generated pipeline artifacts, including JSON summaries and databases
+outputs/
+output/
+results/
+test_outputs/
+test_reports/
+.cache/
+.pytest_cache/
+.coverage
+htmlcov/
+tmp/
+temp/
+nohup.out
+*.pid
+*.lock
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.parquet
+*.arrow
+*.h5
+*.hdf5
+*.onnx
+*.pkl
+*.pickle
+*.gz
+*.7z
+*.rar
+*.mp4
+*.mov
+*.tsv
+*.bak*
+*.backup*
+*.tmp_*
+*.orig
+*.prev
+._*
+
+# Local tools, ad-hoc notebooks and duplicate full-directory backups
+.agents/
+.codex/
+_snapshots/
+_archive_snapshots/
+snapshots/
+Untitled*.ipynb
+
+# Historical run records: keep scripts and narrative docs, omit sample/score JSON.
+**/rounds/**/*.json
+**/gt_registry/metrics_snapshots/
+**/annotation/demos/**/*.json
+**/_archive_output_legacy_single_file/
+/data/image_pool_sampling/review/*.json
+/src/verifier_skill_refinement/sampling_and_filter/rubric_baselines/*_report.json
+/src/verifier_skill_refinement/sampling_and_filter/rubric_learning_archive/data_split_v1.json
+/src/verifier_skill_refinement/sampling_and_filter/rubric_learning_v8/*_all_candidates_hep.json
+
+# These HTML files are application source, not rendered reports.
+!/src/verifier_skill_refinement/sampling_and_filter/rubric_learning_v7/annotation/pairwise_annotate.html
+!/src/verifier_skill_refinement/sampling_and_filter/rubric_learning_v7/annotation/atomic_check_annotate.html
+!/src/verifier_skill_refinement/sampling_and_filter/rubric_learning_v10/annotation/human_review.html
+!/src/verifier_skill_refinement/sampling_and_filter/rubric_learning_v10/annotation/pairwise_annotate.html
+!/src/verifier_skill_refinement/sampling_and_filter/rubric_learning_v10/annotation/atomic_question_annotate.html
+!/data/image_pool_sampling/review/annotate.html
+!/data/image_pool_sampling/review/annotate_round2.html
+!**/DP_ARCHITECTURE.html
+!**/PIPELINE_问题讲解.html
+
+# Local audit inventories contain machine-specific paths and are not project source.
+/.sync-audit/
+
+# Credential-bearing files missed by the old directory-specific rules.
+# Keep live local configs; distribute sanitized *.example.py templates instead.
+**/llm_clients/config.py
+**/llm_clients/model_registry.py
+/src/dataset_collection/C_image_processing/07_generate_tgt_image/CONFIG_NOTE.md
+/src/verifier_skill_refinement/sampling_and_filter/rubric_learning/HANDOFF.md
+/src/verifier_skill_refinement/sampling_and_filter/rubric_learning_archive/HANDOFF.md
+/src/verifier_skill_refinement/sampling_and_filter/rubric_learning_v7/src/tools/TOOL_MIGRATION_STATUS.md
+/src/verifier_skill_refinement/sampling_and_filter/rubric_learning_v8/src/tools/TOOL_MIGRATION_STATUS.md
+/src/verifier_skill_refinement/sampling_and_filter/rubric_learning_v9/src/tools/TOOL_MIGRATION_STATUS.md

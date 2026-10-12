@@ -1,0 +1,249 @@
+{
+  "name": "FFE-Bench / Human Split",
+  "total_records": 100,
+  "total_fields": 10,
+  "fields": [
+    {
+      "name": "box",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "list": 100
+      },
+      "main_type": "list",
+      "samples": [
+        [
+          253.73573303222656,
+          165.94894409179688,
+          649.2539672851562,
+          712.9417724609375
+        ],
+        [
+          294.6846008300781,
+          122.27227020263672,
+          613.3497314453125,
+          516.8253173828125
+        ],
+        [
+          359.41387939453125,
+          12.243773460388184,
+          857.4710083007812,
+          682.5186157226562
+        ],
+        [
+          480.0011901855469,
+          46.94737243652344,
+          813.4654541015625,
+          501.98101806640625
+        ],
+        [
+          552.0709838867188,
+          226.1011199951172,
+          674.1592407226562,
+          394.1725769042969
+        ]
+      ]
+    },
+    {
+      "name": "box[0]",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "float": 100
+      },
+      "main_type": "float",
+      "samples": [
+        253.73573303222656,
+        294.6846008300781,
+        359.41387939453125,
+        480.0011901855469,
+        552.0709838867188
+      ]
+    },
+    {
+      "name": "box[length]",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "int": 100
+      },
+      "main_type": "int",
+      "samples": [
+        4,
+        4,
+        4,
+        4,
+        4
+      ]
+    },
+    {
+      "name": "bytes",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "int": 100
+      },
+      "main_type": "int",
+      "samples": [
+        106626,
+        80496,
+        78038,
+        45823,
+        115464
+      ]
+    },
+    {
+      "name": "file",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "str": 100
+      },
+      "main_type": "str",
+      "samples": [
+        "ecaa8317d8e7.jpg",
+        "d609b9c8e446.jpg",
+        "44bf626ab30d.jpg",
+        "e69764f08fa7.jpg",
+        "b32a34c02b41.jpg"
+      ]
+    },
+    {
+      "name": "height",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "int": 100
+      },
+      "main_type": "int",
+      "samples": [
+        1264,
+        1200,
+        960,
+        848,
+        848
+      ]
+    },
+    {
+      "name": "id",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "str": 100
+      },
+      "main_type": "str",
+      "samples": [
+        "ecaa8317d8e7",
+        "d609b9c8e446",
+        "44bf626ab30d",
+        "e69764f08fa7",
+        "b32a34c02b41"
+      ]
+    },
+    {
+      "name": "prompt",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "str": 100
+      },
+      "main_type": "str",
+      "samples": [
+        "Edit the person to show a angry expression",
+        "Edit the person to show a angry expression",
+        "Edit the person to show a angry expression",
+        "Edit the person to show a angry expression",
+        "Edit the person to show a angry expression"
+      ]
+    },
+    {
+      "name": "target_expression",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "str": 100
+      },
+      "main_type": "str",
+      "samples": [
+        "angry",
+        "angry",
+        "angry",
+        "angry",
+        "angry"
+      ]
+    },
+    {
+      "name": "width",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "int": 100
+      },
+      "main_type": "int",
+      "samples": [
+        848,
+        896,
+        1104,
+        1264,
+        1264
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "id": "ecaa8317d8e7",
+      "file": "ecaa8317d8e7.jpg",
+      "width": 848,
+      "height": 1264,
+      "bytes": 106626,
+      "box": [
+        253.73573303222656,
+        165.94894409179688,
+        649.2539672851562,
+        712.9417724609375
+      ],
+      "target_expression": "angry",
+      "prompt": "Edit the person to show a angry expression"
+    },
+    {
+      "id": "d609b9c8e446",
+      "file": "d609b9c8e446.jpg",
+      "width": 896,
+      "height": 1200,
+      "bytes": 80496,
+      "box": [
+        294.6846008300781,
+        122.27227020263672,
+        613.3497314453125,
+        516.8253173828125
+      ],
+      "target_expression": "angry",
+      "prompt": "Edit the person to show a angry expression"
+    },
+    {
+      "id": "44bf626ab30d",
+      "file": "44bf626ab30d.jpg",
+      "width": 1104,
+      "height": 960,
+      "bytes": 78038,
+      "box": [
+        359.41387939453125,
+        12.243773460388184,
+        857.4710083007812,
+        682.5186157226562
+      ],
+      "target_expression": "angry",
+      "prompt": "Edit the person to show a angry expression"
+    }
+  ]
+}

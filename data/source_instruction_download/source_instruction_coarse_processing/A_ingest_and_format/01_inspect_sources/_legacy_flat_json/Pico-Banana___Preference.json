@@ -1,0 +1,189 @@
+{
+  "name": "Pico-Banana / Preference",
+  "total_records": 100,
+  "total_fields": 8,
+  "fields": [
+    {
+      "name": "edit_type",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "str": 100
+      },
+      "main_type": "str",
+      "samples": [
+        "Change the size/shape/orientation of an object",
+        "Photo to cartoon/sketch/comic",
+        "Change the size/shape/orientation of an object",
+        "Remove an existing object",
+        "Adjust global lighting (golden hour/fluorescent)"
+      ]
+    },
+    {
+      "name": "open_image_input_url",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "str": 100
+      },
+      "main_type": "str",
+      "samples": [
+        "https://farm6.staticflickr.com/3006/3828484324_09939f4c0e_o.jpg",
+        "https://farm2.staticflickr.com/2871/10716696205_a489488aab_o.jpg",
+        "https://farm3.staticflickr.com/3064/3018029589_4b9d8b5f4c_o.jpg",
+        "https://farm2.staticflickr.com/2398/12988978814_b08cef974e_o.jpg",
+        "https://farm4.staticflickr.com/4039/4407101850_82491a7d55_o.jpg"
+      ]
+    },
+    {
+      "name": "output_image",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "str": 100
+      },
+      "main_type": "str",
+      "samples": [
+        "images/positive-edit/kf12os_retry2.png",
+        "images/positive-edit/kf12o0_retry1.png",
+        "images/positive-edit/kf12o1_retry2.png",
+        "images/positive-edit/kf12oc_retry1.png",
+        "images/positive-edit/kf12pd_retry1.png"
+      ]
+    },
+    {
+      "name": "rejected_images",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "list": 100
+      },
+      "main_type": "list",
+      "samples": [
+        [
+          "nano-banana-300k/images/rejected-edit/14.png",
+          "nano-banana-300k/images/rejected-edit/kf12os_retry1.png"
+        ],
+        [
+          "nano-banana-300k/images/rejected-edit/18.png"
+        ],
+        [
+          "nano-banana-300k/images/rejected-edit/19.png",
+          "nano-banana-300k/images/rejected-edit/kf12o1_retry1.png"
+        ],
+        [
+          "nano-banana-300k/images/rejected-edit/30.png"
+        ],
+        [
+          "nano-banana-300k/images/rejected-edit/35.png"
+        ]
+      ]
+    },
+    {
+      "name": "rejected_images[0]",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "str": 100
+      },
+      "main_type": "str",
+      "samples": [
+        "nano-banana-300k/images/rejected-edit/14.png",
+        "nano-banana-300k/images/rejected-edit/18.png",
+        "nano-banana-300k/images/rejected-edit/19.png",
+        "nano-banana-300k/images/rejected-edit/30.png",
+        "nano-banana-300k/images/rejected-edit/35.png"
+      ]
+    },
+    {
+      "name": "rejected_images[length]",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "int": 100
+      },
+      "main_type": "int",
+      "samples": [
+        2,
+        1,
+        2,
+        1,
+        1
+      ]
+    },
+    {
+      "name": "summarized_text",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "str": 100
+      },
+      "main_type": "str",
+      "samples": [
+        "Increase the volume and flow of the shirt, making it look more dramatically billowed while preserving the fabric texture and lighting.",
+        "Draw bold, dark outlines around all elements and simplify colors into cel-shaded blocks, keeping dramatic backlighting and clear shadows.",
+        "Reshape the bulky monitor to a sleeker CRT style, keeping the same size and integrating realistically with the desk.",
+        "extend the man's jacket and tie to cover the brochure, matching the lighting and colors.",
+        "Add a warm, soft golden hour glow from the left, enhancing skin tones and subtly deepening shadows."
+      ]
+    },
+    {
+      "name": "text",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "str": 100
+      },
+      "main_type": "str",
+      "samples": [
+        "Increase the volume and flow of the main subject's patterned blue and white shirt, making it appear significantly looser and more dramatically billowed around their torso and arms, ensuring the fabric...",
+        "Transform the image into a vivid comic book illustration, featuring bold, dark ink outlines around all elements, including the dramatic sunset clouds, tree silhouettes, cars, and buildings, while simp...",
+        "Reshape the bulky vintage computer monitor on the desk into a slightly more streamlined, less deep CRT model while maintaining its overall screen size and aspect ratio, ensuring the updated form facto...",
+        "Remove the brochure held by the man in the center, seamlessly extending his dark brown suit jacket, striped tie, and light blue shirt to fill the void, ensuring consistent lighting, fabric texture, an...",
+        "Re-light the entire image to simulate a warm, soft 'golden hour' glow, casting gentle, directional light from the left, enhancing the subjects' skin tones with a natural, warm luminosity, subtly deepe..."
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "output_image": "images/positive-edit/kf12os_retry2.png",
+      "rejected_images": [
+        "nano-banana-300k/images/rejected-edit/14.png",
+        "nano-banana-300k/images/rejected-edit/kf12os_retry1.png"
+      ],
+      "text": "Increase the volume and flow of the main subject's patterned blue and white shirt, making it appear significantly looser and more dramatically billowed around their torso and arms, ensuring the fabric texture and existing lighting conditions are preserved for a natural appearance.",
+      "edit_type": "Change the size/shape/orientation of an object",
+      "open_image_input_url": "https://farm6.staticflickr.com/3006/3828484324_09939f4c0e_o.jpg",
+      "summarized_text": "Increase the volume and flow of the shirt, making it look more dramatically billowed while preserving the fabric texture and lighting."
+    },
+    {
+      "output_image": "images/positive-edit/kf12o0_retry1.png",
+      "rejected_images": [
+        "nano-banana-300k/images/rejected-edit/18.png"
+      ],
+      "text": "Transform the image into a vivid comic book illustration, featuring bold, dark ink outlines around all elements, including the dramatic sunset clouds, tree silhouettes, cars, and buildings, while simplifying the sky's vibrant orange, yellow, and blue hues into distinct, cel-shaded color blocks, and rendering the autumn foliage with rich, stylized red and orange tones, maintaining the dramatic backlighting with clear, simplified shadows and highlights.",
+      "edit_type": "Photo to cartoon/sketch/comic",
+      "open_image_input_url": "https://farm2.staticflickr.com/2871/10716696205_a489488aab_o.jpg",
+      "summarized_text": "Draw bold, dark outlines around all elements and simplify colors into cel-shaded blocks, keeping dramatic backlighting and clear shadows."
+    },
+    {
+      "output_image": "images/positive-edit/kf12o1_retry2.png",
+      "rejected_images": [
+        "nano-banana-300k/images/rejected-edit/19.png",
+        "nano-banana-300k/images/rejected-edit/kf12o1_retry1.png"
+      ],
+      "text": "Reshape the bulky vintage computer monitor on the desk into a slightly more streamlined, less deep CRT model while maintaining its overall screen size and aspect ratio, ensuring the updated form factor casts realistic shadows, reflects ambient light consistently with the scene, and integrates seamlessly with the desk and surrounding environment.",
+      "edit_type": "Change the size/shape/orientation of an object",
+      "open_image_input_url": "https://farm3.staticflickr.com/3064/3018029589_4b9d8b5f4c_o.jpg",
+      "summarized_text": "Reshape the bulky monitor to a sleeker CRT style, keeping the same size and integrating realistically with the desk."
+    }
+  ]
+}

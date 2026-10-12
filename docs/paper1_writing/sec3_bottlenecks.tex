@@ -1,0 +1,61 @@
+\section{Empirical and Theoretical Bottlenecks}
+\label{sec:bottlenecks}
+
+Recent advancements in text-centric agentic reasoning demonstrate that verifier test-time scaling and self-evolving rubrics can significantly elevate system performance \citep{...}. However, an overview observation reveals that these paradigms collapse when applied to fine-grained visual editing. In this section, we unearth the theoretical dead-ends of existing paradigms through the lens of our $M$ and $P$ axis formulation, directly backed by empirical evidence.
+
+\subsection{Epistemic Blindness in Active Observation}
+\label{subsec:epistemic_blindness}
+
+A foundational divergence exists between text and vision modalities: natural language operates on a discrete and explicit token space, whereas visual images are subjected to highly lossy patch-based compression, invariably discarding fine-grained physical details. 
+
+\begin{proposition}[The Null Space Trap]
+\label{prop:null_space}
+Let $\mathcal{M}$ be the global representation manifold of a pre-trained Vision-Language Model (VLM). Due to patch-based compression, a microscopic visual defect $\Delta x$ on the preservation axis $P$ (e.g., a 5\% facial deformation) is projected into the null space of the representation, such that $\text{Proj}_{\mathcal{M}}(\Delta x) \approx 0$. Consequently, the logit gradient regarding the defect under any holistic evaluation prompt $p$ collapses to zero:
+\begin{equation}
+    \mathbb{E}_{\theta}[\text{Logit}(y \mid p, (x_{src}, x_{tgt}))] - \mathbb{E}_{\theta}[\text{Logit}(y \mid p, (x_{src}, x_{tgt} - \Delta x))] = 0
+\end{equation}
+\end{proposition}
+
+\textbf{Empirical Evidence:} As shown in Figure \ref{fig:overview_failure}, when state-of-the-art VLMs are tasked with \textit{Active Observation} (unguided defect detection across the entire canvas), their performance drastically degrades. Unlike \textit{Passive VQA} where attention is explicitly guided by the user, verification requires the model to actively hunt for $\Delta x$. When $\Delta x$ falls into the null space, the model hallucinates over representation noise. [INSERT FIGURE: MLLM Active Observation Failure / Epistemic Blindness Case Study]. No amount of self-rehearsal (e.g., SEED) can break this \textbf{Epistemic Ceiling} if the physical signal is compressed to zero.
+
+\subsection{The Compensatory Aggregation Failure}
+\label{subsec:compensatory_failure}
+
+Existing multi-dimensional evaluation tools (e.g., EditReward, EditScore) implicitly adopt \textbf{Compensatory Aggregation} (e.g., arithmetic mean) to map the score vector $\vec{S} = [S_M, S_P]$ to a final scalar reward.
+
+\begin{proposition}[Preference Paradox and Limit-Cycle Oscillation]
+\label{prop:preference_paradox}
+Assume a verifier utilizes a compensatory arithmetic aggregation $f(\vec{S}) = w_M S_M + w_P S_P$.
+\begin{itemize}
+    \item \textbf{Preference Paradox:} Consider a severe defect image $A$ with $\vec{S}_A = (9, 4)$ (perfect $S_M$, catastrophic $S_P$), and a mediocre image $B$ with $\vec{S}_B = (6.5, 6.5)$. While $A$ is visually intolerable, $f(\vec{S}_A) = f(\vec{S}_B)$. This injects logically contradictory preference pairs into downstream training.
+    \item \textbf{Limit-Cycle Oscillation:} Driven by average maximization, a generative optimizer will learn to trade off crucial preservation attributes for marginal modification gains, trapping optimization in infinite limit-cycle oscillations.
+\end{itemize}
+\end{proposition}
+
+\textbf{Empirical Evidence:} Table \ref{tab:editscore_failure} demonstrates this paradox in practice. When evaluated on a high-risk diagnostic set, EditScore assigned a median score of 9.19 to clearly defective images, nearly identical to the 9.20 median of flawless images. [INSERT TABLE/FIGURE: EditScore Score Distribution Overlap]. The compensatory aggregation effectively masked the fatal $P$-axis failures with high $M$-axis scores.
+
+\subsection{Random Exploration Collapse under One-Vote Veto}
+\label{subsec:exploration_collapse}
+
+To eradicate the Preference Paradox, the system must abandon averaging and enforce a \textbf{One-Vote Veto (Logical AND Gate)}: a single intolerable local defect on the $P$ axis strictly fails the entire image. However, introducing this veto exposes a fatal flaw in unguided \textit{Verifier Scaling} (prompting the LLM to autonomously extract and inspect sub-regions). Let $D$ denote the exploration range.
+
+\begin{proposition}[Random Exploration Collapse]
+\label{prop:exploration_collapse}
+Without expert priors, assume the VLM actively evaluates $D$ random sub-regions with an inherent false-negative noise probability $\epsilon$ (misjudging a pristine region as defective).
+\begin{itemize}
+    \item \textbf{Exponential Miskill of Pristine Images:} For a flawless image to pass the veto, the model must avoid hallucinations across all $D$ observations. The survival probability is $(1-\epsilon)^D$. As $D$ scales, this probability decays exponentially.
+    \item \textbf{Spurious Attribution on Defective Images:} During random expansion, the $\epsilon$ noise guarantees that the model will prematurely trigger the veto due to a hallucinated defect in an unrelated pristine region, providing highly detrimental \textbf{Spurious Attribution} to downstream tasks.
+\end{itemize}
+\end{proposition}
+
+\textbf{Empirical Evidence:} We empirically validated this collapse. As illustrated in Figure \ref{fig:5_4_drop}, when the VLM was permitted to autonomously propose sub-ROIs for evaluation (expanding $D$ uncontrollably to 467 regions across 96 samples), the verification accuracy suffered a catastrophic 5.4\% drop. [INSERT FIGURE: Sub-ROI Expansion Accuracy Drop].
+
+\subsection{Summary: The Necessity of a New Paradigm}
+\label{subsec:bottleneck_summary}
+
+The empirical and theoretical evidence leads to an absolute logical chain:
+1. To avoid the Compensatory Paradox (Sec 3.2), we must employ a strict one-vote veto.
+2. Under a veto, we cannot afford large, unguided exploration spaces $D$ due to Exponential Collapse (Sec 3.3).
+3. To extract microscopic defects from the Null Space (Sec 3.1) without expanding $D$ blindly, we must rely on \textbf{Deterministic Expert Guidance}.
+
+By utilizing domain priors (e.g., facial landmark detectors), we can physically anchor the inspection to high-risk zones. This drastically collapses the required exploration space $D$ and simultaneously minimizes the local misjudgment rate $\epsilon_{expert}$, thereby breaking the epistemic ceiling while preventing probabilistic collapse. This directly motivates our proposed framework in Section \ref{sec:method}.

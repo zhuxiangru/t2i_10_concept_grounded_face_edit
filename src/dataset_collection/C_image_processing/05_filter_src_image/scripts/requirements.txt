@@ -1,0 +1,66 @@
+# imgqual 环境锁定清单（2026-08-27 从跑通的机器上 pip freeze 导出）
+#
+# 环境是纯 pip 的，conda 只提供 python 3.11 本身，所以没有 environment.yml。
+# 重建：
+#
+#     conda create -y -n imgqual python=3.11
+#     conda activate imgqual
+#     # 先按机器装 torch —— 见文件末尾，装错了会静默跑 CPU
+#     pip install -r scripts/requirements.txt
+#
+# 下面是精确锁定的传递依赖，不是手写的直接依赖。
+# 直接依赖只有 4 个：torch torchvision transformers tqdm pillow socksio
+# （socksio 是因为原机器走 SOCKS 代理，hf 下模型时需要；离线跑用不上。）
+
+annotated-doc==0.0.5
+anyio==4.14.2
+certifi==2026.7.22
+click==8.4.2
+filelock==3.32.3
+fsspec==2026.7.0
+h11==0.16.0
+hf-xet==1.6.0
+httpcore==1.0.9
+httpx==0.28.1
+huggingface_hub==1.28.0
+idna==3.19
+Jinja2==3.1.6
+markdown-it-py==4.2.0
+MarkupSafe==3.0.3
+mdurl==0.1.2
+mpmath==1.3.0
+networkx==3.6.1
+numpy==1.26.4
+packaging==26.2
+pillow==12.3.0
+Pygments==2.21.0
+PyYAML==6.0.3
+Pillow==12.3.0
+regex==2026.7.19
+rich==15.0.0
+safetensors==0.8.0
+shellingham==1.5.4
+socksio==1.0.0
+sympy==1.14.0
+tokenizers==0.22.2
+tqdm==4.70.0
+transformers==4.44.2
+typer==0.27.1
+typing_extensions==4.16.0
+
+# ---------------------------------------------------------------------------
+# torch / torchvision 故意不写在上面 —— 轮子按机器选，不能锁死
+# ---------------------------------------------------------------------------
+#
+# 原机器上是 CPU 轮子：torch==2.13.0+cpu / torchvision==0.28.0+cpu
+# 直接抄这两个版本号到 GPU 机器上，torch.cuda.is_available() 会是 False，
+# score_images.py 的 --device auto 静默落回 CPU，4.6 万张图要跑 7~8 小时。
+#
+#   CPU 机器：
+#     pip install --index-url https://download.pytorch.org/whl/cpu torch torchvision
+#
+#   GPU 机器（cu128 换成 nvidia-smi 报的 CUDA 版本对应的 tag）：
+#     pip install --index-url https://download.pytorch.org/whl/cu128 torch torchvision
+#
+# 装完先验一句再跑：
+#     python -c "import torch; print(torch.cuda.is_available())"

@@ -1,0 +1,3 @@
+[submodule "pixel-level-image-editing"]
+	path = src/dataset_collection/C_image_processing/07_generate_tgt_image/third_library/pixel-level-image-editing
+	url = https://github.com/gavin-sparkols/pixel-level-image-editing.git

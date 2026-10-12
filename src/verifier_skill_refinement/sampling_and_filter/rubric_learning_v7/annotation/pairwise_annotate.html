@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>v7 candidate pairwise annotation</title>
+  <style>
+    :root {
+      --bg: #f4f6f8;
+      --panel: #fff;
+      --line: #d7dde5;
+      --text: #17212b;
+      --muted: #65727e;
+      --blue: #1769aa;
+      --blue-bg: #e8f2fc;
+      --green: #177245;
+      --green-bg: #e8f6ee;
+      --orange: #a85400;
+      --orange-bg: #fff1df;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    header { position: sticky; top: 0; z-index: 10; background: rgba(244,246,248,.96); border-bottom: 1px solid var(--line); padding: 12px 18px; backdrop-filter: blur(5px); }
+    .toolbar { max-width: 1500px; margin: 0 auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    h1 { font-size: 19px; margin: 0 18px 0 0; }
+    button, select, input { font: inherit; }
+    button { border: 1px solid #aeb8c3; border-radius: 5px; background: #fff; color: var(--text); padding: 7px 11px; cursor: pointer; }
+    button:hover { border-color: var(--blue); }
+    button:disabled { opacity: .45; cursor: default; }
+    .primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .danger { color: #9a271f; }
+    .progress { margin-left: auto; color: var(--muted); font-variant-numeric: tabular-nums; }
+    main { max-width: 1500px; margin: 0 auto; padding: 18px; }
+    .group-nav { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .group-nav select { min-width: 270px; padding: 7px; border: 1px solid #aeb8c3; border-radius: 5px; background: #fff; }
+    .group-meta, .instruction, .source-panel, .pair-panel, .score-panel, .help { background: var(--panel); border: 1px solid var(--line); border-radius: 7px; }
+    .group-meta { padding: 12px 14px; margin-bottom: 12px; }
+    .group-id { color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .instruction { padding: 12px 14px; margin: 10px 0 14px; border-left: 4px solid var(--blue); }
+    .instruction b { display: block; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
+    .top-grid { display: grid; grid-template-columns: minmax(210px, 320px) minmax(0, 1fr); gap: 14px; align-items: start; }
+    .source-panel { padding: 10px; }
+    .source-panel h2, .pair-panel h2, .score-panel h2 { font-size: 14px; margin: 0 0 8px; }
+    .source-panel img { width: 100%; max-height: 390px; object-fit: contain; background: #eef1f4; border-radius: 4px; display: block; }
+    .path { color: var(--muted); font: 11px ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; margin-top: 7px; }
+    .pair-panel { padding: 12px; }
+    .pair-head { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; margin-bottom: 10px; }
+    .pair-count { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .pair-images { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+    .candidate { min-width: 0; border: 2px solid var(--line); border-radius: 6px; padding: 8px; background: #fbfcfd; }
+    .candidate img { display: block; width: 100%; height: min(49vw, 570px); object-fit: contain; background: #eef1f4; border-radius: 4px; }
+    .candidate-title { font-weight: 700; margin: 6px 0 0; }
+    .candidate-path { color: var(--muted); font: 10px ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; max-height: 32px; overflow: hidden; }
+    .choice-row { display: flex; justify-content: center; align-items: center; gap: 9px; margin-top: 12px; flex-wrap: wrap; }
+    .choice-row button { min-width: 140px; font-weight: 700; }
+    .choose-a { background: var(--green-bg); border-color: #8fc9a8; color: var(--green); }
+    .choose-b { background: var(--blue-bg); border-color: #92b9dd; color: var(--blue); }
+    .choose-tie { background: var(--orange-bg); border-color: #e1b27d; color: var(--orange); }
+    .choose-bad { background: #f8e7e7; border-color: #d99a9a; color: #9a271f; }
+    .choice-row button.active { outline: 3px solid var(--blue); outline-offset: 1px; }
+    .hint { text-align: center; color: var(--muted); font-size: 12px; margin-top: 7px; }
+    .bottom-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 380px); gap: 14px; margin-top: 14px; }
+    .score-panel { padding: 12px; }
+    .score-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    .score-table th, .score-table td { border-bottom: 1px solid #e8ebef; padding: 5px 4px; text-align: right; }
+    .score-table th:first-child, .score-table td:first-child { text-align: left; }
+    .score-table tr.provisional { background: var(--green-bg); font-weight: 700; }
+    .final-box { padding: 10px; background: var(--orange-bg); border: 1px solid #e1b27d; border-radius: 5px; margin-top: 10px; }
+    .final-box p { margin: 0 0 8px; }
+    .final-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
+    .final-buttons button.selected { background: var(--green); border-color: var(--green); color: #fff; }
+    .help { padding: 11px 14px; color: var(--muted); }
+    .help summary { cursor: pointer; color: var(--text); font-weight: 600; }
+    .empty { padding: 40px; text-align: center; color: var(--muted); }
+    .pair-nav { display: flex; gap: 6px; align-items: center; }
+    .pair-nav select { padding: 7px; border: 1px solid #aeb8c3; border-radius: 5px; background: #fff; }
+    .diag { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+    .diag-toolbar { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; margin-bottom: 9px; }
+    .diag-toolbar button.active { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .diag-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .diag-item { min-width: 0; }
+    .diag-item img { display: block; width: 100%; height: min(36vw, 440px); object-fit: contain; background: #050608; border-radius: 4px; }
+    .metrics { margin-top: 6px; padding: 6px 8px; border-radius: 4px; background: #eef2f5; color: var(--muted); font: 12px ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .review-note { color: var(--orange); font-weight: 600; }
+    #zoom { position: fixed; inset: 0; display: none; z-index: 50; padding: 20px; background: rgba(0,0,0,.93); cursor: zoom-out; }
+    #zoom.on { display: flex; gap: 14px; justify-content: center; align-items: center; }
+    #zoom img { max-width: 49%; max-height: 96vh; object-fit: contain; }
+    @media (max-width: 850px) {
+      .top-grid, .bottom-grid { grid-template-columns: 1fr; }
+      .progress { margin-left: 0; width: 100%; }
+      .candidate img { height: 58vw; }
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="toolbar">
+    <h1>v7 候选图两两比较</h1>
+    <button id="prevBtn" onclick="moveGroup(-1)">上一组</button>
+    <button id="nextBtn" onclick="moveGroup(1)">下一组</button>
+    <div class="pair-nav">
+      <select id="viewMode" onchange="changeViewMode(this.value)">
+        <option value="pending">待标</option>
+        <option value="review">回顾已标</option>
+      </select>
+      <button id="prevPairBtn" onclick="movePair(-1)">上一对</button>
+      <button id="nextPairBtn" onclick="movePair(1)">下一对</button>
+    </div>
+    <button onclick="exportRaw()">导出原始标注</button>
+    <button onclick="exportLabels()" class="primary">导出 candidate_labels.jsonl</button>
+    <button onclick="document.getElementById('loadFile').click()">导入进度</button>
+    <input id="loadFile" type="file" accept=".json,application/json" hidden onchange="importRaw(event)">
+    <button class="danger" onclick="resetCurrent()">清空本组</button>
+    <span class="progress" id="progress"></span>
+  </div>
+</header>
+<main>
+  <div class="group-nav">
+    <label for="groupSelect">组：</label>
+    <select id="groupSelect" onchange="selectGroup(Number(this.value))"></select>
+    <span id="groupStatus" class="group-id"></span>
+  </div>
+  <div id="app"></div>
+</main>
+<div id="zoom"><img id="zoomSrc" alt="source"><img id="zoomTgt" alt="target"></div>
+<script>
+// The builder replaces this marker with the candidate manifest.
+const GROUPS = __PAIRWISE_DATA__;
+const STORE_KEY = 'rubric_v7_pairwise_annotation_v1';
+let groupIndex = 0;
+let state = {};
+let viewMode = 'pending';
+let reviewIndex = 0;
+let vizMode = 'blend';
+let renderSerial = 0;
+
+function blankGroup() { return { pairs: {}, order: {}, final_winner: null }; }
+function currentGroup() { return GROUPS[groupIndex]; }
+function currentState() {
+  const gid = currentGroup().group_id;
+  if (!state[gid]) state[gid] = blankGroup();
+  return state[gid];
+}
+function save() { localStorage.setItem(STORE_KEY, JSON.stringify({ version: 1, groups: state })); }
+function load() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+    state = raw.groups && typeof raw.groups === 'object' ? raw.groups : {};
+  } catch (_) { state = {}; }
+}
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function imageSrc(path) {
+  if (location.protocol === 'file:') return 'file://' + path;
+  return '/img?p=' + encodeURIComponent(path);
+}
+function hash(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function pairKey(a, b) { return [String(a), String(b)].sort().join('|'); }
+function allPairs(group) {
+  const out = [];
+  for (let i = 0; i < group.candidates.length; i++) {
+    for (let j = i + 1; j < group.candidates.length; j++) {
+      const a = String(group.candidates[i].candidate_id), b = String(group.candidates[j].candidate_id);
+      const key = pairKey(a, b);
+      out.push({ key, a, b });
+    }
+  }
+  return out;
+}
+function orientedPair(pair) {
+  const s = currentState();
+  if (!s.order[pair.key]) {
+    const flip = (hash(currentGroup().group_id + '|' + pair.key) & 1) === 1;
+    s.order[pair.key] = flip ? [pair.b, pair.a] : [pair.a, pair.b];
+  }
+  return s.order[pair.key];
+}
+function unanswered(group) { return allPairs(group).filter(p => !currentState().pairs[p.key]); }
+function answered(group) { return allPairs(group).filter(p => currentState().pairs[p.key]); }
+function candidate(group, id) { return group.candidates.find(c => String(c.candidate_id) === String(id)); }
+function vizUrl(src, tgt, kind) { return `/viz?src=${encodeURIComponent(src)}&tgt=${encodeURIComponent(tgt)}&kind=${encodeURIComponent(kind)}`; }
+function metricsUrl(src, tgt) { return `/metrics?src=${encodeURIComponent(src)}&tgt=${encodeURIComponent(tgt)}`; }
+function currentVisiblePair(group) {
+  if (viewMode === 'pending') return unanswered(group)[0] || null;
+  const pairs = answered(group);
+  if (!pairs.length) return null;
+  reviewIndex = Math.max(0, Math.min(reviewIndex, pairs.length - 1));
+  return pairs[reviewIndex];
+}
+function displayPair(pair) {
+  const ids = orientedPair(pair);
+  const a = candidate(currentGroup(), ids[0]), b = candidate(currentGroup(), ids[1]);
+  const selected = currentState().pairs[pair.key] || '';
+  return `<div class="pair-images">
+    <div class="candidate"><img class="zoomable" data-tgt="${esc(a.tgt_path)}" src="${esc(imageSrc(a.tgt_path))}" alt="${esc(ids[0])}"><div class="candidate-title">左：${esc(ids[0])}</div><div class="candidate-path">${esc(a.tgt_path)}</div></div>
+    <div class="candidate"><img class="zoomable" data-tgt="${esc(b.tgt_path)}" src="${esc(imageSrc(b.tgt_path))}" alt="${esc(ids[1])}"><div class="candidate-title">右：${esc(ids[1])}</div><div class="candidate-path">${esc(b.tgt_path)}</div></div>
+  </div>
+  <div class="choice-row">
+    <button class="choose-a ${selected === ids[0] ? 'active' : ''}" onclick="answer('${esc(pair.key)}','${esc(ids[0])}')">左边更好（${esc(ids[0])}） [1]</button>
+    <button class="choose-tie ${selected === 'tie' ? 'active' : ''}" onclick="answer('${esc(pair.key)}','tie')">一样好 / 无法判断 [3]</button>
+    <button class="choose-bad ${selected === 'all_bad' ? 'active' : ''}" onclick="answer('${esc(pair.key)}','all_bad')">都不好 [4]</button>
+    <button class="choose-b ${selected === ids[1] ? 'active' : ''}" onclick="answer('${esc(pair.key)}','${esc(ids[1])}')">右边更好（${esc(ids[1])}） [2]</button>
+  </div>
+  <div class="hint">判断标准：先看是否正确执行指令；都正确时，再看自然度、保真度和不必要的改动。</div>
+  <div class="diag">
+    <div class="diag-toolbar"><b>Source → Candidate 诊断：</b>
+      <button class="${vizMode === 'blend' ? 'active' : ''}" onclick="setVizMode('blend')">50% 叠图</button>
+      <button class="${vizMode === 'heatmap' ? 'active' : ''}" onclick="setVizMode('heatmap')">差异热力图</button>
+      <button class="${vizMode === 'lightness' ? 'active' : ''}" onclick="setVizMode('lightness')">明暗变化</button>
+      <button class="${vizMode === 'chroma' ? 'active' : ''}" onclick="setVizMode('chroma')">色彩变化</button>
+      <button class="${vizMode === 'canny_black' ? 'active' : ''}" onclick="setVizMode('canny_black')">Canny 黑底</button>
+      <button class="${vizMode === 'canny_src' ? 'active' : ''}" onclick="setVizMode('canny_src')">Canny 叠原图</button>
+    </div>
+    <div class="diag-grid">
+      <div class="diag-item"><img class="diagnostic-zoom" id="diagL" src="${esc(vizUrl(currentGroup().src_path, a.tgt_path, vizMode))}" alt="left diagnostic"><div class="metrics" id="metricsL">计算颜色偏差和 SSIM...</div></div>
+      <div class="diag-item"><img class="diagnostic-zoom" id="diagR" src="${esc(vizUrl(currentGroup().src_path, b.tgt_path, vizMode))}" alt="right diagnostic"><div class="metrics" id="metricsR">计算颜色偏差和 SSIM...</div></div>
+    </div>
+    <div class="hint">明暗变化：红色=候选更亮，蓝色=候选更暗，黑色=基本不变。色彩变化：越亮表示色相/饱和度偏移越大；两者都按像素位置与 Source 对比。</div>
+  </div>`;
+}
+function scores(group) {
+  const s = currentState(), out = {};
+  for (const c of group.candidates) out[String(c.candidate_id)] = { wins: 0, losses: 0, ties: 0, bad: 0 };
+  for (const p of allPairs(group)) {
+    const v = s.pairs[p.key]; if (!v) continue;
+    if (v === 'tie') { out[p.a].ties++; out[p.b].ties++; }
+    else if (v === 'all_bad') { out[p.a].bad++; out[p.b].bad++; }
+    else if (out[v]) { const other = v === p.a ? p.b : p.a; out[v].wins++; out[other].losses++; }
+  }
+  return Object.entries(out).map(([id, x]) => ({ id, ...x, score: x.wins + x.ties * .5 - x.bad }))
+    .sort((x, y) => y.score - x.score || y.wins - x.wins || x.losses - y.losses || x.id.localeCompare(y.id));
+}
+function scoreTable(group) {
+  const rows = scores(group), top = rows.length ? rows[0].score : null;
+  return `<table class="score-table"><thead><tr><th>候选</th><th>胜</th><th>负</th><th>平</th><th>都不好</th><th>分</th></tr></thead><tbody>${rows.map(r => `<tr class="${r.score === top && (r.wins + r.losses + r.ties + r.bad) ? 'provisional' : ''}"><td>${esc(r.id)}</td><td>${r.wins}</td><td>${r.losses}</td><td>${r.ties}</td><td>${r.bad}</td><td>${r.score.toFixed(1)}</td></tr>`).join('')}</tbody></table>`;
+}
+function finalBox(group) {
+  const s = currentState(), rows = scores(group), top = rows.length ? rows[0].score : null;
+  const tied = rows.filter(r => r.score === top).map(r => r.id);
+  if (unanswered(group).length) return '';
+  const winner = s.final_winner;
+  return `<div class="final-box"><p><b>本组比较已完成。</b> ${tied.length > 1 ? '最高分并列，请确认你认为最终最好的一张：' : '请确认最终 winner：'}</p><div class="final-buttons">${tied.map(id => `<button class="${winner === id ? 'selected' : ''}" onclick="setWinner('${esc(id)}')">${esc(id)}${winner === id ? ' ✓' : ''}</button>`).join('')}<button class="${winner === 'all_bad' ? 'selected' : ''}" onclick="setWinner('all_bad')">本组都不好，排除${winner === 'all_bad' ? ' ✓' : ''}</button></div></div>`;
+}
+function render() {
+  const g = currentGroup(), s = currentState(), pending = unanswered(g), pairs = allPairs(g);
+  const reviewed = answered(g);
+  const pair = currentVisiblePair(g);
+  const serial = ++renderSerial;
+  document.getElementById('groupSelect').value = String(groupIndex);
+  document.getElementById('viewMode').value = viewMode;
+  document.getElementById('prevBtn').disabled = groupIndex === 0;
+  document.getElementById('nextBtn').disabled = groupIndex === GROUPS.length - 1;
+  document.getElementById('prevPairBtn').disabled = viewMode !== 'review' || reviewIndex <= 0;
+  document.getElementById('nextPairBtn').disabled = viewMode !== 'review' || reviewIndex >= reviewed.length - 1;
+  const done = pairs.length - pending.length;
+  document.getElementById('progress').textContent = `组 ${groupIndex + 1}/${GROUPS.length} · 本组 ${done}/${pairs.length} · 总比较 ${Object.values(state).reduce((n,x) => n + Object.keys(x.pairs || {}).length, 0)}`;
+  document.getElementById('groupStatus').textContent = s.final_winner ? `已确认 winner=${s.final_winner}` : (done ? `已完成 ${done} 次比较` : '尚未开始');
+  if (!pair) {
+    const message = viewMode === 'review' ? '本组还没有已标结果可回顾。' : '所有两两比较已完成。请确认最终 winner，或切换到“回顾已标”修改结果。';
+    document.getElementById('app').innerHTML = `<div class="group-meta"><div class="group-id">${esc(g.group_id)} · ${esc(g.source_subset || '')}</div><div class="instruction"><b>Instruction</b>${esc(g.instruction)}</div></div><div class="top-grid"><section class="source-panel"><h2>Source</h2><img src="${esc(imageSrc(g.src_path))}" alt="source"><div class="path">${esc(g.src_path)}</div></section><section class="pair-panel"><h2>当前组</h2><div class="empty">${message}</div>${finalBox(g)}</section></div><div class="bottom-grid"><section class="score-panel"><h2>聚合分数（胜 + 0.5 × 平局 - 都不好）</h2>${scoreTable(g)}</section><details class="help" open><summary>说明</summary><p>原始两两结果会单独导出；确认 winner 后，分析脚本会生成 preference_rank/is_winner。若本组所有候选都明显失败，请选择“本组都不好，排除”。</p></details></div>`;
+    return;
+  }
+  const position = viewMode === 'review' ? `回顾 ${reviewIndex + 1}/${reviewed.length}` : `剩余 ${pending.length}/${pairs.length}`;
+  document.getElementById('app').innerHTML = `<div class="group-meta"><div class="group-id">${esc(g.group_id)} · ${esc(g.source_subset || '')}</div><div class="instruction"><b>Instruction</b>${esc(g.instruction)}</div></div><div class="top-grid"><section class="source-panel"><h2>Source</h2><img class="source-zoom" src="${esc(imageSrc(g.src_path))}" alt="source"><div class="path">${esc(g.src_path)}</div></section><section class="pair-panel"><div class="pair-head"><h2>${viewMode === 'review' ? '<span class="review-note">回顾并可修改旧标注</span>' : '请选择哪张整体更好'}</h2><span class="pair-count">${position}</span></div>${displayPair(pair)}</section></div><div class="bottom-grid"><section class="score-panel"><h2>当前聚合（实时重算）</h2>${scoreTable(g)}</section><details class="help"><summary>标注说明</summary><p>每一组候选来自同一 source 和 instruction。不要按左右位置或候选编号偏好；先判断执行是否正确，其次判断未授权改动、身份保持和自然度。“都不好”表示两张都有明显问题。热力图/Canny/颜色偏差只作为辅助，不能替代指令语义判断。</p></details></div>`;
+  bindZoom();
+  loadPairMetrics(pair, serial);
+}
+function answer(key, winner) {
+  currentState().pairs[key] = winner;
+  currentState().final_winner = null;
+  save();
+  render();
+}
+function setWinner(id) { currentState().final_winner = id; save(); render(); }
+function selectGroup(i) { groupIndex = Math.max(0, Math.min(GROUPS.length - 1, i)); reviewIndex = 0; render(); }
+function moveGroup(delta) { selectGroup(groupIndex + delta); }
+function changeViewMode(mode) { viewMode = mode; reviewIndex = 0; render(); }
+function movePair(delta) { reviewIndex = Math.max(0, Math.min(answered(currentGroup()).length - 1, reviewIndex + delta)); render(); }
+function setVizMode(mode) { vizMode = mode; render(); }
+function bindZoom() {
+  document.querySelectorAll('.zoomable').forEach(img => {
+    img.onclick = () => {
+      document.getElementById('zoomSrc').src = imageSrc(currentGroup().src_path);
+      document.getElementById('zoomTgt').src = imageSrc(img.dataset.tgt);
+      document.getElementById('zoom').classList.add('on');
+    };
+  });
+  document.querySelectorAll('.diagnostic-zoom').forEach(img => {
+    img.onclick = () => {
+      document.getElementById('zoomSrc').src = document.getElementById('diagL').src;
+      document.getElementById('zoomTgt').src = document.getElementById('diagR').src;
+      document.getElementById('zoom').classList.add('on');
+    };
+  });
+}
+async function loadPairMetrics(pair, serial) {
+  const ids = orientedPair(pair), left = candidate(currentGroup(), ids[0]), right = candidate(currentGroup(), ids[1]);
+  async function load(target, item) {
+    try {
+      const response = await fetch(metricsUrl(currentGroup().src_path, item.tgt_path));
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const value = await response.json();
+      if (serial !== renderSerial || !document.getElementById(target)) return;
+      const direction = value.mean_delta_l > 0.05 ? '整体偏亮' : (value.mean_delta_l < -0.05 ? '整体偏暗' : '整体亮度接近');
+      document.getElementById(target).textContent = `RGB差异=${value.color_dist.toFixed(4)} · SSIM=${value.ssim.toFixed(4)} · 平均ΔL=${value.mean_delta_l >= 0 ? '+' : ''}${value.mean_delta_l.toFixed(2)}（${direction}） · 明暗变化=${value.mean_abs_delta_l.toFixed(2)} · 色彩变化=${value.mean_delta_chroma.toFixed(2)} · ΔE=${value.mean_delta_e.toFixed(2)}`;
+    } catch (error) {
+      if (serial === renderSerial && document.getElementById(target)) document.getElementById(target).textContent = `诊断数值不可用：${error.message}`;
+    }
+  }
+  await Promise.all([load('metricsL', left), load('metricsR', right)]);
+}
+function resetCurrent() { if (confirm('清空当前组的所有比较？')) { state[currentGroup().group_id] = blankGroup(); save(); render(); } }
+function rawPayload() { return { version: 1, groups: state, exported_at: new Date().toISOString() }; }
+function download(text, name, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }
+function exportRaw() { download(JSON.stringify(rawPayload(), null, 2), 'candidate_pairwise_annotations.json', 'application/json'); }
+function derivedRows() {
+  const rows = [];
+  for (const g of GROUPS) {
+    const s = state[g.group_id]; if (!s || !s.final_winner) continue;
+    const tally = {}; for (const c of g.candidates) tally[String(c.candidate_id)] = { wins: 0, losses: 0, ties: 0, bad: 0 };
+    for (const p of allPairs(g)) { const v = s.pairs[p.key]; if (!v) continue; if (v === 'tie') { tally[p.a].ties++; tally[p.b].ties++; } else if (v === 'all_bad') { tally[p.a].bad++; tally[p.b].bad++; } else if (tally[v]) { const o = v === p.a ? p.b : p.a; tally[v].wins++; tally[o].losses++; } }
+    const ranked = Object.entries(tally).map(([id,x]) => ({id, ...x, score: x.wins + .5*x.ties - x.bad})).sort((a,b) => b.score-a.score || b.wins-a.wins || a.losses-b.losses || a.id.localeCompare(b.id));
+    const winner = String(s.final_winner); if (winner === 'all_bad') continue; const wi = ranked.findIndex(x => x.id === winner); if (wi < 0) continue;
+    ranked.splice(wi, 1); ranked.unshift({id: winner});
+    rows.push({ group_id: g.group_id, split: g.split, source_uid: g.source_uid, src_path: g.src_path, instruction: g.instruction, op: g.op || '', source_subset: g.source_subset || '', real_image_ref: g.real_image_ref || '', candidates: ranked.map((x,i) => ({ candidate_id: x.id, tgt_path: candidate(g,x.id).tgt_path, preference_rank: i+1, is_winner: i === 0 })) });
+  }
+  return rows;
+}
+function exportLabels() { const lines = derivedRows().map(x => JSON.stringify(x)).join('\n') + (derivedRows().length ? '\n' : ''); download(lines, 'candidate_labels.jsonl', 'application/jsonl'); }
+function importRaw(e) { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const x = JSON.parse(r.result); state = x.groups && typeof x.groups === 'object' ? x.groups : x; save(); render(); } catch (_) { alert('无法读取标注文件'); } }; r.readAsText(f); e.target.value = ''; }
+function keyboardAnswer(key) {
+  const pair = currentVisiblePair(currentGroup());
+  if (!pair) return;
+  const ids = orientedPair(pair);
+  const choices = {'1': ids[0], '2': ids[1], '3': 'tie', '4': 'all_bad'};
+  if (choices[key]) answer(pair.key, choices[key]);
+}
+function init() {
+  if (!GROUPS.length) { document.getElementById('app').innerHTML = '<div class="empty">manifest 没有候选组。</div>'; return; }
+  load();
+  const sel = document.getElementById('groupSelect');
+  sel.innerHTML = GROUPS.map((g,i) => `<option value="${i}">${i+1}. ${esc(g.group_id)}</option>`).join('');
+  document.getElementById('zoom').onclick = () => document.getElementById('zoom').classList.remove('on');
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { document.getElementById('zoom').classList.remove('on'); return; }
+    if (event.target.matches('input, select, textarea')) return;
+    if (event.shiftKey && event.key === 'ArrowLeft') { event.preventDefault(); moveGroup(-1); return; }
+    if (event.shiftKey && event.key === 'ArrowRight') { event.preventDefault(); moveGroup(1); return; }
+    if (viewMode === 'review' && event.key === 'ArrowLeft') { event.preventDefault(); movePair(-1); return; }
+    if (viewMode === 'review' && event.key === 'ArrowRight') { event.preventDefault(); movePair(1); return; }
+    keyboardAnswer(event.key);
+  });
+  render();
+}
+init();
+</script>
+</body>
+</html>

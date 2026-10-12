@@ -1,0 +1,234 @@
+{
+  "name": "GPT-Image-Edit / HQ-Edit / Edit",
+  "total_records": 100,
+  "total_fields": 6,
+  "fields": [
+    {
+      "name": "conversations",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "list": 100
+      },
+      "main_type": "list",
+      "samples": [
+        [
+          {
+            "from": "human",
+            "value": "<image>\nRemove the tea set and replace it with various sushi dishes, including nigiri, maki rolls, and sashimi, along with soy sauce, wasabi, and chopsticks."
+          },
+          {
+            "from": "gpt",
+            "value": "<gen_image>"
+          }
+        ],
+        [
+          {
+            "from": "human",
+            "value": "<image>\nrearrange the magnets on the refrigerator door to form a more organized and symmetrical pattern"
+          },
+          {
+            "from": "gpt",
+            "value": "<gen_image>"
+          }
+        ],
+        [
+          {
+            "from": "human",
+            "value": "<image>\nIn the second image, several changes have been made: 1. The hot air balloon has been replaced with a blimp. 2. A flock of birds has been added to the sky. 3. The truck next to the barn has bee..."
+          },
+          {
+            "from": "gpt",
+            "value": "<gen_image>"
+          }
+        ],
+        [
+          {
+            "from": "human",
+            "value": "<image>\nChange the European market to an Indian bazaar setting, with the vendor now dressed in traditional Indian attire including a turban and kurta. Replace the fruits with a colorful display of spi..."
+          },
+          {
+            "from": "gpt",
+            "value": "<gen_image>"
+          }
+        ],
+        [
+          {
+            "from": "human",
+            "value": "<image>\nReplace the butterfly with a small drone mimicking its appearance."
+          },
+          {
+            "from": "gpt",
+            "value": "<gen_image>"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "conversations[0]",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "dict": 100
+      },
+      "main_type": "dict",
+      "samples": [
+        {
+          "from": "human",
+          "value": "<image>\nRemove the tea set and replace it with various sushi dishes, including nigiri, maki rolls, and sashimi, along with soy sauce, wasabi, and chopsticks."
+        },
+        {
+          "from": "human",
+          "value": "<image>\nrearrange the magnets on the refrigerator door to form a more organized and symmetrical pattern"
+        },
+        {
+          "from": "human",
+          "value": "<image>\nIn the second image, several changes have been made: 1. The hot air balloon has been replaced with a blimp. 2. A flock of birds has been added to the sky. 3. The truck next to the barn has bee..."
+        },
+        {
+          "from": "human",
+          "value": "<image>\nChange the European market to an Indian bazaar setting, with the vendor now dressed in traditional Indian attire including a turban and kurta. Replace the fruits with a colorful display of spi..."
+        },
+        {
+          "from": "human",
+          "value": "<image>\nReplace the butterfly with a small drone mimicking its appearance."
+        }
+      ]
+    },
+    {
+      "name": "conversations[length]",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "int": 100
+      },
+      "main_type": "int",
+      "samples": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ]
+    },
+    {
+      "name": "image",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "list": 100
+      },
+      "main_type": "list",
+      "samples": [
+        [
+          "input/00010025.png",
+          "output/00010025.png"
+        ],
+        [
+          "input/00042639.png",
+          "output/00042639.png"
+        ],
+        [
+          "input/00036078.png",
+          "output/00036078.png"
+        ],
+        [
+          "input/00094137.png",
+          "output/00094137.png"
+        ],
+        [
+          "input/00055662.png",
+          "output/00055662.png"
+        ]
+      ]
+    },
+    {
+      "name": "image[0]",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "str": 100
+      },
+      "main_type": "str",
+      "samples": [
+        "input/00010025.png",
+        "input/00042639.png",
+        "input/00036078.png",
+        "input/00094137.png",
+        "input/00055662.png"
+      ]
+    },
+    {
+      "name": "image[length]",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "int": 100
+      },
+      "main_type": "int",
+      "samples": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "image": [
+        "input/00010025.png",
+        "output/00010025.png"
+      ],
+      "conversations": [
+        {
+          "from": "human",
+          "value": "<image>\nRemove the tea set and replace it with various sushi dishes, including nigiri, maki rolls, and sashimi, along with soy sauce, wasabi, and chopsticks."
+        },
+        {
+          "from": "gpt",
+          "value": "<gen_image>"
+        }
+      ]
+    },
+    {
+      "image": [
+        "input/00042639.png",
+        "output/00042639.png"
+      ],
+      "conversations": [
+        {
+          "from": "human",
+          "value": "<image>\nrearrange the magnets on the refrigerator door to form a more organized and symmetrical pattern"
+        },
+        {
+          "from": "gpt",
+          "value": "<gen_image>"
+        }
+      ]
+    },
+    {
+      "image": [
+        "input/00036078.png",
+        "output/00036078.png"
+      ],
+      "conversations": [
+        {
+          "from": "human",
+          "value": "<image>\nIn the second image, several changes have been made: 1. The hot air balloon has been replaced with a blimp. 2. A flock of birds has been added to the sky. 3. The truck next to the barn has been removed. 4. The cypress trees have been removed. 5. Power lines and poles have been added in the foreground, running parallel to the rows of grapevines. 6. The overall lighting appears slightly brighter, enhancing the golden tones of the landscape."
+        },
+        {
+          "from": "gpt",
+          "value": "<gen_image>"
+        }
+      ]
+    }
+  ]
+}

@@ -1,45 +1,32 @@
 # t2i_10_concept_grounded_face_edit
 
-Concept-Grounded Fine-Grained Face Editing — 从抽象概念到结构化视觉属性的 grounding
+Concept-Grounded Fine-Grained Face Editing：人像编辑数据采集、候选图生成与编辑质量评估。
 
-Target venues: CVPR/ECCV/ICCV (primary), NeurIPS/ICLR (secondary)
+## 目录入口
 
-## Project Files
+| 目录 | 内容 |
+| --- | --- |
+| [src/dataset_collection](src/dataset_collection/README.md) | 图像过滤、指令匹配、目标图生成与数据增强 |
+| [data/source_image_download](data/source_image_download) | 各数据源的下载脚本与说明 |
+| [data/source_instruction_download/source_instruction_coarse_processing](data/source_instruction_download/source_instruction_coarse_processing) | 原始指令解析与筛选流水线 |
+| [data/image_pool_sampling](data/image_pool_sampling/README.md) | 候选池采样与标注工具 |
+| [src/verifier_skill_refinement/sampling_and_filter](src/verifier_skill_refinement/sampling_and_filter) | verifier 各版本及对照基线 |
+| [rubric_learning_v10](src/verifier_skill_refinement/sampling_and_filter/rubric_learning_v10/README.md) | 原子问题生成、候选评审、报告和人工标注 |
+| [docs](docs) | 研究方案、方法说明与历史记录 |
 
-| File | Description |
-|------|-------------|
-| `RESEARCH_REVIEW_20260428.md` | 5轮 GPT-5.4 评审记录 |
-| `PAPER_PROPOSAL_FINAL.md` | 最终 proposal（标题、摘要、benchmark、实验计划、14周 timeline、go/no-go、概念层次讨论、venue 分析） |
-| `TASK_DEFINITION.md` | 任务形式化定义（输入/输出/约束/scope/成功标准） |
-| `CONCEPT_ONTOLOGY_v0.1.md` | 60个候选概念 + 12个 family 层次结构 + concept card 模板 + 属性词表 |
-| `EVAL_RUBRIC.md` | 5种标注任务的评判标准和协议 |
-| `DATA_POLICY.md` | 数据合规政策 |
-| `run_all_model.sh` | BAGEL/Qwen/StepFun baseline 运行命令合集（含远端启动命令、API endpoint、关键环境变量） |
-| `run_cultural_makeup.sh` | 知识密集型历史/文化妆容 smoke test launcher |
-| `EDIT_MODE_TASKS.md` | 当前 edit-mode smoke/coverage 任务设计、launcher 用法、断点续跑规则 |
-| `DATA_COLLECTION_DOMAINS.md` | 不同垂直领域的数据收集难度、风险和推荐路线 |
-| `KNOWLEDGE_RICH_MAKEUP.md` | 知识密集型历史/文化妆容编辑的新定位、创新性判断和测试指令草案 |
-| `KNOWLEDGE_RICH_CONCEPT_DISCOVERY.md` | 如何挖掘有趣的知识密集型妆容概念、候选池和筛选模板 |
-| `GEMINI_METHOD_BRAINSTORM.md` | Gemini 关于多轮编辑、轨迹蒸馏、空间/身份约束的建议与取舍 |
+`data/` 也包含维护中的源码。Git 保留这些源码和少量测试样例，忽略下载数据、
+生成图像、模型权重、运行结果和本地备份。各历史 verifier 版本的源码继续保留；
+部分流水线使用 v6，具体入口以相应模块说明和脚本为准。
 
-## Timeline
-
-14 weeks, 2×H200. Key gates at Week 4/6/8. See `PAPER_PROPOSAL_FINAL.md` for details.
-
-## Review Thread
-
-Codex MCP thread ID: `019dd009-4ee0-7411-8432-2d5488fdc43e`
-
-## Current Launcher
-
-Use `run_all_model.sh` for current edit-mode experiments:
+## 获取代码与配置
 
 ```bash
-bash run_all_model.sh
+git clone --recurse-submodules https://github.com/zhuxiangru/t2i_10_concept_grounded_face_edit.git
+cd t2i_10_concept_grounded_face_edit
 ```
 
-Edit the `TASKS`, `MODELS`, and `PROMPT_TYPES` lists at the top of `run_all_model.sh` to choose what to run. The task protocol is defined in `data/edit_mode_tasks.yaml` and documented in `EDIT_MODE_TASKS.md`.
+运行具体模块前，按其文档安装依赖并配置本地数据路径。需要 API 的模块提供
+`config.example.py` 和 `model_registry.example.py`；复制为相邻的 `config.py`
+和 `model_registry.py`，填入自己的凭据。实际密钥配置不进入 Git。
 
-If using `llm_expanded`, first prepare fixed offline prompts with `bash prepare_llm_prompts.sh`; baseline runs do not call the LLM online.
-
-Prompt builders are sent as-is: runtime does not wrap `raw`, `expanded`, or `structured` with extra edit-mode text. Edit-mode metadata is recorded separately in `progress.csv`.
+完整的代码、数据和配置管理说明见 [docs/GIT_SYNC.md](docs/GIT_SYNC.md)。

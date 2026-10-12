@@ -1,0 +1,234 @@
+{
+  "name": "GPT-Image-Edit / UltraEdit",
+  "total_records": 100,
+  "total_fields": 6,
+  "fields": [
+    {
+      "name": "conversations",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "list": 100
+      },
+      "main_type": "list",
+      "samples": [
+        [
+          {
+            "from": "human",
+            "value": "<image>\nincorporate a tropical rainforest mural"
+          },
+          {
+            "from": "gpt",
+            "value": "<gen_image>"
+          }
+        ],
+        [
+          {
+            "from": "human",
+            "value": "<image>\nConvert the snowy landscape into a tropical beach setting"
+          },
+          {
+            "from": "gpt",
+            "value": "<gen_image>"
+          }
+        ],
+        [
+          {
+            "from": "human",
+            "value": "<image>\ngive the dog a crown"
+          },
+          {
+            "from": "gpt",
+            "value": "<gen_image>"
+          }
+        ],
+        [
+          {
+            "from": "human",
+            "value": "<image>\nSurround the bicycle with a flock of colorful butterflies."
+          },
+          {
+            "from": "gpt",
+            "value": "<gen_image>"
+          }
+        ],
+        [
+          {
+            "from": "human",
+            "value": "<image>\ngive the larger cat a crown"
+          },
+          {
+            "from": "gpt",
+            "value": "<gen_image>"
+          }
+        ]
+      ]
+    },
+    {
+      "name": "conversations[0]",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "dict": 100
+      },
+      "main_type": "dict",
+      "samples": [
+        {
+          "from": "human",
+          "value": "<image>\nincorporate a tropical rainforest mural"
+        },
+        {
+          "from": "human",
+          "value": "<image>\nConvert the snowy landscape into a tropical beach setting"
+        },
+        {
+          "from": "human",
+          "value": "<image>\ngive the dog a crown"
+        },
+        {
+          "from": "human",
+          "value": "<image>\nSurround the bicycle with a flock of colorful butterflies."
+        },
+        {
+          "from": "human",
+          "value": "<image>\ngive the larger cat a crown"
+        }
+      ]
+    },
+    {
+      "name": "conversations[length]",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "int": 100
+      },
+      "main_type": "int",
+      "samples": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ]
+    },
+    {
+      "name": "image",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "list": 100
+      },
+      "main_type": "list",
+      "samples": [
+        [
+          "others/input/00254082.png",
+          "others/output/00254082.png"
+        ],
+        [
+          "others/input/00222729.png",
+          "others/output/00222729.png"
+        ],
+        [
+          "others/input/00098286.png",
+          "others/output/00098286.png"
+        ],
+        [
+          "others/input/00037222.png",
+          "others/output/00037222.png"
+        ],
+        [
+          "others/input/00097467.png",
+          "others/output/00097467.png"
+        ]
+      ]
+    },
+    {
+      "name": "image[0]",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "str": 100
+      },
+      "main_type": "str",
+      "samples": [
+        "others/input/00254082.png",
+        "others/input/00222729.png",
+        "others/input/00098286.png",
+        "others/input/00037222.png",
+        "others/input/00097467.png"
+      ]
+    },
+    {
+      "name": "image[length]",
+      "coverage": 100.0,
+      "count": 100,
+      "null_count": 0,
+      "types": {
+        "int": 100
+      },
+      "main_type": "int",
+      "samples": [
+        2,
+        2,
+        2,
+        2,
+        2
+      ]
+    }
+  ],
+  "examples": [
+    {
+      "image": [
+        "others/input/00254082.png",
+        "others/output/00254082.png"
+      ],
+      "conversations": [
+        {
+          "from": "human",
+          "value": "<image>\nincorporate a tropical rainforest mural"
+        },
+        {
+          "from": "gpt",
+          "value": "<gen_image>"
+        }
+      ]
+    },
+    {
+      "image": [
+        "others/input/00222729.png",
+        "others/output/00222729.png"
+      ],
+      "conversations": [
+        {
+          "from": "human",
+          "value": "<image>\nConvert the snowy landscape into a tropical beach setting"
+        },
+        {
+          "from": "gpt",
+          "value": "<gen_image>"
+        }
+      ]
+    },
+    {
+      "image": [
+        "others/input/00098286.png",
+        "others/output/00098286.png"
+      ],
+      "conversations": [
+        {
+          "from": "human",
+          "value": "<image>\ngive the dog a crown"
+        },
+        {
+          "from": "gpt",
+          "value": "<gen_image>"
+        }
+      ]
+    }
+  ]
+}

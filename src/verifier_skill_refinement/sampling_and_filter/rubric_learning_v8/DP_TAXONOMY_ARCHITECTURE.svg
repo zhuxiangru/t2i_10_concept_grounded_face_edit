@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="860" viewBox="0 0 1440 860" role="img" aria-labelledby="title desc">
+<title id="title">新版 rubric 分类树</title><desc id="desc">五个评分主类包含具体检查项。人物自身归 DP5，其他实体归 DP4，场景关系归 DP6，成像融合归 DP9，输出规格归 DP13。具体项先评分，再按任务用于 H、E、P。</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#587087"/></marker></defs>
+<style>text{font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei","Noto Sans CJK SC",sans-serif;fill:#1b3045} .title{font-size:32px;font-weight:700}.section{font-size:25px;font-weight:700}.heading{font-size:23px;font-weight:650}.body{font-size:20px}.small{font-size:18px;fill:#496176}.muted{font-size:18px;fill:#63798c}.tag{font-size:18px;font-weight:650;fill:#286b99}.line{fill:none;stroke:#587087;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}</style>
+<rect width="1440" height="860" fill="#ffffff"/>
+<text x="44" y="56" class="title" text-anchor="start">新版 taxonomy：先分检查内容，再为具体项评分</text>
+<text x="44" y="92" class="small" text-anchor="start">分类回答“检查什么”；目标／非目标、该改／该保持、H／E／P 用途另外记录。</text>
+<rect x="500" y="128" width="440" height="86" rx="16" fill="#eaf3fc" stroke="#8bb6d5" stroke-width="1.5"/>
+<text x="720" y="165" class="heading" text-anchor="middle">评分检查项</text>
+<text x="720" y="196" class="small" text-anchor="middle">按被评价的内容分类</text>
+<path d="M 720 214 V 256" class="line"/>
+<path d="M 172 256 H 1268" class="line"/>
+<path d="M 172 256 V 294" class="line" marker-end="url(#arrow)"/>
+<rect x="48" y="294" width="248" height="88" rx="16" fill="#edf5fd" stroke="#a6c5dc" stroke-width="1.5"/>
+<text x="172" y="324" class="tag" text-anchor="middle">DP5</text>
+<text x="172" y="358" class="heading" text-anchor="middle">人物自身</text>
+<path d="M 172 382 V 410" class="line" marker-end="url(#arrow)"/>
+<rect x="48" y="410" width="248" height="172" rx="16" fill="#f8fafc" stroke="#d5e0ea" stroke-width="1.5"/>
+<text x="172" y="448" class="body" text-anchor="middle">肤色／皮肤纹理</text>
+<text x="172" y="484" class="body" text-anchor="middle">表情／五官特征</text>
+<text x="172" y="520" class="body" text-anchor="middle">体型／肢体结构</text>
+<text x="172" y="560" class="muted" text-anchor="middle">人物自身的可见特征</text>
+<path d="M 446 256 V 294" class="line" marker-end="url(#arrow)"/>
+<rect x="322" y="294" width="248" height="88" rx="16" fill="#edf5fd" stroke="#a6c5dc" stroke-width="1.5"/>
+<text x="446" y="324" class="tag" text-anchor="middle">DP4</text>
+<text x="446" y="358" class="heading" text-anchor="middle">其他实体</text>
+<path d="M 446 382 V 410" class="line" marker-end="url(#arrow)"/>
+<rect x="322" y="410" width="248" height="172" rx="16" fill="#f8fafc" stroke="#d5e0ea" stroke-width="1.5"/>
+<text x="446" y="448" class="body" text-anchor="middle">衣服／配饰／物件</text>
+<text x="446" y="484" class="body" text-anchor="middle">文字／背景实体</text>
+<text x="446" y="520" class="body" text-anchor="middle">颜色／材质／内部形状</text>
+<text x="446" y="560" class="muted" text-anchor="middle">每个实体的内容与结构</text>
+<path d="M 720 256 V 294" class="line" marker-end="url(#arrow)"/>
+<rect x="596" y="294" width="248" height="88" rx="16" fill="#edf5fd" stroke="#a6c5dc" stroke-width="1.5"/>
+<text x="720" y="324" class="tag" text-anchor="middle">DP6</text>
+<text x="720" y="358" class="heading" text-anchor="middle">场景关系与构图</text>
+<path d="M 720 382 V 410" class="line" marker-end="url(#arrow)"/>
+<rect x="596" y="410" width="248" height="172" rx="16" fill="#f8fafc" stroke="#d5e0ea" stroke-width="1.5"/>
+<text x="720" y="448" class="body" text-anchor="middle">位置／整体尺度</text>
+<text x="720" y="484" class="body" text-anchor="middle">接触／遮挡／支撑</text>
+<text x="720" y="520" class="body" text-anchor="middle">场景透视／裁切范围</text>
+<text x="720" y="560" class="muted" text-anchor="middle">对象间、对象与画面的关系</text>
+<path d="M 994 256 V 294" class="line" marker-end="url(#arrow)"/>
+<rect x="870" y="294" width="248" height="88" rx="16" fill="#edf5fd" stroke="#a6c5dc" stroke-width="1.5"/>
+<text x="994" y="324" class="tag" text-anchor="middle">DP9</text>
+<text x="994" y="358" class="heading" text-anchor="middle">成像与融合</text>
+<path d="M 994 382 V 410" class="line" marker-end="url(#arrow)"/>
+<rect x="870" y="410" width="248" height="172" rx="16" fill="#f8fafc" stroke="#d5e0ea" stroke-width="1.5"/>
+<text x="994" y="448" class="body" text-anchor="middle">模糊／噪声</text>
+<text x="994" y="484" class="body" text-anchor="middle">重影／接缝</text>
+<text x="994" y="520" class="body" text-anchor="middle">边缘光晕／贴图感</text>
+<text x="994" y="560" class="muted" text-anchor="middle">图像与编辑接合的瑕疵</text>
+<path d="M 1268 256 V 294" class="line" marker-end="url(#arrow)"/>
+<rect x="1144" y="294" width="248" height="88" rx="16" fill="#edf5fd" stroke="#a6c5dc" stroke-width="1.5"/>
+<text x="1268" y="324" class="tag" text-anchor="middle">DP13</text>
+<text x="1268" y="358" class="heading" text-anchor="middle">输出规格</text>
+<path d="M 1268 382 V 410" class="line" marker-end="url(#arrow)"/>
+<rect x="1144" y="410" width="248" height="172" rx="16" fill="#f8fafc" stroke="#d5e0ea" stroke-width="1.5"/>
+<text x="1268" y="448" class="body" text-anchor="middle">文件是否可读取</text>
+<text x="1268" y="484" class="body" text-anchor="middle">实际像素尺寸</text>
+<text x="1268" y="520" class="body" text-anchor="middle">宽高比是否符合要求</text>
+<text x="1268" y="560" class="muted" text-anchor="middle">程序读取和核对文件信息</text>
+<rect x="48" y="610" width="1344" height="64" rx="16" fill="#f1f7f3" stroke="#c9decf" stroke-width="1.5"/>
+<text x="720" y="649" class="body" text-anchor="middle">具体检查项分别得分；五个主类是目录，不是五个总分再平均。</text>
+<text x="48" y="714" class="heading" text-anchor="start">同一个 DP5「肤色」检查项，要求由指令决定</text>
+<rect x="48" y="735" width="650" height="78" rx="16" fill="#f0f6ff" stroke="#c6d8ee" stroke-width="1.5"/>
+<text x="76" y="768" class="body" text-anchor="start">任务：加帽子</text>
+<text x="76" y="799" class="body" text-anchor="start">肤色应保持 → 这项分数进入 P</text>
+<rect x="724" y="735" width="668" height="78" rx="16" fill="#edf8f3" stroke="#b8dccb" stroke-width="1.5"/>
+<text x="752" y="768" class="body" text-anchor="start">任务：稍微美白</text>
+<text x="752" y="799" class="body" text-anchor="start">肤色应按要求改变 → 这项分数进入 E</text>
+<text x="720" y="845" class="small" text-anchor="middle">同一项也可参与 H 的硬性门槛判断；类别始终属于 DP5。</text>
+</svg>

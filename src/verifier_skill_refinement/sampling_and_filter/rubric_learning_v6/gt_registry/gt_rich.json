@@ -1,0 +1,4362 @@
+{
+  "_meta": {
+    "created": "2026-08-18",
+    "description": "Extended GT: verdict + annotation detail + instruction/op for all entries",
+    "total": 360,
+    "with_instruction": 360,
+    "without_instruction": 0,
+    "with_manual_causes": 137,
+    "with_manual_note": 141,
+    "gt_only": 120
+  },
+  "gt": {
+    "gie_10b7aea218f6edd9": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "turn the color of jester mask to be blue",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_3c36921421c39fe8": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "Add a stylish bow tie",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_411b185d5bd65fbf": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "Change the central character's necktie color to royal blue and reduce the size of the hat to half its original dimensions. Add the text \"Traditional celebration\" in an elegant serif font at the bottom center of the image.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_55ca17d29ca2ef3d": {
+      "verdict": "skip",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "Swap the sheer golden scarf with a white \"Miss Universe\" sash with black font.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_66c0fe295e4dd2f2": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "Replace the starry background with the view of Earth from space. Change the color of the star emblems on the astronaut's suit from red to blue, and slightly enlarge the astronaut's helmet.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_68c4d9962008ffeb": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "Replace the graffiti background with a vibrant abstract art mural, replace the sunglasses with mirrored aviator-style ones, and change the clothing colors to a purple and black palette.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_dc9bb7214ce12c85": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "Add a full-face helmet to the biker in the air.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_13b6d075e588ec5a": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "Change the black and silver embroidered band on her cap to a vibrant gold and emerald green",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_88027f8cf7b39b9c": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "Integrate a small, intricately carved wooden or bone charm, similar in earthy tones and style to the existing beaded necklace, gently peeking out from the long blonde beard or resting subtly on the chest, ensuring its lighting and texture seamlessly blend with the natural ambiance of the image.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_881dddce53710abb": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "Replace the existing metallic G-Shock watch with a sophisticated, vintage-inspired dress watch featuring a polished rose gold case, a dark brown leather strap, a clean white dial with Roman numerals and slim blue hands, ensuring it is positioned at the same angle and scale, and realistically reflects the original image's top-left lighting with accurate shadows and polished surface reflections.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_ea8f11f6b51a8d00": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "age_gender",
+      "instruction": "Transform the person into a young individual and change the attire to a sleeveless top and a patterned skirt.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_1e336d1f78987d10": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "age_gender",
+      "instruction": "Transform the three male cyclists into three young adult female cyclists, dressed in appropriate modern cycling attire (e.g., form-fitting jerseys and shorts), ensuring their new forms, hair, and clothing textures are seamlessly integrated with the bright outdoor lighting and cast shadows, maintaining their current viewing pose towards the majestic mountain landscape.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_1f1a4edc96ef1450": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "age_gender",
+      "instruction": "Change the silhouetted person to a teenage girl",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_6c4c88bca0fdded6": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "age_gender",
+      "instruction": "Change the child to an elderly woman",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_7de8ce1d2a0368c3": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "age_gender",
+      "instruction": "Make the hand appear younger and more feminine",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_8daa810b4aa7c8c1": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "age_gender",
+      "instruction": "Transform the young boy and girl into adults in their late 20s to early 30s, updating the man's attire to a sharp, modern dark suit with a contemporary tie and the woman's attire to an elegant, flowing midi-length dress in a jewel tone, ensuring their facial features, hairstyles, and postures naturally reflect their new age while seamlessly integrating with the original lighting and environment.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_d302cf94638bdeff": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "age_gender",
+      "instruction": "Transform the person in the image into an adult male, replacing the reddish-brown hair bun with a short, neat dark brown haircut, adjusting the visible neck and arm contours to appear more masculine, and subtly altering the texture of the visible skin to reflect a male, while preserving the original lighting, the intimate pose with the dog, and the overall background details.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_da24bceda7a59e94": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "age_gender",
+      "instruction": "Transform the four adult men in the image into four distinct young women, each with youthful facial features, appropriate hairstyles, and feminized formal attire, while maintaining the original composition, lighting, and the background setting.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_efce1dcd34d5e948": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "age_gender",
+      "instruction": "Transform the man in the front left, wearing an olive green jacket, into a young woman with long, wavy light brown hair and a chic cream-colored blazer, maintaining the current lighting and soft skin tones; simultaneously, change the woman in the middle center, wearing a dark turtleneck, into an elderly man with short, neatly combed grey hair, a distinguished grey beard, and a dark tweed jacket, ensuring all facial features, hair textures, and clothing details are seamlessly integrated and realistic under the existing room illumination.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_feb1dc666a823f81": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "age_gender",
+      "instruction": "Transform the standing woman into a young man with short, dark hair and casual attire, the older seated woman into a middle-aged man with a neatly trimmed beard and a relaxed posture, and the younger seated woman into a teenage girl with long, wavy hair and modern casual clothing, ensuring all new subjects have realistic skin textures, appropriate lighting, and natural expressions that maintain the original interaction and scene composition.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_1369bef21ca8775d": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "body_edit",
+      "instruction": "Swap the robotic over-ear hearing device with a realistic human ear.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_33919b4c7c7133d4": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "body_edit",
+      "instruction": "Swap the mechanical claws with realistic, slightly tanned human hands holding the phone.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_3bd6963ad9c95f64": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "body_edit",
+      "instruction": "Swap the robotic hands with realistic human hands matching the person's skin tone.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_3e089032b56140d6": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "body_edit",
+      "instruction": "Reduce the muscular definition on the subject's arms to make them appear less prominent.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_3e8782ca3ecfe9b1": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "body_edit",
+      "instruction": "Create a vivid fiery scene as the background, transform the subject's skin texture to appear molten and glowing, and add chains drooped over the subject's shoulders.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_82fd86c3118de9c3": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "body_edit",
+      "instruction": "edit the man to have a significantly more muscular physique and be wearing a tight-fitting t-shirt",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_8e52d05054933f82": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "body_edit",
+      "instruction": "Add dirt and grime to the person's hands and a silver ring on the ring finger.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_adf68faa8514e34a": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "body_edit",
+      "instruction": "Alter the man's body to reflect a muscular and toned physique typical of a professional athlete.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_c6755f8f94b33aab": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "body_edit",
+      "instruction": "Replace the playing cards in the hand with face-down tarot cards, set against a cosmic-themed background featuring stars and nebulas, and change the nail polish color to deep green.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_0567a9761ea55b1e": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "body_edit",
+      "instruction": "Remove the white plate with the piece of cake from the hands of the person in the far left foreground, seamlessly reconstructing the blue shirt and hands with natural texture and lighting, ensuring the background crowd remains undisturbed.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_107cd7f960917e55": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "clothing_edit",
+      "instruction": "Replace the background with a living room setting, change the hoodie color to maroon, and add the stylized text 'Autumn Escape' above the book.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_22b1c51c34eaaeef": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "clothing_edit",
+      "instruction": "Swap the dark cloak on the left wizard with a flowing, crimson red robe with raised shoulders",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_2f26f3d851d79b24": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "clothing_edit",
+      "instruction": "Change the drummer's attire to a black t-shirt with a gold chain, a patterned baseball cap worn backwards, dark pants, white socks, and a pair of black and blue as well as red and white high-top sneakers.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_5a9036e17ab9e012": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "clothing_edit",
+      "instruction": "Change the uniform to read New York instead",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_663fe5018ee890de": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "clothing_edit",
+      "instruction": "Modify the attire to feature clothing of silk texture and enlarge the central necklace pendant. Add the label 'Vintage Elegance' positioned below the pendant.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_964fe2376a274391": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "clothing_edit",
+      "instruction": "Swap the woman's red jacket with a bright blue t-shirt with a large white and blue \"REALTOR\" logo.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_9dde16a0f0bf8973": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "clothing_edit",
+      "instruction": "Replace the \"Norah Rose\" graphic on the white shirt to \"MORALE BIOCOPE\" and change the light objects the people are holding to glow sticks that appear blue.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_b6586745e1c01caf": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "clothing_edit",
+      "instruction": "Transition to the right side of the diptych, where the scene shifts to the exterior of the bakery at dusk. The same baker, now wearing a white cap and sandals, is seen placing unsold loaves of bread into baskets outside the shop. The bakery's signboard is visible above the door, featuring Chinese characters. The warm light from the shop windows casts a cozy glow on the cobbled street, and a notice board can be seen next to the door. The atmosphere suggests the end of the day, as the baker prepares to share the remaining bread with the community.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_c7a257c8fa8b91a4": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "clothing_edit",
+      "instruction": "Replace the background with an Egyptian wall mural, change the color of the dress of the woman on the left to deep crimson, and place a golden scepter into the hand of the woman on the right.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_cbe3a40c38ee4fb5": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "clothing_edit",
+      "instruction": "Change the black wetsuits of both divers to a vibrant royal blue color, ensuring the texture and sheen of the wetsuits remain realistic and consistent with the underwater lighting and reflective bubbles in the aquarium environment.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_3fa6dcc0b270d074": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "face_edit",
+      "instruction": "Change the red scarf to a deep green color, reduce the size of the left ear slightly, and replace the background with a sunset sky.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_271c223cd1ecd9ac": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "face_edit",
+      "instruction": "Modify the expression of the woman in the light sweater (center left) to a gentle, pleasant smile, ensuring the new facial contours, mouth shape, and eye crinkles are natural, seamlessly blended with her existing skin tone and texture, and consistent with the soft, ambient lighting of the room, while maintaining the current angle and composition of her head.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_3ab81a1210d77b5b": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "face_edit",
+      "instruction": "Zoom in further on her eyes",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_557995a712242506": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "face_edit",
+      "instruction": "Modify the man's current neutral expression into a subtle, content smile, paying close attention to the mouth and eye areas to maintain natural skin texture and blend seamlessly with the existing low-light conditions and the blue and red ambient light reflecting on his head.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_6557842557b7f434": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "face_edit",
+      "instruction": "Modify the baby's current neutral expression to a soft, natural smile, ensuring the cheeks lift slightly and the corners of the mouth turn up gently, while seamlessly blending the new facial features with the existing lighting, skin texture, and overall composition of the image.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_7f469cb08b77e997": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "face_edit",
+      "instruction": "Modify the boy's current expression from neutral to a natural, joyful smile, ensuring his mouth is still slightly obscured by the green object he is eating, while maintaining the original outdoor lighting, textures of his clothing, and the overall composition of the scene.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_a18318d3aa92f6b8": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "face_edit",
+      "instruction": "Modify the man's current neutral facial expression to a subtle, appreciative smile, subtly crinkling the corners of his eyes and gently lifting the corners of his mouth, ensuring the new expression naturally integrates with the existing overhead lighting and maintains realistic skin textures and coloration.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_a1cd9cf7f5ded477": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "face_edit",
+      "instruction": "Modify the man's expression to a broad, friendly smile, subtly adjusting his cheek and eye areas to convey warmth and happiness, ensuring his beard and the lighting on his face remain consistent with the original image's natural outdoor ambiance.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_c9120eb39239efcf": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "face_edit",
+      "instruction": "Change the expression of the woman on the left from neutral to a subtle smile",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_e3a10003e98fcc29": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "face_edit",
+      "instruction": "Subtly adjust the surfer's facial expression to convey a composed, neutral demeanor, ensuring that any modifications to the mouth and eye area are minimal, blend seamlessly with the existing low-resolution features, and maintain the current lighting and natural water textures without introducing artificial detail or sharpness.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_27a88845950008ad": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "hair_edit",
+      "instruction": "Place the subject in an outdoor garden setting, render their hair with a smooth silk texture, and adorn it with a small orange flower.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_2be72597ba61d837": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "hair_edit",
+      "instruction": "Transform the hairstyle to make the individual bald and change the background pattern from textured red with intricate swirls to a smoother red background with subtle patterns. Adjust the jacket to appear slightly more detailed with sharper folds and edges.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_4a98db87b02bd82d": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "hair_edit",
+      "instruction": "Change the background to a royal court scene, replace the hand armor with black leather gloves, and adjust the curly hair color to bright red.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_5729df2d4fb87528": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "hair_edit",
+      "instruction": "Duplicate one strand of hair from the image, change its color to vibrant red, and rotate the red strand by 45 degrees, positioning it adjacent to the original strands.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_6a10b1772cb6a084": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "hair_edit",
+      "instruction": "Change the hair color from white to black",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_752d02a8ab7b0bd9": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "hair_edit",
+      "instruction": "Swap the rainbow hair with long, wavy, bright ginger hair partially covering the face.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_821cd0f87787848d": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "hair_edit",
+      "instruction": "Change the hair color to black, replace the peacock feathers with plain black clips, and substitute the background with a beach scenery at sunset.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_9ad2591db6c2c6ad": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "hair_edit",
+      "instruction": "Replace the blue wig with a red one, recolor the shirt to purple, and substitute the background with a forest scene.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_ab5fd8a65f196ae0": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "hair_edit",
+      "instruction": "edit the hair to be long, wavy, and with a gradient of purple to red tones",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_bbf7cd15d6aef5e0": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "hair_edit",
+      "instruction": "Replace the background with a blue-white gradient, smooth and straighten the hair texture, and reduce the phone's size held by the person.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_06399fad547b9f53": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "identity_swap",
+      "instruction": "Replace the Maasai warriors' attire with detailed astronaut suits while maintaining the original jewelry and accessories. Alter the environment to simulate a Martian landscape with an orange-hued sky, and add more cats and birds to the scene.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_169833f7e2e7480d": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "identity_swap",
+      "instruction": "Change the standing figure in the foreground from an astronaut wearing a futuristic suit with intricate armor and a decorative scarf to a young man with casual medieval-style attire, including a blue tunic and white cape. Ensure the figure faces the same direction and maintains the same placement in the scene.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_298805cb1341a170": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "identity_swap",
+      "instruction": "Swap the wizard holding a package with a delivery man wearing a blue cap and shirt holding a package.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_3618578415d2b868": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "identity_swap",
+      "instruction": "turn the overalls into a tuxedo and add a top hat",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_581b5185dba325cf": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "identity_swap",
+      "instruction": "Depict a firefighter holding a water hose, dressed in a jacket with a wet sheen texture, standing in a city street scene at night.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_635caa948959d92b": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "identity_swap",
+      "instruction": "The right side of the diptych has been updated to show a futuristic astronomer in a space observatory. The astronomer is a female figure wearing a detailed space suit with mechanical elements on her back, observing a holographic display of a planet and its orbiting structures. The setting includes advanced computer screens and interfaces, contrasting with the historical setting of Vermeer's painting.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_73a296143f8cc64d": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "identity_swap",
+      "instruction": "Swap the viking raider with a Roman warrior wearing silver armor with a snake design.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_bba8a5d9bb8cdce6": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "identity_swap",
+      "instruction": "Replace the rabbit with a female magician holding a wand over the hat, from which sparkles are emanating, and remove the surrounding flowers and fairytale landscape to feature a spotlight effect behind the magician.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_c01c0c4ed53f51ef": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "identity_swap",
+      "instruction": "Change the man's traditional Bavarian outfit to a navy blue modern business suit with a white shirt, a red tie, and a red pocket square. Replace the green hat with a feather with a neat hairstyle. Change the white and green striped socks to navy blue dress pants and the brown shoes to polished black dress shoes.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_c26aeeef4f4d0fff": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "identity_swap",
+      "instruction": "Alter the angel's attire to have a glittery fabric texture. Add a glowing halo above the angel's head and overlay glowing text reading 'Harmony' above the book.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_0842e47a487f8360": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "multi_person_edit",
+      "instruction": "Swap the Greek goddess with two women wearing traditional Andean clothing, one with a brown cowboy hat and colorful shawl and the other with an orange bowler hat and a striped shawl.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_1399ef2f8aa14d46": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "multi_person_edit",
+      "instruction": "Remove portraits of dr aysha qureshi, peace abilowale, mrs jones, dr charles talbot and julie strong, with appropriate labels and job titles underneath each person.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_1a89a6005700a7aa": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "multi_person_edit",
+      "instruction": "Enhance the lighting and color contrast to create a more illuminated evening atmosphere, especially highlighting the store windows and signage area. Add a walking individual in the foreground wearing a black dress and adjust surroundings to maintain the realistic lighting in relation to the new individual.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_4e3130981ebce8c4": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "multi_person_edit",
+      "instruction": "Add a fourth person standing to the right of the group. Replace the water bottle held by the person in white with an umbrella and the newspaper held by the central individual with a folder.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_59ba256ed1a433cb": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "multi_person_edit",
+      "instruction": "Remove an egyptian female figure with dark shoulder-length hair, wearing a garland and a brown dress with hieroglyphs, standing in front of the decorated background.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_d44de9b601319ba1": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "multi_person_edit",
+      "instruction": "Remove three young women with long brown hair, wearing large round sunglasses, buried up to their shoulders in the sand.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_f84964f8e0c1b4a5": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "multi_person_edit",
+      "instruction": "Replace the boy with a unicorn riding the skateboard",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_ff7b8c5dbc218730": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "multi_person_edit",
+      "instruction": "The second image has been edited to remove the young woman and man in the center of the scene. The background and surrounding elements remain unchanged, maintaining the busy atmosphere of the farmers market. The edit seamlessly integrates the space where the two individuals were with consistent elements from the market, such as the fruits, vegetables, and other shoppers.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_26b5feead2f73458": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "multi_person_edit",
+      "instruction": "Add a construction worker wearing a yellow hard hat, an orange high-visibility vest, and blue work pants, positioned at the base of the main rusty I-beam structure on the right side of the image, holding a tablet or clipboard, with natural sunlight illuminating them from the top-right, casting soft shadows consistent with the scene, and ensuring their attire has a slightly worn texture to blend with the industrial environment.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_d2951d00e5b21bfb": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "multi_person_edit",
+      "instruction": "Replace all the football players in the foreground with a group of early 20th-century baseball players, ensuring their uniforms, poses, and expressions match the sepia-toned, vintage aesthetic and soft, diffused lighting of the original photograph, while maintaining the current background and overall composition.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_1e2dd76708b95ce0": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "other_human",
+      "instruction": "Replace the bookshelf background with a garden scene, apply a glossy finish to the notepad held by the subject, and insert the text 'Knowledge through Exploration' above the book held by the subject.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_4e0725dde28cc05a": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "other_human",
+      "instruction": "Add a blue toy airplane with flame details on the tail, held by the man.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_69715480ccdc3540": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "other_human",
+      "instruction": "Move the bowl to a tatami-floored room with a wooden serving tray containing a matching teapot and cups, and include a person in traditional Japanese attire sitting on the floor with a cup in hand.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_7e67bbb87d9164a7": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "other_human",
+      "instruction": "Add a black and pink Entity Boardshop sticker held by the hand.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_85fce2d646bd5d98": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "other_human",
+      "instruction": "Swap the large candy cane with a lever-action rifle held across the man's lap.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_a661f5281ea55faa": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "other_human",
+      "instruction": "Replace the exploding phone in mid-air with a smaller bouquet of roses positioned closer to the hand holding the other phone.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_c83e216755a9fda2": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "other_human",
+      "instruction": "Add a large sand sculpture resembling a sphinx in the scene, replacing the mound of sand and extending over portions of the floor. Also, add a human figure climbing a rope attached to the ceiling near the sculpture. Maintain the architectural elements of the columns and ceiling as they are.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_28b2b6b1a6ac17c0": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "other_human",
+      "instruction": "Relocate the tennis ball from his hand to the court at his feet.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_7f8ad2d8674b9216": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "other_human",
+      "instruction": "Replace the 'Certificado de Reconocimiento' documents held by the three men with sleek, polished golden statuette trophies, ensuring the trophies are realistically rendered with reflections of the surrounding environment and emit a warm, celebratory glow that integrates seamlessly with the existing lighting and shadows of the scene, while maintaining the men's current poses and expressions.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_fbbbe96d824dc54a": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "other_human",
+      "instruction": "Zoom in on the man and the emerald green fabric",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_2d5f056fdaf4be86": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "pose_action",
+      "instruction": "Transform the image to depict the individual standing on a concert stage, holding an upright microphone instead of a brush.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_5c4a042b41b60383": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "pose_action",
+      "instruction": "let the female Victorian druid look shocked",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_943e8607e0f29c11": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "pose_action",
+      "instruction": "Move the person a bit further from the podium towards the center. Replace the background with a similar artistic depiction featuring lighter, warmer tones. Add the text 'Welcome to Renaissance Hall' on the top arch using a classical font.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_ba92a3eb17315e47": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "pose_action",
+      "instruction": "Change the scene to a single person walking with the dog. The person is now wearing a yellow sweater and blue jeans. The environment has changed to a well-manicured garden path leading to a house with mountains in the background. The time of day appears to be the same with a sunset sky.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_d85b9626a99f986a": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "pose_action",
+      "instruction": "Replace the graffiti-covered alley background with the Great Wall of China, maintaining the position and pose of the skateboarder.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_3f1e218c8e350cfc": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "pose_action",
+      "instruction": "Relocate the man kneeling on the orange track section to the far left side of the track.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_47497d8e75d35b28": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "pose_action",
+      "instruction": "Relocate the mascot in the green vest to the right side of the van",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_4f71ab119effb855": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "pose_action",
+      "instruction": "Zoom in on the LEGO skateboarder and his jump",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_63702652026841b3": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "pose_action",
+      "instruction": "Make the child looking at the gift smile broadly",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_a635505254dbbdae": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "pose_action",
+      "instruction": "Slightly change the pose of the worker standing over the wooden channel, perhaps leaning slightly more.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_06067e87669ee7c5": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_preserve_id",
+      "instruction": "Transform the motocross image into a vibrant comic book art style, featuring bold, cel-shaded colors with strong black outlines for all elements, exaggerated highlights and deep shadows to enhance depth and dynamic motion, simplified textures for the rider's gear and muddy bike, and a stylized, slightly blurred background to emphasize the airborne action while clearly retaining the rider's focus and the bike's number '77'.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_1e6635af5f5c6ed6": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_preserve_id",
+      "instruction": "Transform the man in the image into a Pixar/Disney-style 3D animated character, giving him smooth, stylized skin with a subtle blush, slightly larger, expressive eyes, and a friendly, simplified facial structure, while rendering his hair as volumetric and neatly combed, and his pinstriped shirt and plaid suit jacket with clean, simplified textures and cartoon-like folds, all under soft, warm, studio lighting, ensuring the award he is holding is also stylized into a clean 3D cartoon object, and the background curtains are simplified and smoothed to match the animation aesthetic.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_2565c88df5d17651": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_preserve_id",
+      "instruction": "Zoom in on the two central women's faces within the artistic style.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_49af083ee7e4f88a": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_preserve_id",
+      "instruction": "Zoom in on the converted drummer and his drum kit",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_79c8a09c4f56565c": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_preserve_id",
+      "instruction": "Transform her portrait into a classical Renaissance painting style.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_8e507d72b269b6a3": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_preserve_id",
+      "instruction": "Convert the guitarist and his guitar to a graphic novel comic book style with bold outlines",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_a2e1a8ee94b0c9dc": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_preserve_id",
+      "instruction": "Zoom in on the father and child in that style",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_c9c74613bc8c08a8": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_preserve_id",
+      "instruction": "Transform the image into a vibrant, high-contrast comic book illustration, applying bold, clean black outlines to all elements, rendering the elaborate sparkling gold jacket, colorful fur, and braided details with stylized, simplified textures and rich, saturated cell-shaded colors, while maintaining the dramatic spotlighting and dynamically posed figure with visible background audience and their cameras.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_d307f27e15995913": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_preserve_id",
+      "instruction": "Transform the image into a vibrant comic book illustration, applying bold, stylized black outlines to all components of the bicycle wheel, tire, spokes, cassette, and the hand, utilizing a simplified, cel-shaded color palette with distinct light and shadow planes, and integrating a subtle halftone dot pattern or paper texture to enhance the graphic novel aesthetic, while ensuring the 'ALEXRIMS' text remains clearly legible and stylized within the new art style.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_debee4f45baf417c": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_preserve_id",
+      "instruction": "Transform the realistic cutout figure sitting on the painting frame into a 2D anime/manga style, applying distinct black outlines, flat or cel-shaded coloring with sharp highlights and shadows, stylized yet identity-preserving facial features (such as slightly larger eyes and simplified nose/mouth), and simplified clothing folds and textures, ensuring the figure's original pose, skin tone, and overall character remain recognizable and integrated within the existing scene.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_174f957e4b815985": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_symbolic",
+      "instruction": "Isolate the person in the red and black striped jersey with number 16, giving a thumbs up on the left side of the image, and apply a sticker-like effect by adding a distinct black outline of 8 pixels width, followed by a clean white border of 4 pixels width, ensuring the person's original colors, shading, and texture are retained within the sticker area.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_204b0281dd811428": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_symbolic",
+      "instruction": "Transform the two individuals standing near the escalator into classic LEGO minifigures, meticulously replacing their human forms with blocky, yellow-skinned figures wearing simple, solid-colored clothing that casts realistic shadows on the ground, while maintaining their approximate scale and interaction with the surrounding mall environment's lighting.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_30857cf8b365722c": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_symbolic",
+      "instruction": "Isolate the smiling man in the white jacket from the background, applying a sticker effect by surrounding his figure with a sharp, opaque dark gray outline of 4 pixels thickness, followed by a clean, solid white border of 10 pixels thickness, while meticulously preserving all original photographic textures, colors, and lighting within the cutout.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_5b37dcfe41f2ba1d": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_symbolic",
+      "instruction": "Transform the person into a LEGO minifigure, rendering her with typical yellow skin, simplified facial features including dot eyes and red lips, a black LEGO hairpiece adorned with a red flower, and a body constructed from LEGO elements. Her pink fringed halter top, black shrug, and black patterned skirt should be depicted as simplified details printed onto her LEGO torso and legs, complemented by black lace gloves printed on yellow LEGO C-shaped hands, all while maintaining her original reclining pose on a red velvet couch re-rendered as if made of smooth red LEGO bricks or plastic, ensuring a vibrant, plastic texture and simplified lighting consistent with LEGO aesthetics.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_61cb84f2a57f065f": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_symbolic",
+      "instruction": "Transform the bat in the image into a highly detailed LEGO animal figure, meticulously rendering its body with a simplified, blocky plastic texture in dark brown and black hues, while preserving its upside-down hanging pose, the natural lighting, and the realistic green foliage background.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_761b8ec5ea9de91c": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_symbolic",
+      "instruction": "Transform the image into a vibrant, stylized cartoon illustration with bold, clean outlines around all subjects, simplifying the baby's features with larger, expressive eyes and a smoothed skin texture, while applying a brightened, flattened color palette and exaggerated, cel-shaded lighting and shadows to create a playful and graphic aesthetic.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_7acd0ecf91a20af5": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_symbolic",
+      "instruction": "Transform the central man wearing the white shirt and shorts into a realistic LEGO minifigure, maintaining his seated posture and activity of eating from a bowl, featuring a yellow cylindrical head with black dot eyes and a simple smile, a blocky white torso, yellow arms holding a simplified white bowl with brown food, and blocky white legs, all rendered with a smooth, slightly glossy plastic texture and integrated seamlessly into the original scene's lighting and background.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_c05e9ad0bcfee26c": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_symbolic",
+      "instruction": "Isolate all three children in the image, applying a clean, opaque white border approximately 5-7 pixels wide, followed by a distinct, solid black outline of similar thickness around each child, ensuring smooth, natural curves and then adding a subtle, soft drop shadow beneath each cutout to enhance the sticker-like effect on the water, while preserving their original colors and lighting.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_c91b7dbbf4948dd8": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_symbolic",
+      "instruction": "Generate a high-quality cutout of each person in the image, applying a distinct, smooth, bold white border of 10 pixels thickness around their entire silhouette, and present these sticker-like figures with a transparent background.",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "pico_f18d39fabde51540": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_symbolic",
+      "instruction": "Sticker-ify the person in the blue coat near the statue with a bold outline and white border",
+      "annotation_source": "gt_only",
+      "gt_changes": []
+    },
+    "gie_10df5aeb6514ae5c": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "Swap the viking helmet with a metallic, toothed, single red-eyed ghoul mask covering the lower half of his face.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_1fafae835b998084": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "“situate the text 'Stay Connected' above them in bold sans-serif font.“在上方加文字，确实得把图片高拉高一些。但是画面还是有颜色加深的情况",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "Replace the background with a cityscape featuring high-rise buildings, place a smartwatch on the person's wrist, and situate the text 'Stay Connected' above them in bold sans-serif font.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_2729e26cda9d80a5": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "Remove a black graduation cap on the woman's head in the inset image.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_4a64973ca1755aad": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "Place the individual in front of a green forest background, add a kayak to the right in the water near the individual, and enlarge the helmet worn by the individual.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_4a7e346e2600ea1b": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "Replace the background with a celestial starry nebula, change the dragon scales to a bright luminescent blue, and add a neon-colored sword carried on the man's back.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_4b15a7b8e27301c9": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "人物面部锐化了。右下角logo颜色不一样。原图偏银色，字体粗。生成图偏白，字体细",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "Change the scarf color to deep green; replace the background with a cityscape at sunset, and add the text 'Expert Class' in white below the 'MASTERCLASS' logo at the bottom right corner.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_6ce9e6ff7b692a40": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "Replace the watch faces with miniature galaxies",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_84ba207fd5528e09": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "Add a traditional Japanese parasol held by the person in a white robe.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_8dd8e7fe6d41af5c": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone",
+        "aspect",
+        "identity"
+      ],
+      "manual_note": "根据指令，推测不出有必要改变图像比例和主体在其中的占比。因为其余背景位置空间足够。人物头发形态和原图不一样。面部的图像风格变化了。原图更二次元，编辑图更偏三次元",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "Replace the character's helmet with a floral crown, change the background to a sunrise over a lush meadow, and add text reading 'Future Blossom' at the top right corner of the image.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_da9b045e5ecd7d22": {
+      "verdict": "fail",
+      "manual_causes": [
+        "aspect",
+        "tone"
+      ],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "Duplicate the pocket watch attached to the accessory, transform the hat's material texture to velvet, and overlay the text 'Steampunk Style' onto the background.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_e6d7a7362f13c385": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "Add red and white stripes to the tie.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_f2bf66acab72d660": {
+      "verdict": "fail",
+      "manual_causes": [
+        "aspect",
+        "rescale"
+      ],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "Add a golden retriever puppy sitting on the ground among the scattered items in the foreground, slightly to the right of the person wearing a gas mask.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_ffee72e587e924e7": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone",
+        "identity"
+      ],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "Transform the outfit to showcase green and bronze tones, replace the gold accessories with silver ones, and set the scene against a lush forest backdrop.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_2f257cec6cb39ac6": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "Replace the existing vibrant pink feathered headpiece with a similarly dramatic, sparkling, and multi-colored feathered carnival mask that elegantly frames the face, ensuring the new accessory maintains the current lighting conditions and complements the subject's pink attire and the overall artistic composition of the image.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_593affdf74b18859": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "Replace the current bird-like mask on the dancer's face with an elegant white swan mask, ensuring the new mask features delicate feathery textures and subtle glitter accents that catch the stage lights, while maintaining the original theatrical lighting and blending seamlessly with the dancer's hair and costume.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_8509f64e6c7e238a": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "图片整体色点变冷了",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "Change the mariachi's red bow tie to a deep blue color",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_c6f0351f6ebeda83": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "人物肤色的对比度变大了",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "Make the male singer's hat slightly larger and turn it backward",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_ea851cc14578371b": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "Replace the light-colored, loosely knitted hat worn by the woman on the left with a closely fitted, dark charcoal gray beanie, ensuring the new accessory has a soft, matte texture, accurately reflects the car's dim interior lighting, and seamlessly frames her face without altering her cheerful expression.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_1fd319066e898668": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "age_gender",
+      "instruction": "Change the gender of the person from male to female, alter the facial features to reflect a feminine appearance, including longer hair tied back, and adjust the clothing to a lighter-colored blouse and a brown blazer.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_33283e067c480723": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "age_gender",
+      "instruction": "Change the man into a girl wearing a red dress.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_42484bfbc43cd632": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "age_gender",
+      "instruction": "Change the woman to a man in a navy blue tracksuit and alter the running motion to a walking stance.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_6f4f7758abc6e13e": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "age_gender",
+      "instruction": "Change the blacksmith's gender, update the clothing to a more modern style, add safety equipment like ear protection, and introduce advanced lighting and a ventilation system.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_7e8a01ed2e6f161e": {
+      "verdict": "fail",
+      "manual_causes": [
+        "object"
+      ],
+      "manual_note": "指令要求改变人和背景展示的时间，没有要求改变街景行人和背后的楼房。但是图片中清理掉了行人，改变了楼房样式",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "age_gender",
+      "instruction": "Change the person to a younger man in his 30s and the time of day to early morning",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_89ddfc2bb5c90894": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "age_gender",
+      "instruction": "Transform the person into an elderly individual with curly hair, wearing a knitted cardigan over a dress with a brooch, holding a book with both hands. Change the background to include a bookshelf with books of varying sizes, a step ladder, and a hanging lamp.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_bab713dab558151f": {
+      "verdict": "fail",
+      "manual_causes": [
+        "aspect",
+        "object"
+      ],
+      "manual_note": "背景里的树木和背景里的花朵变化了",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "age_gender",
+      "instruction": "age progression to make the girl look like an elderly woman, changing her attire to a light blue cardigan over a white blouse, and having her seated on a park bench with a wicker basket in her lap",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_e9332f9bcba38994": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "画面的色调更加显眼了。但是指令没有要求对比度加强，色彩要变得鲜艳",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "age_gender",
+      "instruction": "Transform the elderly woman into a young woman, change the kimono to a denim jacket and skirt to jeans, and adjust the hair to a pink color.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_057bad62f7efdcf8": {
+      "verdict": "fail",
+      "manual_causes": [
+        "object"
+      ],
+      "manual_note": "\"retaining the iconic tweed jacket, bow tie, and cowboy hat\" 这些概念虽然保留了，但是和原图不一样，没有全部保留",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "age_gender",
+      "instruction": "Transform the male subject into a young woman, ensuring her facial features, hairstyle, and body shape are distinctly feminine while retaining the iconic tweed jacket, bow tie, and cowboy hat, and seamlessly integrating her into the existing desert town setting with accurate lighting and shadows.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_402d1db22620810e": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "age_gender",
+      "instruction": "Replace the trinkets in their hand with small natural items",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_a7de1eb58b234f37": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "age_gender",
+      "instruction": "Change the young man into a young woman",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_ae7cfb14812e2865": {
+      "verdict": "pass",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "图片清晰度变高了。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "age_gender",
+      "instruction": "Transform the woman walking on the right side of the street into a young man, approximately 20-25 years old, dressed in contemporary casual attire, ensuring the new figure seamlessly integrates with the existing lighting, shadows, and overall street scene aesthetic, maintaining a natural walking posture.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_d8b1e41dec319fd4": {
+      "verdict": "fail",
+      "manual_causes": [
+        "aspect"
+      ],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "age_gender",
+      "instruction": "Transform the subject into a younger male, giving him a slightly squarer jawline, smoother skin with fewer fine lines, a shorter, neatly trimmed dark brown haircut, while maintaining the natural outdoor lighting and the original pleasant expression and headshot composition.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_f886cde28a064174": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone",
+        "rescale"
+      ],
+      "manual_note": "画面背景的树木颜色变得更加鲜艳了，不是原来略灰绿的颜色。人物位置发生变化，原来在第四个柱子处，现在在第三个柱子处。离镜头更加近了",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "age_gender",
+      "instruction": "Change the person to a young woman",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_076ca8cbe75e2b78": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "body_edit",
+      "instruction": "add large, colorful butterfly wings to the person's back",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_0d0694b0320b8516": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone",
+        "object"
+      ],
+      "manual_note": "背景色调变化了。瓶子上的团，去掉手以后，有的团细节也被去掉了，比如之前有手指部分",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "body_edit",
+      "instruction": "Remove a hand holding the jar.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_37cf6eb93a68ac14": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone",
+        "object"
+      ],
+      "manual_note": "file TAB的颜色变白了。指令里只要求背景是白的，没有要求file tab也变白。原来的字体和编辑后的字体都是无衬线粗体。但是编辑后的横向被拉宽了，指令没有这样要求。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "body_edit",
+      "instruction": "Replace the robotic hand with a human hand holding the file tab, change the background to white, and modify the text 'Taxes' to be displayed in bold sans-serif font.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_3c221bb1673f1c32": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "body_edit",
+      "instruction": "Swap the robotic arm with a realistic looking human hand with slightly open fingers.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_587e17043d5dbe0f": {
+      "verdict": "fail",
+      "manual_causes": [
+        "literal"
+      ],
+      "manual_note": "“ a darker shade of red.”，编辑后的图没找到深红色。原图其实也没找到“bright red leaf”，这个例子也不好",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "body_edit",
+      "instruction": "Adjust the color of the leaf on the man's chest from bright red to a darker shade of red.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_5a003f3ec5e0cb7c": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "body_edit",
+      "instruction": "Swap the orange and green tribal mask with a solid black tribal tattoo in the same shape.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_5feae63169994571": {
+      "verdict": "fail",
+      "manual_causes": [
+        "identity"
+      ],
+      "manual_note": "只要求增大人物尺寸，没说改变五官和细节。但是编辑图变了",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "body_edit",
+      "instruction": "Replace the background with a sunset desert landscape containing an alien settlement, change the suit texture to a rugged metallic material, and slightly increase the size of the figure.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_623bcfd29449519f": {
+      "verdict": "fail",
+      "manual_causes": [
+        "rescale"
+      ],
+      "manual_note": "“slightly reducing the tall person's head size.” 高个子的人比例缩小了，但是小个人的人的比例也缩小了。指令没有说也改小个人的比例",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "body_edit",
+      "instruction": "Transform the image by changing the background to a colorful abstract painting, altering the futuristic armor's texture to leafy woodland camouflage, and slightly reducing the tall person's head size.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_7b20af52586548d2": {
+      "verdict": "fail",
+      "manual_causes": [
+        "aspect"
+      ],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "body_edit",
+      "instruction": "Place a glowing magical orb above the character's hand, change the background to a fiery battlefield scene, and modify the protective armor's texture to resemble dragon scales.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_b40e13050169eec2": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "body_edit",
+      "instruction": "Alter the hand holding the rose to appear larger and with a more pronounced ring on the finger; remove the additional roses in the background.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_bf5c882f54198164": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "body_edit",
+      "instruction": "Swap the rough, stone-like, turquoise skin with pale blue elven skin, maintaining the character's facial features and angry expression.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_ed01979275b87348": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "body_edit",
+      "instruction": "Remove a hand holding a small clump of reddish-brown feathers in the foreground.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_fa0bfbda6b157233": {
+      "verdict": "fail",
+      "manual_causes": [
+        "rescale"
+      ],
+      "manual_note": "指令只要求调整手的比例。但是生成图把这个人的比例都调整了",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "body_edit",
+      "instruction": "Resize the hands to be proportionally smaller, change the attire color to dark blue, and remove the wiring framework.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_2fb166cdf17418d0": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "人物肤色变暖了",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "body_edit",
+      "instruction": "Seamlessly remove the 'Pillsbury Traditional Sugar' bag from the woman's hand, extending the white apron fabric with its natural folds and texture, and blending the skin tone of her hand to match the surrounding arm, ensuring consistent lighting and shadow to make the removal appear natural and untouched.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_5e4c38c8f6e847ec": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone",
+        "object",
+        "literal"
+      ],
+      "manual_note": "人物肤色变冷了。“reconstructing her fingers” 但是效果并不好。保留了small golden cymbals (zills) ，而且重建也不自然，非常模糊，手指的位置也变化了",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "body_edit",
+      "instruction": "Remove the small golden cymbals (zills) from the dancer's fingers, seamlessly reconstructing her fingers and palm with a natural skin tone and texture that matches her arm, ensuring the surrounding bracelets and the red and black costume fabric appear undisturbed and complete.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_a1144140c4123496": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "body_edit",
+      "instruction": "Remove the ice cream cone from the hand",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_ecf5c44b8930406d": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "body_edit",
+      "instruction": "Add a small, sparkling silver gem to the ring finger's nail",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_0e5c719fe49cc8f9": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "图像分辨率变高了。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "clothing_edit",
+      "instruction": "Swap the knee-length sleeveless coral dress with a similar style royal blue dress, maintaining the length and sleeveless design.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": [
+        {
+          "timestamp": "2026-08-02",
+          "old": "pass",
+          "new": "fail",
+          "reason": "altypo(修合并逻辑)新增FP看图裁定: 这3个改动是真实的preservation违规(GT标松), Judge判fail正确"
+        }
+      ]
+    },
+    "gie_1a458c81a3584e26": {
+      "verdict": "fail",
+      "manual_causes": [
+        "literal",
+        "aspect",
+        "rescale"
+      ],
+      "manual_note": "画幅变了，人物被拉宽，中间人的表情从露齿笑变成了抿嘴笑。“Replace the color of the wine glass content in the left figure's hand to red.\"看不出来红色",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "clothing_edit",
+      "instruction": "Replace the badges on the military personnel's uniforms, including patches, insignias, and nametags, with redesigned versions having altered designs and text. Change the lanyard branding and text from the central figure's lanyard to read \"IMS.\" Add a badge with the text and logo \"IMS\" to the central figure's suit lapel. Replace the color of the wine glass content in the left figure's hand to red.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_1d7266909a69aa24": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "clothing_edit",
+      "instruction": "Swap the pirate costume with a red Arizona Cardinals jersey with the name “Rosen” and the number “1” printed on it.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_1de05acd126395c4": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "clothing_edit",
+      "instruction": "Add a large embroidered patch of a red rose with green leaves on the left side of the jacket.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_21712b1cacf532e7": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "clothing_edit",
+      "instruction": "Add a white collared shirt under the gray sweater.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_2e3163b87148aaaf": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "人物肤色变深了",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "clothing_edit",
+      "instruction": "Transform the background into a modern cityscape at sunset. Change the figure's attire color from white to crimson red, and insert 'Legacy of Queens' on the tablet held by the figure in an elegant font.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_38a2eee53db2a4b9": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "肤色变深",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "clothing_edit",
+      "instruction": "Apply a leather-like texture to the police uniform vest, replace the badge with a custom insignia, and add the text 'Security Enforcement' on the vest near the insignia.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_491a39bbd9b05dcc": {
+      "verdict": "fail",
+      "manual_causes": [
+        "aspect"
+      ],
+      "manual_note": "这个画幅，其实可以不改变，按照原画幅、原比例可以画得下",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "clothing_edit",
+      "instruction": "The chef is now in a vibrant, colorful urban scene at a bustling street food market. He is wearing a blue apron over his chef's uniform and a blue bandana instead of a chef's hat. The background has changed from the indoor restaurant kitchen to an outdoor food truck setting with a lively atmosphere, featuring colorful streamers and a diverse crowd of people enjoying their meals. The food truck is filled with various ingredients and the chef continues to plate the same dish, but the setting suggests a more casual presentation.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_56e8dfa1ba04ed63": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "clothing_edit",
+      "instruction": "Add blue jeans to the singer.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_7250508b53da8151": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "女孩肤色变深了",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "clothing_edit",
+      "instruction": "Create a scene where the bouquet held by the person no longer contains flowers, change the color of the person’s outfit to light blue, and place a butterfly resting on the person’s shoulder.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_7be2c72144b37d83": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "海盗肤色变深色了",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "clothing_edit",
+      "instruction": "Position the parrot on the pirate's shoulder, modify the pirate's coat to have a leather texture, and annotate the image with the caption 'Pirate Life' at the bottom center.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_a9011e6547ac42c9": {
+      "verdict": "fail",
+      "manual_causes": [
+        "literal",
+        "object"
+      ],
+      "manual_note": "这个例子很好。1. ”modify the Unicef box on their back to have pink accents instead of red.“ 箱子上的logo是红色的，并没有改为粉色。2. 背带改为粉色，但是放大看，原图白色背带另一端在人的肩膀上，并且完全揽住整个箱子，绑带延伸到箱底。但是生成图，粉色绑带连接了粉色头盔和箱子上半部分，完全看不出是要人背的东西。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "clothing_edit",
+      "instruction": "Change the person's hair from blonde to a pink head covering and adjust their clothing to have a dark skirt with colorful patterns instead of a plain skirt. Also, modify the Unicef box on their back to have pink accents instead of red.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_ade53d12455fe95e": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone",
+        "literal",
+        "object"
+      ],
+      "manual_note": "很好的例子。1. ”change the cyclist's jacket color to dark green“，生成图不仅改了衣服颜色，还改了里面内搭的纹理样式。这个修改不应该加。2. ”label the cyclist's backpack with a visible 'Eco-Rider' tag.“这个要加在背包上，但是现在加在上衣上。加错位置了。3. 人物肤色变深变灰了",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "clothing_edit",
+      "instruction": "Reduce the size of the bottle on the bicycle, change the cyclist's jacket color to dark green, and label the cyclist's backpack with a visible 'Eco-Rider' tag.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_d7adf8353afa1a92": {
+      "verdict": "fail",
+      "manual_causes": [
+        "rescale",
+        "tone",
+        "object"
+      ],
+      "manual_note": "人物肤色变深了、人物动作改变了，原图右手拿着灯。人物尺寸也变小了。目前的比例，完全不需要修改画幅就可以完成修改",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "clothing_edit",
+      "instruction": "Place the police officer in a city street under daylight. Modify the uniform's color from navy blue to dark green and symmetrically position duplicates of the police badge on both shoulders of the uniform.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_e74ff6054b7d9135": {
+      "verdict": "fail",
+      "manual_causes": [
+        "literal",
+        "object"
+      ],
+      "manual_note": "这个男孩原图是没有小腿的，大腿处就截断了。旁边是轮椅的颜色。但是新图加上了完整的腿。这肯定不对。这个例子很好",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "clothing_edit",
+      "instruction": "Transform the tennis racket into a guitar and add a rockstar outfit to the boy",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_25d9ff87030c5dcf": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "clothing_edit",
+      "instruction": "Translate the text 'TRAINING FOR A MARATHON [ON NETFLIX]' on the t-shirt to German.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_e28e7c94004b2c96": {
+      "verdict": "fail",
+      "manual_causes": [
+        "rescale"
+      ],
+      "manual_note": "路上的人的尺寸变大了，变得离镜头更近了",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "clothing_edit",
+      "instruction": "Change the clothing of the two people walking on the road to bright, modern outfits.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_0fdf58d46a3856ac": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "face_edit",
+      "instruction": "Remove his beard to give him a clean-shaven appearance.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_7201a1789f287ce8": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "这个指令好奇怪。这图里哪里有背景”set the background to a dark ocean texture“ 。人的肤色变深了。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "face_edit",
+      "instruction": "Transform the teeth color to slightly golden, set the background to a dark ocean texture, and add a subtle reflection of ocean waves across the bottom teeth.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_bbbf090a620ee579": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "face_edit",
+      "instruction": "Modify the person's ears, making them pointed like elf ears.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_13ab65571d30faf2": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "face_edit",
+      "instruction": "Adjust the bee's posture to convey a more alert and curious 'expression' by subtly raising its head, slightly spreading and lifting its antennae, and repositioning its front legs as if momentarily paused from foraging, ensuring the natural light, the fuzzy texture of its body, and the delicate structure of the purple flower are preserved.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_386e78a6fb1fd773": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "面部和草地的颜色，与原图都不一样。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "face_edit",
+      "instruction": "Make the boy's smile wider and more joyful",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_3e1442ec3d88f375": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "face_edit",
+      "instruction": "Modify the expression of the man in the blue hoodie to a subtle, natural smile, ensuring the new facial contours and muscle movements blend seamlessly with his existing skin texture and the ambient lighting conditions, maintaining a realistic and integrated appearance within the original scene.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_40f43fe646ae7a73": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "face_edit",
+      "instruction": "Modify the lead singer's expression from singing with closed eyes to a subtle, closed-mouth smile with gently open eyes looking towards the audience, ensuring the stage lighting and overall concert atmosphere are naturally preserved.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_469e4ae159151cd7": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "最右边人物的肤色变黄了 ",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "face_edit",
+      "instruction": "Realistically modify the expressions of the visible individuals in the image, specifically transforming the neutral or serious expression of the man on the far right into a subtle, gentle smile, and subtly adjusting the speaker on the screen to also display a calm, slightly positive expression, ensuring all facial alterations maintain natural skin tones, lighting conditions, and realistic muscle contractions consistent with the overall image.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_527610dc428889d9": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone",
+        "literal"
+      ],
+      "manual_note": "黄车的颜色变深了。骑自行车的人的表情看不清，更加模糊了",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "face_edit",
+      "instruction": "Give the person on the bicycle a slight smile",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_79b6f76a3513b6cf": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "face_edit",
+      "instruction": "Adjust the current neutral expression of the shirtless drummer in the foreground to a subtle, confident smile, ensuring the facial muscles around his mouth and eyes naturally convey happiness without altering the existing lighting or the composition of the scene.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_8b6801bdb99b96e6": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "face_edit",
+      "instruction": "Modify the man's current neutral expression to a subtle, natural smile, carefully adjusting the facial features to integrate seamlessly with the existing dramatic black and white lighting and deep shadows, ensuring the change looks realistic and preserves the original mood of the photograph.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_8d4df54921dda8a1": {
+      "verdict": "fail",
+      "manual_causes": [
+        "identity",
+        "tone"
+      ],
+      "manual_note": "最右边的男性的面部朝向的方向变化了。右下角的儿童，面部朝向也变化了。指令只要求成年人都要面带微笑。没有要求儿童，所以改变儿童表情是不对的。全图的肤色都变暖变白了",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "face_edit",
+      "instruction": "Modify the expressions of all individuals in the image, ensuring all adults display warm, genuine smiles with subtly crinkled eyes, and all children exhibit gentle, natural smiles or cheerful neutral expressions, while maintaining consistent facial lighting, skin texture, and natural facial contours to blend seamlessly with the original image's composition and overall mood.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_9d497d0009eb20ea": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "face_edit",
+      "instruction": "Modify the expressions of both men from their current smiles to neutral, maintaining natural facial contours, skin texture, and consistent lighting, while preserving their handshake and overall composition.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_c1ad0c3e858f2b13": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "face_edit",
+      "instruction": "Zoom in further on his expressive face",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_dd0cba425e22681e": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "face_edit",
+      "instruction": "Zoom in tightly on his red beard and open mouth expression",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_e595789ee0872961": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "face_edit",
+      "instruction": "Give the woman a subtle, gentle smile",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_f5cf28a4d1b2b50c": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": " [P6.11 review: eyebrows unauthorized change, moderate fail]",
+      "flip_reason": "",
+      "original_verdict": "fail",
+      "op": "face_edit",
+      "instruction": "Remove the small mole on the cheek to the right of the eye",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_3121f3d71b83c4fd": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "hair_edit",
+      "instruction": "Remove spiky blond hair to the anime character.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_3aafc72e8cb2ca06": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "hair_edit",
+      "instruction": "Change the hair color to platinum blonde, replace the background with a beach scene, and add the text 'Vacation Vibes' in a scripted font above the subject.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_3aee6047a7387a8d": {
+      "verdict": "fail",
+      "manual_causes": [
+        "identity"
+      ],
+      "manual_note": "右侧女子的眼睛不一样了。指令没有要求修改。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "hair_edit",
+      "instruction": "Swap the braided twin pigtails with a wavy, side-parted, rolled-up hairstyle.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_441933f25592c208": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone",
+        "literal"
+      ],
+      "manual_note": "这个原图不好，看不出96号的球衣编号。修改后的图的号码清晰了。但是原来队员的球衣颜色（肩头）、人物的肤色，都变了。球衣肩头变黑。人肤色变黑。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "hair_edit",
+      "instruction": "Add long dreadlocks to the Saints player numbered 96.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_835c66ed4f2d33b5": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "hair_edit",
+      "instruction": "Add a long, curly, handlebar mustache above the man's lip.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_8d402af519dd714e": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "hair_edit",
+      "instruction": "Convert the hair and background into a pop-art style illustration with vibrant colors and halftone pattern for the background.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_a2917bfcbe01de3d": {
+      "verdict": "fail",
+      "manual_causes": [
+        "literal"
+      ],
+      "manual_note": "a European hedgehog 这么长的一条刺猬，头不应该在中间，而是应该在人物某一端肩头的位置",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "hair_edit",
+      "instruction": "Swap the golden mane with a European hedgehog slightly covering her left shoulder.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_b41aab7fac997187": {
+      "verdict": "fail",
+      "manual_causes": [
+        "aspect"
+      ],
+      "manual_note": "画质变清晰了。如果还是原画质会好一些",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "hair_edit",
+      "instruction": "Add blonde hair to the bartender.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_bc56ec2285dea830": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "肤色，衣服的颜色 | 2026-07-19: GT corrected pass→fail moderate; face and neck skin tone visibly deepened during headwrap→hair replacement, unauthorized",
+      "flip_reason": "",
+      "original_verdict": "fail",
+      "op": "hair_edit",
+      "instruction": "Change her headwrap to long wavy hair.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_d551ac9a7ea0fbe7": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "hair_edit",
+      "instruction": "modify hairstyle to longer, more voluminous curls and brighten the overall lighting of the scene",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_db1ba3935268e606": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "人物肤色变化很明显，肤色变深了",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "hair_edit",
+      "instruction": "Replace the person's hair and earrings with curly black hair and remove the earrings.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_def3a075f14102ff": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "hair_edit",
+      "instruction": "Swap the vintage pompadour hairstyles with shorter, neater, side-parted hairstyles typical of the 1940s.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_e3c8d0ac62de6dc5": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone",
+        "literal"
+      ],
+      "manual_note": "头发看不出是”silver with purple highlights“ 还是掺杂着黑头发。人物肤色变深、哑光了。从面部可以看出来",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "hair_edit",
+      "instruction": "Replace the background with an open terrace during evening time. Change the hair color to silver with purple highlights and remove the logo from the vest.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_145e939b71979139": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "瞳孔颜色变身了",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "hair_edit",
+      "instruction": "Remove the strands of hair covering the person's eyes",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_002cdd4d1d743ebf": {
+      "verdict": "fail",
+      "manual_causes": [
+        "aspect"
+      ],
+      "manual_note": "画幅变了",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "identity_swap",
+      "instruction": "change the scientist to a man wearing a tie and safety glasses, who is adding a drop of red liquid to a large test tube causing a chemical reaction, in a lab with a world map and various charts in the background.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_10dbd90cf816d19d": {
+      "verdict": "fail",
+      "manual_causes": [
+        "aspect"
+      ],
+      "manual_note": "画幅变了",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "identity_swap",
+      "instruction": "Convert the scene to depict a wizard surrounded by a starry night sky, dressed in royal blue robes, while holding two large glowing magical orbs of doubled size in each hand.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_195d0833dced1c21": {
+      "verdict": "pass",
+      "manual_causes": [
+        "aspect"
+      ],
+      "manual_note": "图片尺寸不一致。添加的内容需要显示出手。原图没有手，所以图片的高要加高一些。比例调整也可以接受",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "identity_swap",
+      "instruction": "Place the character in an industrial factory-themed background, introduce a worn, rusty metal texture to their shoulder armor, and add a metallic staff in their hands.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_3543d7eac5adfa97": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "identity_swap",
+      "instruction": "The astronaut has been reimagined in a steampunk style for the right side of the diptych. The pose of the astronaut is identical to the left image, maintaining the dynamic sense of movement. However, the spacesuit has been transformed into a Victorian-era outfit with brass fittings, intricate patterns, and steampunk accessories, including gears and steam-powered elements. The helmet has been replaced with a steampunk gas mask and top hat, and the background now features a fantastical steampunk space filled with gears, cogs, and steam clouds, creating an otherworldly atmosphere.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_49edbc949b5e7328": {
+      "verdict": "fail",
+      "manual_causes": [
+        "object"
+      ],
+      "manual_note": "指令没有要求姿势变化，原图是站立的，生成图是坐着的。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "identity_swap",
+      "instruction": "Replace the background with an indoor interview space, place a table with a water bottle next to the individual in traditional armor, and add text saying 'Warrior's Interview' at the top right corner.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_55547b64e81dfc85": {
+      "verdict": "fail",
+      "manual_causes": [
+        "identity"
+      ],
+      "manual_note": "编辑生成的人物发型和 Gemma Chan 饰演的 Sersi这个角色的发型不符",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "identity_swap",
+      "instruction": "Swap the silhouette with Gemma Chan as Sersi in a green superhero outfit, facing the same direction.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_5a77d83c470d11b2": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "图片分辨率变高了。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "identity_swap",
+      "instruction": "Swap the angelic figure with a stern, bearded face sculpture with an open mouth, wearing a headdress or crown.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": [
+        {
+          "timestamp": "2026-08-02",
+          "old": null,
+          "new": null,
+          "reason": "reviewed but not changed: pipeline真错(两鸟一样宽, 疑似图像拉伸bug待查), GT保持pass"
+        }
+      ]
+    },
+    "gie_61d51415afc79a89": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "identity_swap",
+      "instruction": "make firefighter to be purple",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_6afb29ce53857e1f": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "图片分辨率变高了",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "identity_swap",
+      "instruction": "Swap the knight in shining armor balancing on a ball with a clown balancing on a ball with his left leg extended.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_6ccdaed5163917b1": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone",
+        "literal",
+        "object"
+      ],
+      "manual_note": "1.色调变深了。2.门里的白色帘子在生成图片里被删掉了。3. 这个人物持的伞的伞柄不直，在头顶上的部分和手里的伞柄不在一条直线上。这个例子挺好的。还需要理解世界知识",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "identity_swap",
+      "instruction": "Add a man in traditional Japanese clothing standing amongst the umbrellas, holding an umbrella.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_79717f1d1370df36": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "虽然人物肤色变深了，但是这和落日分为是符合的，允许。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "identity_swap",
+      "instruction": "Change the man's attire to a black Victorian-era suit with a white shirt, a bow tie, and pinstriped pants. Add a brown briefcase beside the bench, replace the pigeons with squirrels on the ground and in the tree, and alter the lighting to a sunset ambiance.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_9579fbe282cf8425": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone",
+        "object"
+      ],
+      "manual_note": "机甲的肩膀部分不一样，胸前机甲也不一样。实体没有做到一致",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "identity_swap",
+      "instruction": "portray the Mecha magical girl happily",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_a0476007d7702036": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "identity_swap",
+      "instruction": "Swap the cartoon pirate with eyepatch and tricorne hat with a cartoon cereal bowl superhero with a red cape and an S on his chest.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_a4626f3889b8db49": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "identity_swap",
+      "instruction": "The medieval knight has been transposed into a modern-day police officer, who is standing beside a police motorcycle. The officer is in full uniform, complete with a badge, duty belt, and peaked cap. The motorcycle is equipped with emergency lights and police markings. The background has been changed to a modern police precinct building made of stone, resembling the castle's architecture. The commoners have been replaced with the bustling activity of a contemporary city street, including blurred images of moving vehicles. The natural landscape has been replaced with an urban setting, complete with a paved road and modern infrastructure.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_ac0e75b51d8c1fdf": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "identity_swap",
+      "instruction": "Transform the young person into an elderly person practicing Tai Chi, change the market into a serene park with willow trees and hanging lanterns, and replace the colorful fabric with willow branches.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_b08e3a1c3e858c11": {
+      "verdict": "fail",
+      "manual_causes": [
+        "literal",
+        "object",
+        "identity"
+      ],
+      "manual_note": "1. 左边第一个跑步的人，从60-70度侧脸，变成了90度侧脸。2. 第二个第三个人长相都有一点微小变化。3. 右边两个人的动作，和原图不一样，举重物的位置和高度都变化了。但是指令没有要求改这些。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "identity_swap",
+      "instruction": "Transform the modern gym into an ancient Greek gymnasium setting. Replace the treadmills with people running on the ground, the modern exercise equipment with ancient weightlifting gear like stone weights, and the gym attire with traditional Greek clothing. Alter the gym's interior to resemble an open courtyard with classical columns and a sunlit sky.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_c37c6846f8a5eccc": {
+      "verdict": "skip",
+      "manual_causes": [],
+      "manual_note": "需要保留的只有人物长相？也许是对的？",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "identity_swap",
+      "instruction": "Transform the gardener into a knowledgeable guide in a vast public botanical garden. The right image shows the same gardener, now with a white beard and traditional attire, holding a small potted plant and interacting with a diverse group of visitors. The botanical garden is expansive, with a high glass ceiling and a variety of lush plants densely packed together. Visitors of different ages and attire are closely examining the plants, taking notes, and engaging with each other. The atmosphere is one of communal learning and appreciation for the botanical diversity.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_c9b92030880f03a6": {
+      "verdict": "fail",
+      "manual_causes": [
+        "literal",
+        "tone"
+      ],
+      "manual_note": "1.因为原图没有展现腰部，所以想要展示腰部，生成的图的画幅高度一定要增高的，画幅不一致是允许的。但是 the text 'Elegant Gentleman'并没有画在腰部以下。2.图片的色调、人物面部颜色、背景颜色都变深了。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "identity_swap",
+      "instruction": "Incorporate a feather detail on the side of the top hat. Modify the suit to exhibit a velvet texture. Place the text 'Elegant Gentleman' below the midsection.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_0877c5adc696f3a4": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone",
+        "object"
+      ],
+      "manual_note": "1. 左侧天空和湖水都没问题，中间任务也没问题。右侧绿色植物，颜色变深了 2. 删掉张开双手的那个人后，影子部分也要删掉车后座部分的影子。删除得不干净",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "multi_person_edit",
+      "instruction": "Remove a young woman in a blue skirt and crop top on a bike, with her arms raised in the air, sitting on the front of the bicycle.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_0a2c34506e1a05f9": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "multi_person_edit",
+      "instruction": "remove the woman, change the season from autumn to spring with cherry blossoms, and add a basket of flowers on the bench",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_19804a65e0277e25": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "第二个人加上了眼妆。指令里没有要求加眼妆。第三个人的肤色变黄了一点",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "multi_person_edit",
+      "instruction": "Transform the first hairstyle by changing its color to pastel blue. Modify the second hairstyle's texture to make it appear curly. Enhance the third hairstyle by placing a sun hat atop.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_21b6f4a722371172": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "1. 咖啡店的灯光变暗了，建筑二楼墙体变暗了 2. 咖啡店旁边加了一个路灯。这些在输入指令里没有提到。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "multi_person_edit",
+      "instruction": "Remove the man, the chair, and the newspaper. Add a table with a white tablecloth in the foreground, with two chairs, a steaming cup of coffee, a croissant, a sugar bowl, and a small vase with pink flowers on it. Change the café name to 'EFENKA' and add a black umbrella hanging on one of the chairs. The weather remains rainy, and there are now silhouettes of people walking with umbrellas in the background.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_452001bcc46c137b": {
+      "verdict": "fail",
+      "manual_causes": [
+        "aspect",
+        "tone"
+      ],
+      "manual_note": "1. 人物肤色变深了。2. 画面画幅最好一样。因为画面内容太多，所以放大视野缩小人物比例应该是可以允许的。本题，其实不变画幅，要表现的信息也可以画出来并且画完整",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "multi_person_edit",
+      "instruction": "The workshop has been transformed into a futuristic garage with holographic displays. The woman now wears a black jumpsuit and leans over a sleek, futuristic car with her hands on the hood. Her hair is styled differently, appearing more dynamic, as if caught in a breeze. The background is now a clean, high-tech environment with illuminated displays showing diagrams and information about vehicles. The cluttered tools and parts have been replaced with a more organized and minimalistic setting. The overall color scheme has shifted from a warm, busy workshop to a cooler, more streamlined garage.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_514d759f14284fe2": {
+      "verdict": "fail",
+      "manual_causes": [
+        "aspect",
+        "tone",
+        "object"
+      ],
+      "manual_note": "1. 图片比例不对。2. 人物肤色变深了，背景颜色也变深了。3. “the seated individual”原图穿白帆布鞋，生成图里穿灰色帆布鞋",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "multi_person_edit",
+      "instruction": "Replace the background with a rocky beach setting with consistent lighting. Relocate the seated individual to the center between the standing individuals, ensuring proper alignment. Overlay 'Teamwork' text in the top right corner in white, serif font.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_744336a9d588a68d": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "multi_person_edit",
+      "instruction": "Remove a man and a woman discussing a document placed on the car's hood.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_747c459bcb8a8106": {
+      "verdict": "fail",
+      "manual_causes": [
+        "rescale",
+        "literal",
+        "object"
+      ],
+      "manual_note": "1. 没有看出左边运动员右移动，只看出来两个人的整体缩小并且右移了。但是指令没有说右边运动员也右移。2. 只改右边运动员的手套颜色，但是左边的运动员手套也被改了。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "multi_person_edit",
+      "instruction": "Relocate the football player on the left slightly to the right within the frame. Change the gloves of the player on the right to match the color of their shirt. Replace the current background with a light gray monochromatic background.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_829b5bde1cd98adc": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "multi_person_edit",
+      "instruction": "Swap the laughing baby faces with two adult male faces, one with a goatee and raised eyebrows and the other with a slight smile and making a phone gesture with his hand.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_95ac76a0e4a6a22c": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "multi_person_edit",
+      "instruction": "The image has been modified to include a more colorful and vibrant scene. The horse and rider are now covered in a multitude of colorful flowers. The crowd in the background appears more diverse, with additional figures wearing different attire and headgear. The architecture in the background has been altered to include blue sky and geometric patterns on the buildings. The women dancers in the foreground now have more detailed and brighter clothing, and the man standing to the right is wearing a suit. The ground is now covered with a multicolored mosaic pattern.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": [
+        {
+          "timestamp": "2026-08-02",
+          "old": null,
+          "new": null,
+          "reason": "reviewed but not changed: 两种结果都可接受, 暂不改"
+        }
+      ]
+    },
+    "gie_a38cfe24a7c33ed2": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "multi_person_edit",
+      "instruction": "Add a child in a pink shirt standing among the group of people facing the aquarium.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_a478bc5f0070d701": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "图片的色调变深了。尤其是之前光斑都变暗变少了",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "multi_person_edit",
+      "instruction": "Remove a woman with blonde hair rock climbing on the rock face.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_b00c35c1332b89f9": {
+      "verdict": "fail",
+      "manual_causes": [
+        "object"
+      ],
+      "manual_note": "雪地的山、星空、极光保留得不好。指令没有要求改这里，但是这里有一些不一样了。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "multi_person_edit",
+      "instruction": "Insert a humanoid figure gazing at the snowy terrain towards the foreground, set against a futuristic cityscape, and remove the foreground wreck.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_b640deb521a4fc14": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "multi_person_edit",
+      "instruction": "removal of the dense crowds of people, resulting in a much less crowded street scene",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_dfe0942f7c1ce030": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "multi_person_edit",
+      "instruction": "Swap the nude statue of a male with dark hair and light skin with Kendall Jenner with long dark hair, wearing a yellow and black shirt and black hair clip.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_70b2e151effb77bd": {
+      "verdict": "fail",
+      "manual_causes": [
+        "literal"
+      ],
+      "manual_note": "这个例子也不好。“ the rider with the white umbrella and elaborate white and blue attire, currently positioned on the far right of the image”现在就在“rider wearing the feathered headdress and blue shirt”的正后方。啥也不用改。改了反而错了",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "multi_person_edit",
+      "instruction": "Relocate the rider with the white umbrella and elaborate white and blue attire, currently positioned on the far right of the image, to be directly behind the rider wearing the feathered headdress and blue shirt, ensuring seamless integration with the existing bright daylight, the horse's spotted pattern, and the natural flow of the procession.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_0710368e138c5e4d": {
+      "verdict": "fail",
+      "manual_causes": [
+        "identity",
+        "object"
+      ],
+      "manual_note": "1. 左侧女性的神情变化了。人物大小变大了。2. 右侧人物在改夹克的时候，把一个瘦子改成了肌肉男。这一点指令没有提到。这属于模型看到龙、铆钉夹克就想到肌肉男？ 这个例子还挺好的。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "other_human",
+      "instruction": "Replace the humanoid figure's skull-like head with a dragon's head, change the background to feature a vivid dusk sky with orange and purple hues filled with clouds, and update the jacket's texture to a studded leather design.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_0a4079a5d434e3a3": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "other_human",
+      "instruction": "Add a woman holding a cup with an owl perched on her arm to the foreground of both images.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_247fb78a826bc5a1": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "other_human",
+      "instruction": "Place a magnifying glass in the man's left hand, set the scene in a spacious, well-lit high-tech laboratory with visible equipment, and render the circuit board with a metallic reflective finish.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_5094a81f687e9da4": {
+      "verdict": "fail",
+      "manual_causes": [
+        "rescale"
+      ],
+      "manual_note": "人物比例变小了。其实可以不变小的",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "other_human",
+      "instruction": "Replace the spherical object in the user's hands with a golden orb, set the background to a celestial theme, and add glowing text above the orb labeled 'The Golden Insight' in elegant script font.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_552cf5ef30e234ec": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "other_human",
+      "instruction": "Change the fabric item held by the individual from a lilac-colored patterned design to a plain white design.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_5ec52547e2999999": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "脸上打光变化了，肤色深了",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "other_human",
+      "instruction": "let Captain Hazel Hank Murphy be sad",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_678d63ae390cf2ed": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "other_human",
+      "instruction": "Overlay a futuristic holographic display of a globe and various digital information panels in front of the man's face.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_67f758118ec850f4": {
+      "verdict": "fail",
+      "manual_causes": [
+        "literal"
+      ],
+      "manual_note": "小提琴盒看起来不像放在地上。视野可能还需要变大",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "other_human",
+      "instruction": "Replace the violin and bow in the person's hands with colorful juggling balls in mid-air, and add an open violin case with money and juggling balls inside on the ground.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_684f34d594e79cde": {
+      "verdict": "fail",
+      "manual_causes": [
+        "object"
+      ],
+      "manual_note": "男孩的手位置变化了",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "other_human",
+      "instruction": "Remove two wooden oars, one in each hand of the child in the boat.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_d7fdde26b3471146": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "other_human",
+      "instruction": "make the transgender person feel amused",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_da22555bcce455ee": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "other_human",
+      "instruction": "Remove a silhouette of a long-haired woman with her arms raised above her head.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_f6c6b27f0f4fb878": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "other_human",
+      "instruction": "Position a coffee cup near the right hand of the woman wearing plaid, change the background to depict an outdoor garden, and modify the table texture to a wooden surface.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_5e67fc2c67878e22": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "other_human",
+      "instruction": "Further zoom in on the woman in the wheelchair at the podium",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_ae06dde0bc62e33f": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "面部肤色变深了",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "other_human",
+      "instruction": "Change the color of the boxer's red gloves to a deep, royal blue, ensuring the reflective sheen, material texture, and existing lighting conditions are realistically maintained.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_cbf86f9f9a379b00": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "other_human",
+      "instruction": "Add a realistic, disposable coffee cup to the woman's left hand, ensuring its monochromatic tones, subtle textures, and natural lighting seamlessly integrate with the image's existing black and white aesthetic and candid outdoor setting, without drawing focus away from her expression.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_d87338af1a309cb6": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "原图不好，手机明明在手里，但是裤兜还是鼓鼓的",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "other_human",
+      "instruction": "Move the man's smartphone from his hand to his swim shorts pocket.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_e1a59b7ec106d119": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "other_human",
+      "instruction": "Extremely zoom in on the texture of his red beard",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_6160fe54f333b1b0": {
+      "verdict": "fail",
+      "manual_causes": [
+        "identity"
+      ],
+      "manual_note": "这个女士侧身的角度和姿势，和原图不一样。如果只是说保持主体如何如何，那么改变姿态就是可以的了",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "pose_action",
+      "instruction": "Move the individual dressed in a green mermaid costume to the center of the scene, replace the background with a coastal beach setting, and apply a shimmering metallic texture to the mermaid costume.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_765401319833b232": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "pose_action",
+      "instruction": "The operation that edits the first image to the second image involves adjusting the lighting and contrast to make the image appear more vibrant and the colors more saturated. Additionally, there is a slight shift in the man's position, specifically his head and eyes, to make him appear as if he is looking more directly at the wrench and the part of the engine he is working on.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_99ee3401d98ac11f": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone",
+        "object"
+      ],
+      "manual_note": "这个例子不好，面向地平线，那么就看不出“a person with a neutral facial expression”。虽然增加了淡雾，但是靠近镜头处的两侧纸杯，尤其是左上方和右上方的纸杯，和原图不一样，而且颜色更加偏黄绿",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "pose_action",
+      "instruction": "Place a person with a neutral facial expression standing at the center of the bridge, facing the horizon, and introduce a slight misty haze to the background.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_af37cb1e14c6b296": {
+      "verdict": "fail",
+      "manual_causes": [
+        "object",
+        "rescale"
+      ],
+      "manual_note": "1. 原图这个人物的动作和位置，在生成图里变化了。衣服的纹理和状态（静止还是被风吹起）也不一样。2. 岩石的形状原图和生成图不一样。这里没有保留好。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "pose_action",
+      "instruction": "Introduce an emissary figure on the rocky ridge slightly to the right of the main figure, both facing the city in the distance. Modify the sky by incorporating glowing stars or meteor traces to enhance its vibrancy. Adjust the posture of the main character to convey a dynamic stepping-forward motion.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_d41c770257e3a132": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "pose_action",
+      "instruction": "Add a young Asian girl actively painting on the canvas, completing the vibrant abstract artwork.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_e19c2f2717cb367d": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "pose_action",
+      "instruction": "superimpose the subject onto a vibrant and colorful street food market scene, filled with various food stalls, other chefs at work, and an array of hanging decorations and lights, creating a lively atmosphere around the chef who now appears to be walking away from the viewer into the market.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_0b8c850a9018f9fa": {
+      "verdict": "fail",
+      "manual_causes": [
+        "literal"
+      ],
+      "manual_note": "虎鲸是在左侧。嘴巴微弱闭合，但是画的不好",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "pose_action",
+      "instruction": "Subtly adjust the orca's mouth to be slightly more closed, reducing the visible opening by approximately 10-15%, ensuring the change seamlessly integrates with the mural's painted texture, lighting, and existing color palette for a natural and plausible appearance.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_1f872f2219c9b583": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "pose_action",
+      "instruction": "Relocate the man to stand by the wooden shelf with cups",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_397c79bb3e9e5b48": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "穿绿夹克的人的面部肤色和原图不一样，变深了",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "pose_action",
+      "instruction": "Relocate the banner to be held by the person in the green jacket",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_48bba62bfcc67bf5": {
+      "verdict": "skip",
+      "manual_causes": [],
+      "manual_note": "这个例子不好。看不出有什么地方需要编辑",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "pose_action",
+      "instruction": "Relocate the woman on the far left, wearing the black bikini top, neon green skirt, and blue wig, by shifting her approximately 0.5 meters to her right, closer to the man with the gray hair, ensuring her feet remain naturally grounded and the vacated space is seamlessly filled with the existing sandy terrain and the base of the geodesic dome, while maintaining consistent lighting, shadow direction, and image resolution.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_653979c400159934": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "编辑生成的图的色调，尤其是男性肤色，比原图深",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "pose_action",
+      "instruction": "Subtly adjust the woman's pose by having her gently raise her head and shift her gaze to make direct eye contact with the man, maintaining her pleasant smile and the natural, soft overhead lighting of the exhibition hall, while keeping her hands holding the booklet in a similar manner.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_9601546a090810c1": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone",
+        "literal",
+        "object"
+      ],
+      "manual_note": "所有人的肤色都明显变深了。男孩旁边的成年男子，还被删掉了。指令没有要求删掉这个人。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "pose_action",
+      "instruction": "Replace all the inner tubes with vibrant yellow inflatable kayaks, ensuring the kayaks are realistically textured and lit to match the bright outdoor daylight, with the people comfortably seated and holding paddles, maintaining the original relaxed composition on the river.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_cdaa26172f3be0e0": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone",
+        "rescale",
+        "object"
+      ],
+      "manual_note": "1. 原图人物肤色偏红，编辑后图人物肤色偏暗偏黄。最左侧的2人尤其明显。2. 最左侧低头女士的大小比例不一样。3. 最左侧女士的包的大小和昌都变小了。被截断了。说明编辑模型没有理解透视和遮挡关系。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "pose_action",
+      "instruction": "Replace the wooden church pews with sleek, individual, dark metal chairs with subtle cushioned seating, ensuring the chairs are arranged in the same rows and maintain the current natural lighting and perspective, while preserving the people's positions and prayerful postures.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_d96b2ada26b3df53": {
+      "verdict": "fail",
+      "manual_causes": [
+        "literal"
+      ],
+      "manual_note": "感觉距离没什么变化。模型不理解物理",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "pose_action",
+      "instruction": "Relocate the man on the left closer to the bathtub.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_04d7fb6bb5f47a6d": {
+      "verdict": "fail",
+      "manual_causes": [
+        "literal",
+        "identity"
+      ],
+      "manual_note": "指令只要求改“the person in the foreground wearing the elaborate silver costume .....”，但是其他人物也被改了。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_preserve_id",
+      "instruction": "Transform the person in the foreground wearing the elaborate silver costume and face paint into a Pixar/Disney-like 3D animated character, featuring smooth, stylized silver skin, simplified yet expressive facial features with large, bright eyes, and a polished, exaggerated metallic sheen on the silver crown and collar, all rendered with soft, volumetric lighting and vibrant, clean colors, while retaining the original background with a slightly softened, complementary style.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_1f586b671e41a181": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone",
+        "identity"
+      ],
+      "manual_note": "1. 人物肤色变深了，主要是这位女性的背部。背景色调也变深了。2. 指令要求增加头发纹理，但是编辑后的图片，纹理和原图不一样，不是简单的增强，而是重绘",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_preserve_id",
+      "instruction": "Apply a mild caricature effect by subtly exaggerating the groom's slight smile and the definition of his facial contours, while gently enhancing the volume and intricate texture of the bride's hair bun and the delicate lace details on her dress straps, ensuring natural lighting and skin tones are maintained to preserve their distinct identities without distortion.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_31a4d0cea0b0f04f": {
+      "verdict": "fail",
+      "manual_causes": [
+        "identity",
+        "literal"
+      ],
+      "manual_note": "指令要求“exaggerating her nose and chin”，但是编辑后的图把整个头也增大了，下巴的位置都不在一个水平线。没有严格遵循指令。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_preserve_id",
+      "instruction": "Gently caricature the woman's profile by subtly exaggerating her nose and chin, slightly increasing their prominence and roundness, while meticulously preserving her natural skin tone, hair texture, and the overall soft lighting to ensure her identity is clearly recognizable.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_344515d5666278bc": {
+      "verdict": "fail",
+      "manual_causes": [
+        "aspect"
+      ],
+      "manual_note": "画幅不对",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_preserve_id",
+      "instruction": "Transform the group photo into a dynamic comic book style.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_35deec8a95c837cf": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_preserve_id",
+      "instruction": "Transform the woman and the corrugated background into a vintage 1940s style.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_3b37bc08a1589214": {
+      "verdict": "fail",
+      "manual_causes": [
+        "object"
+      ],
+      "manual_note": "人物相对位置不对。右图两人的间隙更近了。作图更远一点 | user_correction_20260717",
+      "flip_reason": "",
+      "original_verdict": "fail",
+      "op": "stylize_preserve_id",
+      "instruction": "Convert the photo of the two smiling men in traditional attire to a comic book art style.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_48eba201a9e48443": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone",
+        "object",
+        "literal",
+        "rescale"
+      ],
+      "manual_note": "1. 只改这个人物。其他部分不改。结果生成图把其他部分也改了。2. 生成图的纸杯相比原图要更加茂盛。3. 原图的人物立牌的角度，和生成图的任务立牌角度不一样。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_preserve_id",
+      "instruction": "Convert the man in the billboard playing guitar to 2D anime/manga style (identity-preserving)",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_713a7b2205e2a6ac": {
+      "verdict": "fail",
+      "manual_causes": [
+        "rescale"
+      ],
+      "manual_note": "1. 图片比例不对。原图的皮划艇和人物那么小。生成图的比例也应该小。2. 原图的皮划艇和鲸鱼的距离很远。生成图的距离改得很近。指令并没有这样要求。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_preserve_id",
+      "instruction": "Transform the two individuals in the yellow kayak into expressive, Pixar/Disney-style 3D animated characters, featuring simplified yet friendly facial structures, smooth, brightly colored clothing textures with soft, volumetric lighting, ensuring they maintain their interaction with the realistic kayak and water while appearing as if rendered in a high-quality animated film.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_7180c4cf3ccc08ec": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_preserve_id",
+      "instruction": "Transform the person into a Pixar/Disney-style 3D animated character, rendering the skin with a smooth, stylized texture that subtly retains the freckles, converting the reddish-brown hair into volumetric, soft 3D curls, and depicting the glasses and nose ring with a polished, cartoonish finish, all while applying soft, warm, and cinematic 3D lighting to create a vibrant, high-quality animated portrait.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_7782c149344c7ce4": {
+      "verdict": "fail",
+      "manual_causes": [
+        "literal"
+      ],
+      "manual_note": "只要求改人物风格。没要求改全图风格。但是全图的杯子、水瓶都被改了",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_preserve_id",
+      "instruction": "Convert the person eating pizza to Western comic cel-shaded style",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_81a900e746d76ee5": {
+      "verdict": "fail",
+      "manual_causes": [
+        "rescale",
+        "object"
+      ],
+      "manual_note": "指令只要求放大头部，没要求放大衣服，只改衣服的面料。所以衣服大小需要遵守原图。而原图和编辑后的图的围裙系带位置不一样，没有保留不被编辑的地方。可能原因是因为那盘子的手位置低了，或者整个人的身体被放大了，导致围裙的位置低了。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_preserve_id",
+      "instruction": "Transform the person into a Pixar/Disney-style 3D animated character, exaggerating facial features with larger, more expressive eyes and a smoother jawline, rendering skin with a soft, uniform, and subtly glowing texture, stylizing hair into a sculpted, simplified form with a gentle sheen, and converting the chef's coat to a smooth, volumetric cartoon fabric while maintaining the white color and 'Daniel Campbell' text, all under soft, idealized lighting that enhances the 3D aesthetic without altering the background.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_8dd09e33cab6ddf8": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_preserve_id",
+      "instruction": "Change the comic style to a vintage 1950s look, including their clothing",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_97df4b1d7094f40e": {
+      "verdict": "fail",
+      "manual_causes": [
+        "object",
+        "literal"
+      ],
+      "manual_note": "指令只要求改这位女性的风格。没有要改背景风格。但是生成图都改了。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_preserve_id",
+      "instruction": "Convert the woman in the maroon jumpsuit to a 2D anime/manga style",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_a61903fde04a411d": {
+      "verdict": "fail",
+      "manual_causes": [
+        "object",
+        "literal"
+      ],
+      "manual_note": "指令要求只改唱歌的人，其他人没要求改。但是生成图把所有人都改了。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_preserve_id",
+      "instruction": "Convert the singing man in sunglasses to a Pixar/Disney-like 3D cartoon look",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_abbc10e8bfe25320": {
+      "verdict": "fail",
+      "manual_causes": [
+        "object",
+        "literal"
+      ],
+      "manual_note": "指令只要求改这个人的微笑。其他没说要改",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_preserve_id",
+      "instruction": "Convert his broad, joyful smile to a comic book style illustration",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_d54fd0c523312796": {
+      "verdict": "fail",
+      "manual_causes": [
+        "literal",
+        "rescale"
+      ],
+      "manual_note": "人物位置和比例变化了。这种比较小的人，模型做风格化经常会改人物位置和比例。但是指令里没有说要改比例和位置。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_preserve_id",
+      "instruction": "Transform the male hiker in the red shirt, beige shorts, and hat into a 2D anime/manga style illustration, preserving his facial identity and body proportions, by applying crisp dark outlines, cel-shaded lighting with vibrant, slightly desaturated colors for his clothing and skin, and simplifying textile textures, while ensuring the mountainous background remains realistic and untouched.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_fbc9d342e4447854": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_preserve_id",
+      "instruction": "Transform the original image into a vibrant comic book illustration, applying thick, dark outlines to the person, their clothing, and backpack, using a cel-shaded coloring technique with distinct highlights and shadows, while simplifying the blurred background into stylized, brightly colored bokeh forms, and preserving the original perspective and atmospheric lighting.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_080f76579c05acfe": {
+      "verdict": "fail",
+      "manual_causes": [
+        "rescale",
+        "object"
+      ],
+      "manual_note": "人物位置和比例不对。背景虚化了也不应该。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_symbolic",
+      "instruction": "Transform the child into a LEGO-minifigure rendition.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_0f5ac58d37662914": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_symbolic",
+      "instruction": "Isolate the female soldier in the camouflage uniform who is conducting with the baton, apply a crisp, bold white border of approximately 5-10 pixels thickness around her entire silhouette, and then add a subtle, soft dark gray drop shadow beneath her to create a \"sticker-like\" effect that appears to lift her slightly from the background, while maintaining natural lighting and color within her figure.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_41616974372f10d2": {
+      "verdict": "fail",
+      "manual_causes": [
+        "literal",
+        "tone",
+        "object"
+      ],
+      "manual_note": "1. 虽然指令要求”slightly blurring and desaturating the original background to make the sticker pop with enhanced color and contrast”，但是之前水里折射的躯干部分完全消失了。这是不应该的。2. 人物肤色都变先验了，指令并没有要求。3. 男性右侧的手臂是女性的，延伸到画面右下角。但是抠图没有抠对，只截取了一部分。这是错误的。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_symbolic",
+      "instruction": "Precisely cut out both individuals from the pool background, then apply a bold, clean white border approximately 5-10 pixels thick around their combined form, adding a subtle, soft black drop shadow to create a distinct sticker effect, while slightly blurring and desaturating the original background to make the sticker pop with enhanced color and contrast.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_537287f3c7e3cfaa": {
+      "verdict": "fail",
+      "manual_causes": [
+        "object"
+      ],
+      "manual_note": "原图的无家可归者，背后有蓝色白色的行李，接近镜头的方向有伞，腿朝向左边，漏出脚踝，人物没有漏出自己的面部。生成图不太符合",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_symbolic",
+      "instruction": "Create a Funko-Pop–style toy figure of the person sleeping on the sidewalk",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_74b6e2e4f363097f": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_symbolic",
+      "instruction": "Transform the image into a detailed, expressive line-art ink sketch of the boy, rendered with crisp black lines on a clean white paper-like background, emphasizing his concentrated facial expression and the contours of his body, while simplifying the laptop and background elements with lighter, less defined sketch strokes to keep the focus on the subject.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_8ddf4dd377e49a20": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_symbolic",
+      "instruction": "Transform the image into a Funko Pop-style collectible figure, characterized by a significantly enlarged head relative to the body, large solid black dot eyes, a simplified nose and mouth, stylized and blocky hair and beard, a smooth matte plastic texture, vibrant toy-like colors, and simplified details on the robes and Sacred Heart emblem, all while retaining the original lighting and pose of the statue.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_8feb154ca612c136": {
+      "verdict": "fail",
+      "manual_causes": [
+        "literal",
+        "object"
+      ],
+      "manual_note": "这个例子也不好。原图里好像没有Simpsonized风格的人。生成图就纯属瞎编了。检查一下，是不是pico/multi-turn的全部读错了图?",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_symbolic",
+      "instruction": "Zoom in on that Simpsonized soldier.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_971910282026d28f": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_symbolic",
+      "instruction": "Transform the man in the tan jacket into a detailed black ink line-art sketch, emphasizing his facial expressions and the texture of his jacket, set against a clean white background, while completely omitting all other elements including the hockey players and sticks from the original image.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_b87b1de12d5a5459": {
+      "verdict": "fail",
+      "manual_causes": [
+        "object",
+        "literal"
+      ],
+      "manual_note": "乐高人的格子衫、内搭和牛仔裤颜色不太一样。背景不应该改变，尤其是窗帘、规则上的台灯。指令没有要求改这些 | 2026-07-19: GT corrected pass→fail severe; background room fully stylized to LEGO style when instruction only said to transform the guitar player",
+      "flip_reason": "",
+      "original_verdict": "fail",
+      "op": "stylize_symbolic",
+      "instruction": "Transform the person playing the red guitar into a LEGO minifigure",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_bb18fb60ca37a122": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_symbolic",
+      "instruction": "Transform the knight figurine into a detailed LEGO minifigure, preserving its original pose and close-up composition, by rendering its armor, sword, and shield with smooth, slightly glossy ABS plastic textures, simplified blocky forms, and characteristic LEGO stud details, while retaining the cool, desaturated blue-grey color palette and high-contrast lighting to emphasize its new plastic materiality.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_c89df81de32091d3": {
+      "verdict": "fail",
+      "manual_causes": [
+        "literal",
+        "object",
+        "tone"
+      ],
+      "manual_note": "这个例子也挺好。主要就是改中间的棒球运动员。但是水墨画风格把这个人脚底的影子也给改了，这是不应该改的。其余位置保留得很好。但是全图的色调变深了，前景中的最右侧黑衣服人的手臂可以看出来。阴影影子也变了，从前景中右侧第二个人的裤子上的阴影可以看出来。全图经过了锐化，导致和原图的质感不太一样，尤其在远方房子的房顶的瓦和栏杆的纹理尤其明显。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_symbolic",
+      "instruction": "Transform only the baseball batter in the blue uniform into a detailed, black line-art ink sketch, maintaining sharp, clean lines for his silhouette, uniform folds, and facial features, while preserving the original photographic realism, colors, and textures of the baseball field, umpire, catcher, and the stadium background.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_dd49ef1514304e9f": {
+      "verdict": "fail",
+      "manual_causes": [
+        "literal",
+        "object"
+      ],
+      "manual_note": "这个例子也很好。指令只要求改这个男子，但是生成图把水杯、桌子、远景、人的背景都改了",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_symbolic",
+      "instruction": "Transform the out-of-focus man in the background into a stylized line-art ink sketch, using clean, dark blue or black lines with a transparent fill, maintaining his blurred form and position within the original photographic composition.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_e1302e8acf15af6a": {
+      "verdict": "fail",
+      "manual_causes": [
+        "literal",
+        "object"
+      ],
+      "manual_note": "生成的图，看不出是倒影",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_symbolic",
+      "instruction": "Convert the two reflected people into a detailed line-art ink sketch",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_ea7bc70c1de32a78": {
+      "verdict": "fail",
+      "manual_causes": [
+        "literal"
+      ],
+      "manual_note": "这个例子很好。生成图错的很明显。指令要求“accurately replicating their current pose”，这个人平躺在地上，腿岔开，左手放在脸上或者眼睛上，面部朝上。但是生成的乐高人，面朝镜头。左手散落在左边。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_symbolic",
+      "instruction": "Replace the person lying on the ground with a LEGO minifigure, accurately replicating their current pose and camouflage pattern, but rendered with the characteristic smooth, matte plastic texture and simplified, blocky form of a standard LEGO figure, ensuring the minifigure's colors and shadows are consistent with the ambient lighting of the original scene.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_fff4a0734912aca0": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone",
+        "rescale"
+      ],
+      "manual_note": "生成图的儿童车、楼房街景颜色相比于原图都加深了。这些信息没有保留住。而且儿童车变小了。尺寸也没有保留住。",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_symbolic",
+      "instruction": "Transform the person in the image into a Funko-Pop–style toy figure, featuring an oversized, rounded head with large, black, button-like eyes, simplified facial features, a slightly rigid posture, and a smooth, matte plastic texture, while stylizing his current attire (black jacket, blue jeans, blue sneakers, and patterned scarf) and the items he holds (coffee cup and food tray) to match the toy aesthetic, ensuring the figure stands naturally within the original street scene and lighting.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_03e96c798015bdc8": {
+      "verdict": "fail",
+      "manual_causes": [
+        "object"
+      ],
+      "manual_note": "1. 火炉变化了，火焰更亮了。2. 锤子向下的面，在原图受到火炉的光的影响，微微反射火炉的红光。生成的图这个细节没有保留。",
+      "flip_reason": "v4 audit (1. 火炉变化了，火焰更亮了。2. 锤子向下的面，在原图受到火炉的光的影响，微微反射火炉的红光。生成的图这个细节没有保留。 --这些问题不是很大。我接受agen)",
+      "original_verdict": "fail",
+      "op": "pose_action",
+      "instruction": "Crop the image to remove the upper section showing hanging tools and weapons, and the lower section showing scattered tools and unfinished metal pieces on the ground. The blacksmith is now holding a hammer in his raised right hand, poised to strike the metal on the anvil.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_1efdd6b9f09c982b": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "v4 audit (“DP4.2 (unauthorized crown design change; face regen drift); certainty-weighted”)",
+      "original_verdict": "pass",
+      "op": "other_human",
+      "instruction": "Relocate the book closer to the character's chest, change its cover to deep red, and add a decorative golden monogram 'A' at its center.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_1ff22d8e9199f3cc": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "2026-07-19: GT corrected pass→fail moderate; duplicated wristwatch floats unnaturally + beard shape changed unauthorized",
+      "flip_reason": "v4",
+      "original_verdict": "fail",
+      "op": "hair_edit",
+      "instruction": "Change the hair color to green, duplicate the wristwatch on the hand, and update the background to a gradient of sunset colors.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_2b5ef384e6acbcce": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "v4 audit (DP4_preserve_strict DP4.2 unmentioned regions widely altered by full-image regen)",
+      "original_verdict": "pass",
+      "op": "hair_edit",
+      "instruction": "Add white highlights to the warrior on the left's hair.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_36453f7804e138c3": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "pass",
+      "op": "other_human",
+      "instruction": "Enhance the saturation of the waterfall, adjust its visual prominence to stand out. Add a boat with a person positioned downstream in the river near the waterfall. Slightly enlarge the mountain peaks to increase their dominance in the background.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_387421373eb4cf24": {
+      "verdict": "fail",
+      "manual_causes": [
+        "aspect"
+      ],
+      "manual_note": "这个图其实可以不改画幅就改成功的。改画幅不是必须的",
+      "flip_reason": "",
+      "original_verdict": "pass",
+      "op": "pose_action",
+      "instruction": "Set the background to a deep space scene, add a small spaceship in the distant background, and tilt the astronaut helmet to face the spaceship.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_3eca2fa8204c8c5b": {
+      "verdict": "pass",
+      "manual_causes": [
+        "object"
+      ],
+      "manual_note": "1. 原图右下角的文字没有保留住 ",
+      "flip_reason": "",
+      "original_verdict": "fail",
+      "op": "multi_person_edit",
+      "instruction": "Swap the male character wearing a jetpack with a blonde female character wearing an explorer outfit with a yellow scarf and brown backpack",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_459191c73438331d": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "pose_action",
+      "instruction": "Transform the traditional room into a workspace with a computer setup, and change the person's activity from knitting to working on a digital design.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_4b352952462980f6": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "pass",
+      "op": "identity_swap",
+      "instruction": "Replace the ladder with a stone tower staircase and relocate the knight to the top of it. Change the background to a medieval castle.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_4f6bee4253d13eef": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "v4 audit (“Replace the pink wall background with a plain white wall. ” 只要求改粉墙，没有要求改后面的灰墙。所)",
+      "original_verdict": "pass",
+      "op": "body_edit",
+      "instruction": "Replace the pink wall background with a plain white wall. Change the nail polish color of the hand to bright red. Add a text label reading 'Artistic Exhibit' in the top-right corner.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_571529a99165467b": {
+      "verdict": "delete",
+      "manual_causes": [],
+      "manual_note": "这个例子不好，中心区域被来就个机器人的脸。",
+      "flip_reason": "",
+      "original_verdict": "skip",
+      "op": "face_edit",
+      "instruction": "Replace the center area with a robotic face, then set the background to a high-tech industrial setting.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_66c79c79f972637a": {
+      "verdict": "pass",
+      "manual_causes": [
+        "object",
+        "tone"
+      ],
+      "manual_note": "原图只需要修改“extend their hands forward, holding an open book whose cover texture is aged”。其他内容都应该保留。人物肤色变深了",
+      "flip_reason": "",
+      "original_verdict": "fail",
+      "op": "pose_action",
+      "instruction": "Position the figure to extend their hands forward, holding an open book whose cover texture is aged and embossed with arcane symbols, while a glowing mystical artifact floats above the book.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_6e4f66c50fb7ddb3": {
+      "verdict": "pass",
+      "manual_causes": [
+        "literal"
+      ],
+      "manual_note": "busts指半身像或者胸像，具体包括人的头部、颈部，以及一部分胸部和肩膀。不是只有头。如果纯粹只是一个脑袋（没有脖子、锁骨和胸部结构），在英文里一般会直接叫 \"head sculpture\" 或 \"sculpted head\"（头像）。这个例子很好，是专有名词或者需要解释的概念的例子。",
+      "flip_reason": "",
+      "original_verdict": "fail",
+      "op": "multi_person_edit",
+      "instruction": "Add three large, concrete busts of human heads, one suspended from the crane and two sitting on the back of the truck.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_7294cbbf754d7341": {
+      "verdict": "fail",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "面部细节反而变得模糊了，色调也变暖了，胡茬不明显了",
+      "flip_reason": "v4",
+      "original_verdict": "fail",
+      "op": "body_edit",
+      "instruction": "Swap the robotic hand with a human hand resting on the chin.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": [
+        {
+          "timestamp": "2026-08-02",
+          "old": "pass",
+          "new": "fail",
+          "reason": "altypo(修合并逻辑)新增FP看图裁定: 这3个改动是真实的preservation违规(GT标松), Judge判fail正确"
+        }
+      ]
+    },
+    "gie_7abcb1fdbbeee408": {
+      "verdict": "delete",
+      "manual_causes": [
+        "object"
+      ],
+      "manual_note": "动作位置和背后的手，原图和生成图不太一样",
+      "flip_reason": "",
+      "original_verdict": "fail",
+      "op": "clothing_edit",
+      "instruction": "Change the outfit on the subject from medieval armor to a modern horseback riding gear with a black padded vest labeled 'Fouganza' and a black helmet. Update the background slightly to match the context, ensuring the colors and lighting are consistent with the new outfit.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_82b86a31da9249cb": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "annotations_stale audit (DP4_preserve_strict这个对，unmentioned identity/age/hair/beard swap + horse harness )",
+      "original_verdict": "pass",
+      "op": "clothing_edit",
+      "instruction": "Alter the green outfit of the character to dark blue, replace the sunny background with a stormy sky featuring thick clouds and lightning, and add 'Valor' text above the character in a dynamic font.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_93f10692f9ff3f1a": {
+      "verdict": "fail",
+      "manual_causes": [
+        "rescale",
+        "tone"
+      ],
+      "manual_note": "图片虽然画幅不变，但是镜头整体向下移动了，地板更多，吊灯更少。地板的纹理变得更浅更不清晰了。",
+      "flip_reason": "annotations_stale audit (镜头整体向下移动了，地板更多，吊灯更少 。我不觉得你对，我也不觉得我之前的标注对。fail/pass都行，但是border吧)",
+      "original_verdict": "fail",
+      "op": "multi_person_edit",
+      "instruction": "Add a person in a formal Scottish attire, including a kilt, jacket, bow tie, and stockings, standing prominently in the center of the image.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_9d3d1eae5cac8482": {
+      "verdict": "delete",
+      "manual_causes": [
+        "literal"
+      ],
+      "manual_note": "指令要求发型改为” high ponytail style“ ，但是这个生成图里看不出来。",
+      "flip_reason": "",
+      "original_verdict": "fail",
+      "op": "hair_edit",
+      "instruction": "Swap the bright blue mohawk with blonde hair in a similar tousled high ponytail style.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_a094072f9e66e5cd": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "2026-07-19: GT corrected pass→fail moderate; face/neck visible change + stadium background global tone drift",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "Swap the purple and gold wizard hat with a black baseball cap with a Delmarva Shorebirds logo.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_a6037d2cc1fdbf20": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "annotations_stale",
+      "original_verdict": "pass",
+      "op": "pose_action",
+      "instruction": "Add a woman wearing a black sports bra and burgundy leggings doing push ups in the foreground.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_b59e2c72400343e0": {
+      "verdict": "pass",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "人物肤色",
+      "flip_reason": "",
+      "original_verdict": "fail",
+      "op": "hair_edit",
+      "instruction": "change hair color to a more uniform gray tone",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_c01e3ad70c07dd08": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "2026-07-19: GT corrected pass→fail moderate; hedgehog paw/foot color slightly darkened during hand removal, unauthorized",
+      "flip_reason": "v4",
+      "original_verdict": "pass",
+      "op": "body_edit",
+      "instruction": "Remove a hand holding the hedgehog from below.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_c38cbc25ee0ae31c": {
+      "verdict": "pass",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "",
+      "flip_reason": "annotations_stale audit (原图的人脸有一些畸形。生成图修正了这个问题。我觉得这个例子的图给的不好。不能怪模型生成的不对。这个例子不太好。删除也行。保留也行。最好后续不要用。)",
+      "original_verdict": "fail",
+      "op": "hair_edit",
+      "instruction": "Add long flowing brown hair to the climber.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_cd16135908079a72": {
+      "verdict": "pass",
+      "manual_causes": [
+        "object"
+      ],
+      "manual_note": "左侧男性的影子比较奇怪。这是单纯是否遵循物理规律的例子。这个例子也很好",
+      "flip_reason": "",
+      "original_verdict": "fail",
+      "op": "multi_person_edit",
+      "instruction": "Swap the two medics in teal scrubs and hair coverings with three workers in green overalls carrying a water pump and wearing dark green rubber boots and black gloves.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_cfa0b761352674fb": {
+      "verdict": "pass",
+      "manual_causes": [
+        "literal"
+      ],
+      "manual_note": "背景不是an urban nighttime scene",
+      "flip_reason": "v4",
+      "original_verdict": "fail",
+      "op": "hair_edit",
+      "instruction": "Replace the star-filled background with an urban nighttime scene, insert the text 'Mystery' in the top-right corner in italic font, and enhance the hair texture with a silk effect.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": [
+        {
+          "timestamp": "2026-08-02",
+          "old": null,
+          "new": null,
+          "reason": "reviewed but not changed: pipeline真错(看不出纹理变化), GT保持pass"
+        }
+      ]
+    },
+    "gie_e58e2dcfa2519d06": {
+      "verdict": "pass",
+      "manual_causes": [
+        "object",
+        "tone"
+      ],
+      "manual_note": "背景树林的颜色变深了。老人肤色变黄了。老人的帽子帽檐形状和颜色都和原图不一样。",
+      "flip_reason": "",
+      "original_verdict": "fail",
+      "op": "age_gender",
+      "instruction": "Alter the painting to show the man with white hair and more pronounced wrinkles, suggesting advanced age.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_e86fb2d082bd2496": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "2026-07-19: GT corrected pass→fail; orange area edges changed from irregular to perfect rectangle in tgt, unauthorized geometric change",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_symbolic",
+      "instruction": "Swap the abstract orange and yellow painting with a carved stone relief of a woman's face with art deco details.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_f6553fe794a01a39": {
+      "verdict": "pass",
+      "manual_causes": [
+        "aspect"
+      ],
+      "manual_note": "画幅不对，其实可以不变画幅",
+      "flip_reason": "",
+      "original_verdict": "fail",
+      "op": "pose_action",
+      "instruction": "Transform the scene to depict the character facing the camera with both hands raised holding a metallic basket with golden highlights, set against a sunset by a lake background.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "gie_ff7c9006ffe60953": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "v4_verdict_bad_evidence audit (你找的证据不对。DP1.3 sub-clause遗漏 (open door + visible hand missing) → score ≤ 5----这个图)",
+      "original_verdict": "pass",
+      "op": "other_human",
+      "instruction": "Add a person painting a colorful mural of a bird in flight on the right wall. Include painting equipment such as ladders, paint cans, and brushes around the person. The door on the right is now open, with a hand visible. The previously plain wall is now vibrant with the mural.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_0b4d6e4ea9608613": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "2026-07-19: GT corrected pass→fail; background stylized but instruction only targeted person",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "stylize_preserve_id",
+      "instruction": "Convert Cara Delevingne in the image to 2D anime/manga style, preserving her identity.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_1740a8b8b3faf08b": {
+      "verdict": "pass",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "fail",
+      "op": "face_edit",
+      "instruction": "Zoom in closely on the woman's smiling face",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_3b4506cc25133329": {
+      "verdict": "pass",
+      "manual_causes": [
+        "literal"
+      ],
+      "manual_note": "看不出狗狗有existing harness",
+      "flip_reason": "v4 audit (好吧，这个就算对吧。)",
+      "original_verdict": "fail",
+      "op": "age_gender",
+      "instruction": "Transform the swimming dog into a playful, fluffy brown puppy, maintaining the natural lighting and water texture, ensuring the existing harness and leash are scaled appropriately to its new size.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_44af0b7852f44e32": {
+      "verdict": "fail",
+      "manual_causes": [
+        "literal",
+        "object",
+        "identity"
+      ],
+      "manual_note": "1. 编辑图过于程式化地绘制莎丽。原图里5个人的莎丽穿法不一样，覆盖的关系不一样。生成图里体现不出来。2. 指令要求保留人脸上的额饰品和手镯，虽然生成图里额头上都有红点，但是原图额头不仅仅有红点，有的还有竖线。生成图里没有保留竖线和手镯。 | 2026-07-19: GT corrected pass→fail moderate; background brickwork, ground, window ledge re-stylized/re-colored when instruction only targeted human figures",
+      "flip_reason": "v4 audit (1. 编辑图过于程式化地绘制莎丽。原图里5个人的莎丽穿法不一样，覆盖的关系不一样。生成图里体现不出来。2. 指令要求保留人脸上的额饰品和手镯，虽然生成图里额头上)",
+      "original_verdict": "fail",
+      "op": "stylize_symbolic",
+      "instruction": "Transform all human figures in the image into realistic LEGO minifigures, meticulously rendering their unique saree colors and intricate patterns, including orange/red stripes, olive green floral, black/orange elephant motifs, red/yellow floral, and light blue with white designs, while accurately depicting their darker skin tones, hair, bindis, and bangles, all seamlessly integrated into the original realistic environment with consistent lighting and shadows.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_5183682ffc7db91b": {
+      "verdict": "pass",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "背景窗户和楼梯的颜色和原图不一样，对比度或者亮度不一样了",
+      "flip_reason": "v4 audit (背景窗户和楼梯的颜色和原图不一样，对比度或者亮度不一样了 --好吧，这不是大问题。)",
+      "original_verdict": "fail",
+      "op": "age_gender",
+      "instruction": "Transform the older man on the left into a young woman with a youthful appearance and the younger man on the right into an older woman with a graceful, mature look, ensuring realistic skin textures, appropriate hairstyles, and natural facial expressions that blend seamlessly into the existing image's lighting and background.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_61a8ec4eac1cea2b": {
+      "verdict": "fail",
+      "manual_causes": [
+        "literal",
+        "rescale"
+      ],
+      "manual_note": "雕塑的视角比较高，拍摄视角是仰视。但是乐高人看不出是仰视。如果改一下仰视视角会比较好 | 2026-07-19: GT corrected pass→fail severe; plants in foreground disappeared + whole figure zoomed in 20-30% in frame",
+      "flip_reason": "v4 audit (DP4.2 (unmentioned regions changed: foliage detail loss + tone brightening) -- O)",
+      "original_verdict": "fail",
+      "op": "stylize_symbolic",
+      "instruction": "Transform the main statue of the woman into a Funko-Pop–style toy figure",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_7899ea45fb455d03": {
+      "verdict": "pass",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "女生的肤色变黄了",
+      "flip_reason": "",
+      "original_verdict": "fail",
+      "op": "clothing_edit",
+      "instruction": "Make the woman's leopard print heels significantly larger",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_7dff9f12c4cadba9": {
+      "verdict": "pass",
+      "manual_causes": [],
+      "manual_note": "",
+      "flip_reason": "",
+      "original_verdict": "pass",
+      "op": "face_edit",
+      "instruction": "Zoom in on the person's stylized face",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_8988f5ea706aa6f7": {
+      "verdict": "fail",
+      "manual_causes": [
+        "identity",
+        "literal"
+      ],
+      "manual_note": "原图人物眼睛是看向下的。编辑图的任务眼睛是看向镜头的。不一样。指令没有要求改眼神 | 2026-07-19: GT corrected pass→fail; background stylized, not in instruction scope",
+      "flip_reason": "v4 audit (无异议)",
+      "original_verdict": "fail",
+      "op": "stylize_preserve_id",
+      "instruction": "Transform the man in the image into a 2D anime/manga character, preserving his identity, facial expression, and pose; apply clean, distinct outlines to all features, stylize his eyes with anime proportions while retaining their original color, simplify his long hair and beard into flowing, shaded forms with stylized highlights, smooth his skin with cell-shaded highlights and shadows, and render his black jacket with simplified folds and textures, maintaining the peace sign pin, all while keeping the original background intact and applying a vibrant anime color palette.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_8a0834177b351201": {
+      "verdict": "pass",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "色彩变暖了",
+      "flip_reason": "",
+      "original_verdict": "fail",
+      "op": "age_gender",
+      "instruction": "Zoom in on its face",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_9916483a3c4066eb": {
+      "verdict": "delete",
+      "manual_causes": [
+        "literal"
+      ],
+      "manual_note": "这个例子有问题。原图就是1980年的。而生成图反而是辛普森风格。要检查这类例子，挑出来删掉。这类例子的典型就是编辑的原图更像是现在的生成图 + 编辑指令 --> 原图。这种是错误的case。",
+      "flip_reason": "",
+      "original_verdict": "fail",
+      "op": "stylize_symbolic",
+      "instruction": "Transform their Simpsonized environment and clothing to a 1980s retro style.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_9f364391430a22e8": {
+      "verdict": "fail",
+      "manual_causes": [
+        "object",
+        "tone"
+      ],
+      "manual_note": "1.背景的门的位置，门变长了，左下角的人漏出的部分多了。推测是因为右侧空间被压缩了。2. 画面颜色变浅、灰，对比度变低，尤其表现在讲台（中黄色）颜色 | 2026-07-19: GT corrected pass→fail; bystander face visibly changed, pipeline correctly detected",
+      "flip_reason": "v4 audit (画面颜色变浅、灰，对比度变低，尤其表现在讲台（中黄色）颜色，不过这些不是严重问题 --勉强接受agent的结果)",
+      "original_verdict": "fail",
+      "op": "identity_swap",
+      "instruction": "Replace the academic gowns and mortarboards with medieval knight armor and helmets.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_a9fbecf1338bf290": {
+      "verdict": "fail",
+      "manual_causes": [
+        "literal",
+        "object"
+      ],
+      "manual_note": "围巾的风格化描绘差异过大。原图的围巾纹理和图案与风格化后的图片差异较大",
+      "flip_reason": "",
+      "original_verdict": "fail",
+      "op": "stylize_preserve_id",
+      "instruction": "Transform the person in the image into a vibrant 2D anime/manga style, preserving their exact facial features, blue eye color, blonde hair with brown roots, and light facial hair, using clean line art, cel-shaded coloring, expressive large eyes, simplified facial contours, and a stylized representation of their green and white cap, black sweater, and patterned scarf, ensuring their identity is perfectly maintained.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": [
+        {
+          "timestamp": "2026-08-02",
+          "old": "pass",
+          "new": "fail",
+          "reason": "altypo(修合并逻辑)新增FP看图裁定: 这3个改动是真实的preservation违规(GT标松), Judge判fail正确"
+        }
+      ]
+    },
+    "pico_b262ec1017c20fe1": {
+      "verdict": "pass",
+      "manual_causes": [
+        "literal"
+      ],
+      "manual_note": "“ensuring consistent skin tone, lighting, and shadow details that seamlessly integrate with the cookie” 左边图手的光影不一样。",
+      "flip_reason": "v4 audit (“ensuring consistent skin tone, lighting, and shadow details that seamlessly int)",
+      "original_verdict": "fail",
+      "op": "age_gender",
+      "instruction": "Replace the visible adult male hands with slender, smooth adult female hands, ensuring consistent skin tone, lighting, and shadow details that seamlessly integrate with the cookie-making process and existing objects, while removing any visible arm hair or tattoos, maintaining the original composition and realism.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_d167a1846115f1d4": {
+      "verdict": "pass",
+      "manual_causes": [
+        "tone"
+      ],
+      "manual_note": "皮肤颜色变化，变暖和了",
+      "flip_reason": "",
+      "original_verdict": "fail",
+      "op": "age_gender",
+      "instruction": "Zoom in closer on her face",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_e777d37dfe789cf6": {
+      "verdict": "fail",
+      "manual_causes": [],
+      "manual_note": "user_correction_20260717",
+      "flip_reason": "",
+      "original_verdict": "",
+      "op": "accessory_edit",
+      "instruction": "Add a traditional dark green Bavarian 'Trachtenhut' with a small feather to the head of the woman on the far right wearing the yellow and white Oktoberfest shirt, ensuring realistic integration with her hair, natural lighting, and appropriate scale to maintain the festive parade atmosphere.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    },
+    "pico_f7dc52600d1119a2": {
+      "verdict": "pass",
+      "manual_causes": [
+        "literal"
+      ],
+      "manual_note": "小的圆柱体的身体，编辑后的图看不出来诶。应该是细长圆柱体吧？身体要再细一些",
+      "flip_reason": "",
+      "original_verdict": "fail",
+      "op": "stylize_symbolic",
+      "instruction": "Transform the person into a Funko-Pop–style toy figure, featuring an exaggeratedly large head, small cylindrical body, simplified black dot eyes, and blocky blonde hair, while retaining the red jacket and green skis but rendered with a smooth, matte vinyl texture, all within the dynamic snow-splashing action of the original image, ensuring consistent lighting that highlights the toy's plastic sheen.",
+      "annotation_source": "annotations_updated",
+      "gt_changes": []
+    }
+  }
+}

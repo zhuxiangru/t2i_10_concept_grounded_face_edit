@@ -1,0 +1,473 @@
+# encoding=utf-8
+"""读图判这张源图值不值得要。要开 VLM。**纯图片级：只看图，不看指令。**
+
+判两件事：
+  1. **是不是人像** —— 风景、建筑、静物、画作里站着个小人儿，美归美，
+     可编辑的区域小到没意义，不是我们要找的东西。
+  2. **好不好看，1-10 分** —— 5 分是不美不丑。8-9 分对着的是单反人像、
+     杂志封面、电影剧照、插画完稿这一档。打的是**作为人像作品**好不好：
+     雕像、蜡像、人偶、海报上的脸、模糊掉色的老照片，拍得再好也压在 3 分
+     以下 —— 它们是好的静物/翻拍作品，不是我们要收的人像。
+
+**按图去重。** 同一张图被多条记录引用是常态（6,289 条只有 3,703 张不同的图），
+同一张图只判一次，分数复用给引用它的所有记录。imageid2image_info 从所有
+subset 的已有输出文件读盘构建 —— 每次运行都能重建，不依赖单独的缓存文件。
+
+**没有 verdict**，硬门槛只剩 is_portrait 一条。分数也不做判定，原样存着，
+松紧留到 03 用 --min_aesthetic_portrait 卡 —— 改一次线不用重跑一遍 VLM。
+
+不在 01 体系内的记录（classify_info.in_taxonomy=false）原样写出，不判图。
+同一张图只要有一条记录在体系内就得判。
+
+输出到 --output_file：原记录 + image_info（体系内的记录）。**不删记录**
+
+    python3 -m src.02_judge_image_quality \\
+        --input_file          outputs/01_classify_edit_taxonomy/.../hc_labeled.jsonl \\
+        --image_key           real_image_ref \\
+        --input_image_dir     .../pico_download/outputs/source_images \\
+        --output_scan_root    outputs/02_judge_image_quality/<source_name> \\
+        --output_file         outputs/02_judge_image_quality/.../hc_labeled.jsonl \\
+        --min_short_side      1024 \\
+        --min_aesthetic_clip  5.5
+"""
+import argparse
+import copy
+import json
+import logging
+import threading
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+import os
+import time
+
+from .llm_client.llm_client import call_mllm_refine
+from .taxonomy import JUDGE_IMAGE_QUALITY_PROMPT
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s",
+                    datefmt="%H:%M:%S")
+log = logging.getLogger(__name__)
+
+ENGINE = "gpt-5.6-luna"
+
+SCORE_MIN, SCORE_MAX = 1, 10
+
+
+# ---------------------------------------------------------------------------
+# JSONL 工具函数（与 01 共享同一套约定）
+# ---------------------------------------------------------------------------
+
+def load_jsonl_records(filepath):
+    """加载 JSONL 文件为列表；若文件不存在则返回空列表"""
+    p = Path(filepath)
+    if not p.exists():
+        return []
+    records = []
+    with open(p, "r", encoding="utf-8") as f:
+        for line in f:
+            if line.strip():
+                records.append(json.loads(line))
+    return records
+
+
+def load_jsonl_file_uid2info_map(filepath, key_field="uid"):
+    """读取 JSONL 文件，返回 {key: record} 字典"""
+    existing_records = load_jsonl_records(filepath)
+    existing_values = {}
+    for item in existing_records:
+        if key_field in item:
+            existing_values[item[key_field]] = item
+    return existing_values
+
+
+def write_new_jsonl_file(path, records):
+    with open(path, "w", encoding="utf-8") as f:
+        for r in records:
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+        f.flush()
+
+def append_new_jsonl_file(path, records):
+    with open(path, "a", encoding="utf-8") as f:
+        for r in records:
+            f.write(json.dumps(r, ensure_ascii=False) + "\n")
+        f.flush()
+
+
+def has_complete_field(r):
+    """检查记录是否有完整的 image_info 字段"""
+    # 新增字段：r["image_info"]
+    if not isinstance(r, dict):
+        return False
+        
+    if "image_info" not in r:
+        return False
+    image_info = r["image_info"]
+    if not isinstance(image_info, dict):
+        return False
+    return ("is_portrait" in image_info and
+            "aesthetic_score" in image_info and
+            "aesthetic_note" in image_info)
+
+
+def split_has_complete_and_todo(input_records, completed_uid2info_dict, imagepath2info_dict, uid_key="uid", image_path_key="real_image_ref"):
+    """根据已有记录比对并校验字段完整性，拆分为交集（已有且完整）和差集（待处理）
+
+    返回：
+      - has_complete: 在输入中、在输出中且字段完整的记录（用输出中的版本）
+      - to_process: 需要处理的记录（用输入中的版本）
+    """
+    has_complete_results = []
+    to_process_records = []
+    
+    for r in input_records:
+        uid = r[uid_key]
+        image_path = r[image_path_key]
+        
+        if uid in completed_uid2info_dict and has_complete_field(completed_uid2info_dict[uid]):
+            # 已有的完整记录，本身就是从盘里读出来的，也建议 copy 一下避免污染源字典
+            has_complete_results.append(completed_uid2info_dict[uid])
+
+        # 一张图可能被多条记录使用
+        elif image_path in imagepath2info_dict and has_complete_field(imagepath2info_dict[image_path]):
+            # 命中图片缓存复用：必须深拷贝 r，否则多个 r 共享同一个 image_info 引用
+            r_copied = copy.deepcopy(r)
+            image_info = imagepath2info_dict[image_path]["image_info"]
+            r_copied["image_info"] = image_info
+            has_complete_results.append(r_copied)
+            
+        else:
+            # 待处理的差集，同样建议做个深拷贝再丢进去，防止后面并发处理时互相干扰
+            to_process_records.append(r)
+            
+    return has_complete_results, to_process_records
+
+
+# ---------------------------------------------------------------------------
+# 筛选工具函数
+# ---------------------------------------------------------------------------
+
+def filter_records(input_records, min_short_side, min_aesthetic_clip):
+    """按阈值筛选记录，返回 (满足条件的列表, 不满足条件的列表, 各类筛除统计)。
+    不满足条件的记录原样保留，由调用方直接写出——输入多少条，输出就多少条。
+
+    02 在 01 的基础上额外过滤 in_taxonomy=false 的记录（这些不需要判图）。
+    注意：同一张图只要有一条记录在体系内就得判，所以筛选是记录级的，不是图级的。
+    """
+    passed_records = []
+    filtered_out_records = []
+    filter_stats = {"non_human": 0, "short_side": 0, "aesthetic_clip": 0, "not_in_taxonomy": 0}
+    for r in input_records:
+        if not r.get("label", {}).get("is_human_centric"):
+            filter_stats["non_human"] += 1
+            filtered_out_records.append(r)
+        elif r.get("real_image_ref_info", {}).get("size", {}).get("short_side", 0) < min_short_side:
+            filter_stats["short_side"] += 1
+            filtered_out_records.append(r)
+        elif r.get("real_image_ref_info", {}).get("aesthetic_score", 0) < min_aesthetic_clip:
+            filter_stats["aesthetic_clip"] += 1
+            filtered_out_records.append(r)
+        elif not (r.get("classify_info") or {}).get("in_taxonomy"):
+            filter_stats["not_in_taxonomy"] += 1
+            filtered_out_records.append(r)
+        else:
+            passed_records.append(r)
+
+    log.info("阈值筛选：读入 %d 条", len(input_records))
+    log.info("  非人像               砍 %6d", filter_stats["non_human"])
+    log.info("  短边 < %-5d         砍 %6d", min_short_side, filter_stats["short_side"])
+    log.info("  CLIP美学 < %-5.2f     砍 %6d", min_aesthetic_clip, filter_stats["aesthetic_clip"])
+    log.info("  不在taxonomy体系内     砍 %6d", filter_stats["not_in_taxonomy"])
+    log.info("  保留                 %6d (%.2f%%)", len(passed_records),
+             len(passed_records) / max(len(input_records), 1) * 100)
+
+    return passed_records, filtered_out_records, filter_stats
+
+
+# ---------------------------------------------------------------------------
+# 跨 subset 去重
+# ---------------------------------------------------------------------------
+
+def load_subset_seen_uid2info_map(own_path, scan_root):
+    if not scan_root:
+        return {}
+        
+    seen_map = {}
+    target_name = Path(own_path).name  # 用 own_path 提取目标文件名（如 hc_labeled.jsonl）
+    
+    for p in sorted(Path(scan_root).rglob(target_name)):
+        n = n_skip = 0
+        with open(p, encoding="utf-8") as f:
+            for line in f:
+                if not line.strip():
+                    continue
+                r = json.loads(line)
+                # 冗余过滤（复制自 01，在 02 里不影响正确性但也不必要）：
+                # filter_records 已经把 in_taxonomy=false 的记录挡在 to_process_records 之外，
+                # 就算放进 seen_map，has_complete_field 也会因为缺 image_info 而把它们重新打回差集。
+                if not (r.get("classify_info") or {}).get("in_taxonomy"):
+                    n_skip += 1
+                    continue
+                uid = r.get("uid")
+                if uid:
+                    seen_map[uid] = r  # 存入字典，key 是 uid，value 是整条 r
+                    n += 1
+        
+        log.info("  读整个subset 产出 %s（收下 %d 条，跳过判 fail 的 %d 条，累计 %d 个键）", 
+                 p, n, n_skip, len(seen_map))
+                 
+    return seen_map
+
+
+def merge_and_deduplicate_uid_dicts(first_class_dict, second_class_dict):
+    """
+    合并两个 uid 字典并去重。
+    如果存在相同的 uid，以 existing_dict 为准。
+    """
+    # 先把优先级低的 second_class_dict 放进去，再用 first_class_dict 覆盖
+    # 这样如果有重复的 uid，first_class_dict 里的 value 会把前面的替换掉
+    merged_dict = {**second_class_dict, **first_class_dict}
+    return merged_dict
+
+
+# ---------------------------------------------------------------------------
+# 图级判定缓存：从已有输出文件读盘构建，不依赖单独缓存文件
+# ---------------------------------------------------------------------------
+
+def load_subset_seen_imagepath2info(own_path, scan_root, image_key="real_image_ref"):
+    """扫描 scan_root 底下所有 subset 的输出文件，构建 imageid -> image_info 映射。
+
+    每次运行都能重建，内容随各 subset 产出增加而增加。自己那份也包含在内（最后加载，
+    优先级最高）。
+    """
+    imageid2info_dict = {}
+    own = Path(own_path).resolve()
+
+    for p in sorted(Path(scan_root).rglob(Path(own_path).name)):
+        if p.resolve() == own:
+            continue
+        for r in load_jsonl_records(str(p)):
+            img_path = r.get(image_key)
+            if img_path and "image_info" in r and img_path not in imageid2info_dict:
+                imageid2info_dict[img_path] = r
+        log.info("  读 %s（图级缓存累计 %d 张）", p, len(imageid2info_dict))
+
+    if own.exists():
+        n_before = len(imageid2info_dict)
+        for r in load_jsonl_records(str(own)):
+            img_path = r.get(image_key)
+            if img_path and "image_info" in r:
+                imageid2info_dict[img_path] = r
+        log.info("  读自己 %s（覆盖优先，图级缓存累计 %d 张，新增 %d 张）",
+                 own, len(imageid2info_dict), len(imageid2info_dict) - n_before)
+
+    return imageid2info_dict
+
+
+# ---------------------------------------------------------------------------
+# LLM 分类
+# ---------------------------------------------------------------------------
+
+def verify_response(json_obj, **kwargs):
+    """校验判图回包。"""
+    def _as_score(v):
+        """把分数收成 1-10 的 int。模型爱回 "7"、7.0、7 三种写法，都收下。"""
+        if isinstance(v, bool):
+            return None
+        if isinstance(v, int):
+            return v
+        if isinstance(v, float) and v == int(v):
+            return int(v)
+        if isinstance(v, str):
+            try:
+                return _as_score(float(v.strip()))
+            except ValueError:
+                return None
+        return None
+    
+    if json_obj is None:
+        return False, None, "response is None or unparseable"
+    if not isinstance(json_obj, dict):
+        return False, None, (
+            "expected a JSON object, got {0}".format(type(json_obj).__name__))
+
+    if not str(json_obj.get("photo", "")).strip():
+        return False, None, (
+            "'photo' must describe what the picture actually shows, in plain "
+            "words, before any judgement")
+
+    if not isinstance(json_obj.get("is_portrait"), bool):
+        return False, None, "'is_portrait' must be true or false"
+    if not json_obj["is_portrait"] and not str(json_obj.get("portrait_note", "")).strip():
+        return False, None, (
+            "'is_portrait' is false — 'portrait_note' must say what the picture "
+            "really is and how small the person is in it")
+
+    score = _as_score(json_obj.get("aesthetic_score"))
+    if score is None or not SCORE_MIN <= score <= SCORE_MAX:
+        return False, None, (
+            "'aesthetic_score' must be a whole number from {0} to {1}; "
+            "{2} is 'neither beautiful nor ugly'".format(
+                SCORE_MIN, SCORE_MAX, (SCORE_MIN + SCORE_MAX) // 2))
+    json_obj["aesthetic_score"] = score
+    if not str(json_obj.get("aesthetic_note", "")).strip():
+        return False, None, (
+            "'aesthetic_note' must name what earns or costs it the score")
+
+    return True, json_obj, None
+
+def judge_one(image_path, engine):
+    """处理单条记录：调用 VLM 判断，返回 judge_info
+
+    输入：单条记录
+    输出：judge_info dict（失败抛异常）
+    """
+    """判一张图。失败抛异常。prompt 不带参数 —— 这一步只看图。"""
+    image_file = Path(image_path).name
+    log.info("→ %s", image_file)
+    return call_mllm_refine(
+        prompt=JUDGE_IMAGE_QUALITY_PROMPT,
+        image_paths=[str(image_path)],
+        engine=engine,
+        temperature=0.0,
+        post_verification_func=verify_response,
+    )
+    
+    
+# ---------------------------------------------------------------------------
+# main
+# ---------------------------------------------------------------------------
+
+def main():
+    ap = argparse.ArgumentParser(description="读图判人像质量")
+    ap.add_argument("--input_file", required=True,
+                    help="01 分类产出的 hc_labeled.jsonl")
+    ap.add_argument("--input_image_dir", required=True,
+                    help="图片根目录")
+    ap.add_argument("--output_file", required=True)
+    ap.add_argument("--output_scan_root", required=True,
+                    help="扫描根：递归找所有 subset 的 hc_labeled.jsonl，"
+                         "构建图级判定映射和跨 subset 去重。"
+                         "指到 <source_name> 那一层，与 --output_file 同源")
+    ap.add_argument("--image_key", default="real_image_ref",
+                    help="记录里存图片文件名的字段名")
+    ap.add_argument("--min_short_side", type=int, required=True,
+                    help="图片短边下限（像素）")
+    ap.add_argument("--min_aesthetic_clip", type=float, required=True,
+                    help="CLIP 美学分下限（1-10）")
+    ap.add_argument("--engine", default=ENGINE)
+    ap.add_argument("--worker", type=int, default=1,
+                    help="并发判图线程数")
+    ap.add_argument("--uid_key", default="uid", help="断点续传用的唯一键")
+    args = ap.parse_args()
+
+    # =====================================================================
+    # 原子写入：先写到临时文件，最后 rename
+    # =====================================================================
+    timestamp = int(time.time())
+    out_path_tmp = Path(f"{args.output_file}.tmp_{timestamp}")
+    out_path_tmp.parent.mkdir(parents=True, exist_ok=True)
+
+    log.info("临时输出文件: %s", out_path_tmp)
+    log.info("最终输出文件: %s", args.output_file)
+
+    # 1. 读取输入
+    log.info("读取输入文件...")
+    input_records = load_jsonl_records(args.input_file)
+    log.info("读入 %d 条记录", len(input_records))
+
+    # 2. 查找已有的结果，避免多次重复处理
+    # 2.1 读取输出文件已有的记录
+    log.info("读取输出文件已有记录...")
+    existing_output_uid2info_dict = load_jsonl_file_uid2info_map(args.output_file)
+    log.info("输出文件已有 %d 条记录", len(existing_output_uid2info_dict.keys()))
+    # 2.2 读取跨 subset 已有记录
+    log.info("读取输出文件跨 subset 已有记录...")
+    subset_seen_uid2info_dict = load_subset_seen_uid2info_map(args.output_file, args.output_scan_root)
+    log.info("输出文件跨 subset 已有 %d 条记录", len(subset_seen_uid2info_dict.keys()))
+    # 2.3 构建图级判定映射（扫描所有 subset 已有输出）
+    log.info("构建图级判定映射（扫描 %s）...", args.output_scan_root)
+    imagepath2info_dict = load_subset_seen_imagepath2info(args.output_file, args.output_scan_root, args.image_key)
+    log.info("图级判定映射：已有 %d 张", len(imagepath2info_dict))
+    # 2.4 合并已有 output 结果
+    merged_output_uid2info_dict = merge_and_deduplicate_uid_dicts(first_class_dict=existing_output_uid2info_dict, second_class_dict=subset_seen_uid2info_dict)
+    # 2.5 拆分交集（已有且完整）和差集（待处理）
+    has_complete_results, to_process_records = split_has_complete_and_todo(input_records, merged_output_uid2info_dict, imagepath2info_dict)
+    log.info("需要处理 %d 条记录", len(to_process_records))
+    # 2.6 【写文件】写入交集
+    log.info("写入交集（已有且完整的记录）...")
+    write_new_jsonl_file(out_path_tmp, has_complete_results)
+    log.info("已写入交集 %d 条", len(has_complete_results))
+
+    # 3. 处理没有见过的数据
+    # 3.1 阈值筛选 —— 不满足条件的原样写出，满足条件的才进入判图流程
+    passed_records, filtered_out_records, filter_stats = filter_records(
+        to_process_records, args.min_short_side, args.min_aesthetic_clip)
+    log.info("阈值筛选：保留 %d 条，筛掉 %d 条", len(passed_records), len(filtered_out_records))
+    # 3.2 【写文件】不满足条件的原样写出
+    log.info("写入没有通过筛选的记录 ...")
+    append_new_jsonl_file(out_path_tmp, filtered_out_records)
+    log.info("已写入没有通过筛选的记录 %d 条", len(filtered_out_records))
+
+    # =====================================================================
+    # 原子写入：rename 临时文件到最终文件
+    # =====================================================================
+    log.info("正在将临时文件重命名为最终文件...")
+    os.replace(str(out_path_tmp), args.output_file)
+    log.info("✓ 完成：%s", args.output_file)
+    
+    # 3.3 处理真-差集：按图去重，边判边追加写入，防止中途中断丢失数据
+    n_judged = 0
+    n_not_portrait = 0
+    hist = {}
+    lock = threading.Lock()
+
+    images_dir = Path(args.input_image_dir)
+    log.info("开始处理 %d 条记录...", len(passed_records))
+    with open(args.output_file, "a", encoding="utf-8") as fout:
+        # 并发判新图，边判边写
+        with ThreadPoolExecutor(max_workers=args.worker) as pool:
+            futures = {pool.submit(judge_one, images_dir / r[args.image_key], args.engine): r for r in passed_records}
+            for fut in as_completed(futures):
+                original_r = futures[fut]
+                try:
+                    image_info = fut.result()
+                except Exception as e:
+                    with lock:
+                        log.error("判图失败，原样写入，重跑会重判：%s: %s", type(e).__name__, e)
+                        # 【写文件】补救措施-模型崩了时，把这一批原始记录直接原样写进文件，保住总数不丢
+                        fout.write(json.dumps(original_r, ensure_ascii=False) + "\n")
+                        fout.flush()
+                    continue
+
+                with lock:
+                    n_judged += 1
+                    hist[image_info["aesthetic_score"]] = hist.get(image_info["aesthetic_score"], 0) + 1
+                    log.info("[%d/%d] %s  美感 %d — %s", n_judged, len(passed_records), Path(images_dir) / original_r[args.image_key], image_info["aesthetic_score"], image_info["aesthetic_note"])
+                    if not image_info["is_portrait"]:
+                        n_not_portrait += 1
+                        log.info("    不是人像: %s", image_info.get("portrait_note", ""))
+
+                    # 【写文件】处理完的数据写入
+                    # 新增字段：r["image_info"]
+                    original_r["image_info"] = image_info
+                    fout.write(json.dumps(original_r, ensure_ascii=False) + "\n")
+                    fout.flush()
+
+        
+    log.info("新判 %d 张图（其中不是人像 %d 张）", n_judged, n_not_portrait)
+    if hist:
+        log.info("美感分分布: %s", " ".join("{0}分×{1}".format(s, hist[s]) for s in sorted(hist)))
+            
+    log.info("→ %s", args.output_file)
+    log.info("总计输入：%d 条", len(input_records))
+    log.info("总计输出：%d 条（交集）+ %d 条（筛掉）+ %d 条（差集）= %d 条",
+             len(has_complete_results), len(filtered_out_records), len(passed_records),
+             len(has_complete_results) + len(filtered_out_records) + len(passed_records))
+    if len(input_records) == len(has_complete_results) + len(filtered_out_records) + len(passed_records):
+        log.info("输入输出数目匹配")
+    else:
+        log.info("输入输出数目不匹配！！！")
+
+
+
+if __name__ == "__main__":
+    main()

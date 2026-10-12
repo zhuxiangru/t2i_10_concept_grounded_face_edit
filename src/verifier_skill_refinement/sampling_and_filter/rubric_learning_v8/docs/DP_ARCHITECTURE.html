@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>新版 DP 架构图</title>
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}body{margin:0;background:#f2f5f9;color:#203348;font:17px/1.7 system-ui,-apple-system,"Segoe UI","Microsoft YaHei","Noto Sans CJK SC",sans-serif}main{max-width:1500px;margin:0 auto;padding:26px 22px 64px}nav{display:flex;flex-wrap:wrap;gap:10px 24px}a{color:#216595}h1{font-size:30px;margin:24px 0 8px}h2{font-size:23px;margin:0}p{margin:10px 0 20px}.muted{color:#596e82}.panel{padding:18px;margin:22px 0;background:#fff;border:1px solid #d8e2ec;border-radius:14px}.panel-head{display:flex;gap:16px;justify-content:space-between;align-items:center;flex-wrap:wrap}.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.zoom-button{font:inherit;font-size:15px;padding:6px 12px;color:#214b6c;background:#f4f8fc;border:1px solid #c6d8e6;border-radius:7px;cursor:pointer}.zoom-button:focus-visible{outline:3px solid #458dc1;outline-offset:2px}.viewport{overflow:auto;margin-top:16px;border-radius:9px;background:#fff}.diagram{display:block;width:100%;height:auto;max-width:none}.note{padding:14px 18px;background:#f0f6fc;border-left:4px solid #6b9dbf;border-radius:3px}.example-table{border-collapse:collapse;width:100%;margin:14px 0;font-size:16px}.example-table th,.example-table td{border:1px solid #d7e1eb;padding:10px 14px;text-align:left}.example-table th{background:#f0f5fa}.version{font-size:14px;color:#63778a}@media(max-width:700px){main{padding:18px 10px 38px}.panel{padding:10px}h1{font-size:25px}.diagram{min-width:960px}.example-table{font-size:14px}.example-table th,.example-table td{padding:8px}}@media print{body{background:#fff}nav,.actions{display:none}main{max-width:none;padding:0}.panel{break-inside:avoid;padding:0;border:0}.diagram{width:100%!important;min-width:0!important}.viewport{overflow:visible}h1{font-size:25px}}
+</style>
+</head>
+<body>
+<main>
+<nav><a href="DP_BOUNDARY_WORKFLOW_PLAN.html?v=DP-TAXONOMY-20260911-3">分类定义与旧 DP 去向</a><a href="RL_RUBRIC_EXPLAINED.html?v=HEP-20260911-2#hep">H → E → P 通俗讲解</a><a href="#workflow">跳到执行流程图</a></nav>
+<h1>新版 DP 架构图</h1>
+<p>先看第一张分类树，理解 rubric 检查什么；再看第二张流程图，理解这些检查怎样运行、怎样选图。</p>
+<p class="version">设计稿 · DP-ARCHITECTURE-20260911-1 · 对应 DP-TAXONOMY-20260911-3。现有评分代码尚未按此重建。</p>
+<section class="panel" id="taxonomy">
+<div class="panel-head"><h2>1. 分类树：五类检查内容</h2><div class="actions" data-diagram="taxonomy-image"><button class="zoom-button" type="button" data-mode="fit">适合宽度</button><button class="zoom-button" type="button" data-mode="actual">原始大小</button><button class="zoom-button" type="button" data-mode="in">放大</button><button class="zoom-button" type="button" data-mode="out">缩小</button><a href="DP_TAXONOMY_ARCHITECTURE.svg" download>下载 SVG</a></div></div>
+<div class="viewport"><img class="diagram" id="taxonomy-image" src="DP_TAXONOMY_ARCHITECTURE.svg?v=DP-ARCHITECTURE-20260911-1" width="1440" height="860" alt="分类树：人物自身 DP5、其他实体 DP4、场景关系 DP6、成像融合 DP9、输出规格 DP13；每类下具体检查项分别评分。"></div>
+<p class="note">“目标人物／其他人物”是对象角色；“该改／该保持”是任务要求。它们决定检查内容和分数用途，不另外增加一类重复评分。</p>
+</section>
+<section class="panel" id="workflow">
+<div class="panel-head"><h2>2. 执行流程：同一份成绩单 → H → E → P</h2><div class="actions" data-diagram="workflow-image"><button class="zoom-button" type="button" data-mode="fit">适合宽度</button><button class="zoom-button" type="button" data-mode="actual">原始大小</button><button class="zoom-button" type="button" data-mode="in">放大</button><button class="zoom-button" type="button" data-mode="out">缩小</button><a href="DP_WORKFLOW_ARCHITECTURE.svg" download>下载 SVG</a></div></div>
+<div class="viewport"><img class="diagram" id="workflow-image" src="DP_WORKFLOW_ARCHITECTURE.svg?v=DP-ARCHITECTURE-20260911-1" width="1440" height="1000" alt="共同检查清单，逐候选独立完成五类检查，结合六种证据和复核，生成检查成绩单；H 确认合格，E 保留编辑质量近优者，P 选择保持质量最高者。"></div>
+<p class="muted">实线表示主要流程，虚线表示补充证据和复核。新增必要检查项时，更新本组共同清单并补查其他候选，保持比较标准一致。</p>
+</section>
+<section class="panel" id="dp13">
+<h2>DP13 的“直接读取尺寸”是什么意思</h2>
+<p>程序读取原图和输出图<strong>未经显示缩放的实际宽、高</strong>，计算宽高比，再与明确的输出要求核对。例如：</p>
+<table class="example-table">
+<thead><tr><th>原图 → 输出图</th><th>输出要求</th><th>DP13 如何判断</th></tr></thead>
+<tbody>
+<tr><td>1024×1024 → 768×768</td><td>只要求保持 1:1，没有固定分辨率要求</td><td>宽高比检查通过；不能仅因分辨率变小判错</td></tr>
+<tr><td>1024×1024 → 1024×768</td><td>明确要求保持 1:1</td><td>输出变成 4:3，不符合比例要求</td></tr>
+<tr><td>1024×1024 → 768×768</td><td>明确要求输出 1024×1024</td><td>比例符合，但像素尺寸不符合要求</td></tr>
+</tbody>
+</table>
+<p class="note">DP13 通过，只说明相应的文件规格检查通过。画面是否裁切、人物是否缩小、内容是否清晰，仍分别由 DP6、DP9 等检查。</p>
+</section>
+</main>
+<script>
+document.querySelectorAll(".actions").forEach(function(group){
+  var img=document.getElementById(group.dataset.diagram);
+  group.querySelectorAll("button").forEach(function(button){
+    button.addEventListener("click",function(){
+      var mode=button.dataset.mode;
+      if(mode==="fit"){img.style.width="100%";img.style.minWidth="0";return;}
+      img.style.minWidth="0";
+      var base=img.naturalWidth||1440;
+      var current=img.getBoundingClientRect().width;
+      var next=mode==="actual"?base:current*(mode==="in"?1.25:0.8);
+      img.style.width=Math.max(480,Math.min(3600,next))+"px";
+    });
+  });
+});
+</script>
+</body>
+</html>

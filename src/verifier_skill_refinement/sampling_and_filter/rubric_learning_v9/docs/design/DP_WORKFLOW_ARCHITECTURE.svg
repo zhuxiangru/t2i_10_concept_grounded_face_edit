@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1000" viewBox="0 0 1440 1000" role="img" aria-labelledby="title desc">
+<title id="title">新版 rubric 工作流</title><desc id="desc">先按原图、指令建立共同检查清单，再对每张候选独立生成证据、完成五类适用检查、核对结果。结果经 H 合格门控、E 编辑质量筛选、P 保持质量选择。</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#587087"/></marker></defs>
+<style>text{font-family:system-ui,-apple-system,"Segoe UI","Microsoft YaHei","Noto Sans CJK SC",sans-serif;fill:#1b3045} .title{font-size:32px;font-weight:700}.section{font-size:25px;font-weight:700}.heading{font-size:23px;font-weight:650}.body{font-size:20px}.small{font-size:18px;fill:#496176}.muted{font-size:18px;fill:#63798c}.tag{font-size:18px;font-weight:650;fill:#286b99}.line{fill:none;stroke:#587087;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}</style>
+<rect width="1440" height="1000" fill="#ffffff"/>
+<text x="44" y="56" class="title" text-anchor="start">执行流程：检查一次，复用结果完成 H → E → P</text>
+<text x="44" y="94" class="small" text-anchor="start">静态部分固定共同要求；动态部分逐图定位、补充证据和复核。Judge 不比较其他候选。</text>
+<rect x="48" y="145" width="392" height="211" rx="16" fill="#f5f8fc" stroke="#d5e0ea" stroke-width="1.5"/>
+<rect x="524" y="145" width="392" height="211" rx="16" fill="#f5f8fc" stroke="#d5e0ea" stroke-width="1.5"/>
+<rect x="1000" y="145" width="392" height="211" rx="16" fill="#f5f8fc" stroke="#d5e0ea" stroke-width="1.5"/>
+<text x="76" y="182" class="heading" text-anchor="start">① 静态：共同检查清单</text>
+<text x="76" y="226" class="body" text-anchor="start">原图＋指令＋任务模板</text>
+<text x="76" y="264" class="body" text-anchor="start">明确对象、属性和改变程度</text>
+<text x="76" y="302" class="body" text-anchor="start">逐项约定必查范围与 H/E/P 用途</text>
+<text x="76" y="335" class="small" text-anchor="start">同组所有候选使用相同清单</text>
+<text x="552" y="182" class="heading" text-anchor="start">② 动态：逐候选独立评价</text>
+<text x="552" y="226" class="body" text-anchor="start">当前候选＋原图＋共同要求</text>
+<text x="552" y="264" class="body" text-anchor="start">完成五个主类的适用检查项</text>
+<text x="552" y="302" class="body" text-anchor="start">视觉项由 Judge 结合证据评价</text>
+<text x="552" y="335" class="small" text-anchor="start">DP13 由程序读取尺寸等信息</text>
+<text x="1028" y="182" class="heading" text-anchor="start">③ 每张图的检查成绩单</text>
+<text x="1028" y="226" class="body" text-anchor="start">每项：质量分＋状态＋依据</text>
+<text x="1028" y="264" class="body" text-anchor="start">合并重复证据，核对必查项</text>
+<text x="1028" y="302" class="body" text-anchor="start">保留未知、调用失败和不适用</text>
+<text x="1028" y="335" class="small" text-anchor="start">复核或人工改分后，重新汇总</text>
+<path d="M 440 248 H 516" class="line" marker-end="url(#arrow)"/>
+<path d="M 916 248 H 992" class="line" marker-end="url(#arrow)"/>
+<rect x="48" y="402" width="392" height="163" rx="16" fill="#faf8f1" stroke="#e2d8b8" stroke-width="1.5"/>
+<text x="76" y="439" class="heading" text-anchor="start">工作流里的旧 DP</text>
+<text x="76" y="477" class="body" text-anchor="start">DP11：可靠性复核</text>
+<text x="76" y="512" class="body" text-anchor="start">DP12：局部放大与上下文</text>
+<text x="76" y="547" class="body" text-anchor="start">DP14：全流程记录不确定性</text>
+<rect x="524" y="402" width="392" height="206" rx="16" fill="#f3f7fb" stroke="#d5e0ea" stroke-width="1.5"/>
+<text x="552" y="439" class="heading" text-anchor="start">共享视觉证据</text>
+<text x="552" y="477" class="body" text-anchor="start">50% 叠图 · 差异热力图</text>
+<text x="552" y="512" class="body" text-anchor="start">明暗变化 · 色彩变化</text>
+<text x="552" y="547" class="body" text-anchor="start">Canny 黑底 · Canny 叠原图</text>
+<text x="552" y="582" class="small" text-anchor="start">按需定位、放大和复核</text>
+<path d="M 720 402 V 364" class="line" marker-end="url(#arrow)" stroke-dasharray="7 6"/>
+<path d="M 440 484 H 516" class="line" marker-end="url(#arrow)" stroke-dasharray="7 6"/>
+<path d="M 1196 356 V 389 H 946 V 514 H 924" class="line" marker-end="url(#arrow)" stroke-dasharray="7 6"/>
+<text x="1120" y="382" class="small" text-anchor="middle">需补查时</text>
+<path d="M 1360 356 V 654 H 244 V 690" class="line" marker-end="url(#arrow)"/>
+<text x="1010" y="641" class="small" text-anchor="start">同一份结果进入以下三步</text>
+<rect x="48" y="698" width="392" height="185" rx="16" fill="#edf8f2" stroke="#b8d9c7" stroke-width="1.5"/>
+<rect x="524" y="698" width="392" height="185" rx="16" fill="#edf8f2" stroke="#b8d9c7" stroke-width="1.5"/>
+<rect x="1000" y="698" width="392" height="185" rx="16" fill="#edf8f2" stroke="#b8d9c7" stroke-width="1.5"/>
+<text x="76" y="737" class="heading" text-anchor="start">H｜先确认合格</text>
+<text x="76" y="777" class="body" text-anchor="start">已确认硬性不达标 → 0</text>
+<text x="76" y="815" class="body" text-anchor="start">无否决，但有必查未知 → ?</text>
+<text x="76" y="853" class="body" text-anchor="start">检查完整、硬要求通过 → 1</text>
+<text x="552" y="737" class="heading" text-anchor="start">E｜编辑质量</text>
+<text x="552" y="777" class="body" text-anchor="start">编辑侧检查项取等权平均</text>
+<text x="552" y="815" class="body" text-anchor="start">在 H=1 的候选中</text>
+<text x="552" y="853" class="body" text-anchor="start">保留 E 接近最高的一批</text>
+<text x="1028" y="737" class="heading" text-anchor="start">P｜保持质量</text>
+<text x="1028" y="777" class="body" text-anchor="start">保持侧检查项取等权平均</text>
+<text x="1028" y="815" class="body" text-anchor="start">在 E 留下的候选中</text>
+<text x="1028" y="853" class="body" text-anchor="start">选择 P 最高者，允许并列</text>
+<path d="M 440 796 H 516" class="line" marker-end="url(#arrow)"/>
+<text x="482" y="781" class="small" text-anchor="middle">H=1</text>
+<path d="M 916 796 H 992" class="line" marker-end="url(#arrow)"/>
+<text x="48" y="925" class="body" text-anchor="start">H=0 不进入选择；H=? 先复核。没有合格图时不强行产生 winner。</text>
+<text x="48" y="966" class="small" text-anchor="start">H/E/P 使用已有检查分数，不新增三次模型评分；E 的近优容差和各硬门槛仍需人工例子校准。</text>
+</svg>

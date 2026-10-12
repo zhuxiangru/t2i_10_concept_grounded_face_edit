@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A 轮 · 原子检查项标注</title>
+<style>
+:root{--bg:#f3f5f8;--paper:#fff;--ink:#1b2939;--muted:#617286;--line:#d8e0e9;--accent:#17649c;--soft:#eaf3fb;--good:#197147;--bad:#b03b31;--warn:#936000}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:14px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select,textarea{font:inherit;color:inherit}button,select{border:1px solid var(--line);border-radius:6px;background:white;padding:6px 10px}button{cursor:pointer}button:hover{border-color:var(--accent);background:var(--soft)}button:disabled{opacity:.45;cursor:default}.primary{background:var(--accent);color:white;border-color:var(--accent)}.primary:hover{background:#125580}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #69a9dc;outline-offset:2px}header{padding:13px 20px;border-bottom:1px solid var(--line);background:white}.toolbar,.nav,.row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.toolbar{max-width:1700px;margin:auto}.toolbar h1{font-size:20px;margin:0 auto 0 0}.subtle{font-size:12px;color:var(--muted)}#saveState{min-width:135px}main{max-width:1740px;margin:auto;padding:14px 20px 35px}.nav{margin-bottom:10px}.nav label{font-weight:600}#groupSelect{max-width:430px;min-width:180px}#progress{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted)}.notice{padding:9px 13px;border:1px solid #bfd4e7;background:var(--soft);border-radius:6px;margin-bottom:12px}.notice[hidden]{display:none}.notice.error{background:#fff0ed;border-color:#e1aea5;color:#842a23}.help{border:1px solid var(--line);border-radius:7px;background:white;padding:9px 12px;margin-bottom:12px}.help summary{cursor:pointer;font-weight:600}.help p{margin:7px 0}.workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(420px,.87fr);gap:14px;align-items:start}.visual{position:sticky;top:10px;min-width:0}.panel{background:white;border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:12px}h2{font-size:15px;margin:0 0 8px}.instruction{margin:0;white-space:pre-wrap}.paths{font-size:11px;word-break:break-all;color:var(--muted);margin-top:8px}.image-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.image-cell{margin:0;min-width:0}.image-cell figcaption{font-size:12px;font-weight:600;margin-bottom:5px}.image-cell img{display:block;background:#edf0f4;width:100%;height:min(33vw,390px);object-fit:contain;border-radius:5px;cursor:zoom-in}.dimensions{font-variant-numeric:tabular-nums;color:var(--muted);font-size:11px}.image-error{font-size:12px;color:var(--bad);overflow-wrap:anywhere}.image-error[hidden]{display:none}.viz-tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}.viz-tabs button{font-size:12px;padding:4px 8px}.viz-tabs button.active{color:white;background:var(--accent);border-color:var(--accent)}.viz-image{width:100%;height:min(23vw,260px);object-fit:contain;background:#0d1118;border-radius:5px;cursor:zoom-in;display:block}.viz-hint{font-size:12px;color:var(--muted);margin-top:6px}#imageWarning{color:var(--warn);font-size:12px;margin-top:6px}.check-head{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}.check-head h2{margin:0}#checkList{display:grid;gap:10px}.check{border:1px solid var(--line);border-left:4px solid #bdc9d6;border-radius:7px;background:white;padding:11px;scroll-margin-top:15px}.check[data-state=pass]{border-left-color:var(--good)}.check[data-state=fail]{border-left-color:var(--bad)}.check[data-state=unknown],.check[data-state=needs_review],.check[data-state=error]{border-left-color:var(--warn)}.check-title{display:flex;justify-content:space-between;align-items:start;gap:10px}.check-title h3{font-size:15px;line-height:1.5;margin:0}.check-id{font-size:11px;color:var(--muted);font-family:ui-monospace,monospace}.badge{display:inline-block;white-space:nowrap;padding:1px 6px;border:1px solid var(--line);border-radius:4px;font-size:11px;color:var(--muted);background:#f8fafc}.badge.modify{color:#8a4a10;background:#fff3e6}.badge.keep{color:#20633e;background:#ebf7ee}.expectation{margin:8px 0;font-size:13px}.definition{font-size:12px;color:var(--muted);margin-bottom:8px}.definition summary{cursor:pointer}.definition p{margin:5px 0}.fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}.field select,.field input,.field textarea{width:100%;padding:6px 8px;border:1px solid #bac7d5;border-radius:5px;background:white}.field textarea{resize:vertical;min-height:62px}.span2{grid-column:1/-1}.evidence-refs{display:flex;gap:5px 11px;flex-wrap:wrap}.evidence-refs label{display:inline-flex;align-items:center;gap:3px;font-size:12px;cursor:pointer}.evidence-refs input{width:auto}.ev-title{font-size:12px;color:var(--muted);margin:8px 0 4px}.defect-row{display:flex;gap:5px}.defect-row button{white-space:nowrap;font-size:12px}.boundary{margin-top:9px;font-size:12px}.boundary summary{cursor:pointer;color:var(--accent)}.boundary .fields{margin-top:7px}.completion{font-size:11px;color:var(--muted);margin-top:7px}.completion.complete{color:var(--good)}.empty{padding:28px;text-align:center;color:var(--muted);background:white;border:1px solid var(--line);border-radius:7px}.footer-help{font-size:12px;color:var(--muted);margin-top:14px}.candidate-note textarea{width:100%;min-height:65px;border:1px solid var(--line);border-radius:5px;padding:7px;resize:vertical}dialog{max-width:98vw;width:1500px;max-height:96vh;border:0;border-radius:8px;padding:12px;background:#121925;color:#e9eff5}dialog::backdrop{background:#000c}.zoom-toolbar{display:flex;align-items:center;gap:8px;margin-bottom:10px}.zoom-toolbar strong{margin-right:auto}.zoom-scroll{overflow:auto;max-height:80vh;display:flex;align-items:flex-start;gap:12px}.zoom-scroll img{min-width:0;max-width:100%;max-height:78vh;object-fit:contain}.zoom-scroll.pair img{width:calc(50% - 6px)}.zoom-scroll.actual{display:block}.zoom-scroll.actual img{width:auto;max-width:none;max-height:none}a{color:var(--accent)}[hidden]{display:none!important}@media(max-width:1120px){.workspace{grid-template-columns:1fr}.visual{position:static}.image-cell img{height:44vw;max-height:440px}.viz-image{height:260px}.fields{grid-template-columns:1fr 1fr}}@media(max-width:600px){main{padding:12px}.toolbar h1{width:100%}.toolbar{gap:6px}header{padding:12px}.fields{grid-template-columns:1fr}.span2{grid-column:1}#groupSelect{width:100%;max-width:100%}#progress{margin-left:0;width:100%}.image-cell img{height:48vw}.check{padding:9px}}
+</style>
+</head>
+<body>
+<header><div class="toolbar">
+<h1>A 轮 · 原子检查项标注</h1>
+<span class="subtle" id="saveState" role="status">浏览器本地保存</span>
+<button class="primary" id="exportJsonlBtn">导出标注 JSONL</button>
+<button id="exportJsonBtn">备份进度 JSON</button>
+<button id="importBtn">导入进度</button>
+<input id="importFile" type="file" accept=".json,.jsonl,application/json" hidden>
+</div></header>
+<main>
+<div class="nav">
+<label for="groupSelect">任务</label><select id="groupSelect"></select>
+<button id="prevCandidate">上一张</button>
+<label for="candidateSelect">候选</label><select id="candidateSelect"></select>
+<button id="nextCandidate">下一张</button><button id="nextPending">下一个未完成</button>
+<span id="progress"></span>
+</div>
+<div id="notice" class="notice" role="status" hidden></div>
+<details class="help"><summary>怎么标：逐项选择状态，写一句看到的事实，再勾选用到的证据</summary>
+<p>每次只比较原图与当前候选。先从第一组 gen1 开始；可以先标各组 gen1–gen3，再继续其余候选。</p>
+<p><b>符合 / 不符合</b>：能判断是否满足本项期望。<b>无法判断</b>：图像证据不足。<b>待复核</b>：定义、范围或结论有歧义。<b>工具错误</b>：加载或工具失败妨碍判断。<b>不适用</b>：必须符合本项预先写明的适用条件，并说明原因。</p>
+<p>选择状态不代表已经标完；每项还需填写适用性、事实理由及实际使用的证据。未知、待复核、工具错误都可作为完整记录提交，质量分始终为空。</p>
+<p>同一候选的同一缺陷可复用编号。检查项太粗、重复或遗漏时，在“检查项边界建议”中反馈。当前清单是试点草案；H/E/P 和数值评分留待后续。</p>
+<p>自动保存仅存在当前浏览器和访问地址中。换浏览器或端口前用“备份进度 JSON”；完成后把“标注 JSONL”交给我。</p>
+</details>
+<div class="workspace">
+<div class="visual">
+<section class="panel"><h2>编辑指令</h2><p class="instruction" id="instruction"></p><details class="paths"><summary>样本编号与路径</summary><div id="paths"></div></details></section>
+<section class="panel"><div class="check-head"><h2 id="candidateTitle">原图与当前候选</h2><button id="zoomPair">并排放大</button></div><div class="image-grid" id="compare"></div><div id="imageWarning"></div></section>
+<section class="panel"><h2>六种共享证据</h2><div class="viz-tabs" id="vizTabs"></div><div id="evidenceView"></div><div class="viz-hint" id="vizHint"></div><div class="viz-hint" id="alignmentHint"></div></section>
+</div>
+<div class="annotation">
+<div class="check-head"><h2>检查项 <span class="subtle" id="checkProgress"></span></h2><select id="filterSelect" aria-label="筛选检查项"><option value="all">全部检查项</option><option value="unmarked">未完成</option><option value="review">待复核 / 无法判断 / 错误</option></select></div>
+<div id="checkList"></div>
+<details class="panel candidate-note" style="margin-top:12px"><summary>本候选的遗漏或其他备注</summary><textarea id="candidateNote" aria-label="候选备注" placeholder="记录清单尚未覆盖的事实；本轮不在某一候选临时加项。"></textarea></details>
+<div class="footer-help">进度统计的是填写完整度。所有候选沿用本组同一份清单，导出会保留未标记录，score / severity / confidence 均为 null。</div>
+<button id="resetCandidate" style="margin-top:12px;color:var(--bad)">清空当前候选的标注</button>
+</div>
+</div>
+</main>
+<dialog id="zoom"><div class="zoom-toolbar"><strong id="zoomTitle">放大查看</strong><button id="actualSize">原始像素查看</button><button id="closeZoom">关闭（Esc）</button></div><div id="zoomImages" class="zoom-scroll"></div></dialog>
+<script>
+'use strict';
+const DATA = __ATOMIC_DATA__;
+const GROUPS = DATA.groups, CHECKS = DATA.checks_by_group;
+const STORE_KEY = 'rubric_v7_atomic_a_v2_' + DATA.dataset_signature;
+const EVIDENCE = [
+ {key:'blend',label:'50% 叠图',hint:'原图与候选各占 50%；重影提示差异，也可能来自授权编辑。'},
+ {key:'heatmap',label:'差异热力图',hint:'越亮表示本对图像的像素差异越大。按每对最大差异归一化，不能跨候选按颜色亮度排序。'},
+ {key:'lightness',label:'明暗变化',hint:'红色：候选更亮；蓝色：候选更暗；黑色：接近不变。明暗变化不能直接证明肤色违规。'},
+ {key:'chroma',label:'色彩变化',hint:'Lab 色度差异越大越亮；需要结合原图、指令和实际肤色判断。'},
+ {key:'canny_black',label:'Canny 黑底',hint:'红色：原图边缘；青色：候选边缘；白色：重合边缘。'},
+ {key:'canny_src',label:'Canny 叠原图',hint:'在暗化的原图上显示边缘：红色为原图，青色为候选，白色为重合。'},
+];
+const REF_TYPES = [{key:'source',label:'原图'},{key:'target',label:'当前候选'},...EVIDENCE];
+const STATUSES = [['','未标'],['pass','符合'],['fail','不符合'],['unknown','无法判断'],['needs_review','待复核'],['error','工具错误'],['not_applicable','不适用']];
+const APPLICABILITY = [['','未判断'],['applicable','适用'],['unclear','适用范围待确认'],['not_applicable','不适用']];
+const BOUNDARY = [['','未记录'],['keep','边界清楚'],['split','建议拆分'],['merge','建议合并'],['remove','建议移除'],['unclear','定义不清']];
+const MODES = {modify:'M · 需要改变',keep:'K · 需要保持',flexible:'F · 允许范围内变化'};
+const $ = id => document.getElementById(id);
+const esc = x => String(x ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const keyFor = (gid,cid,id) => [gid,cid,id].join('|||');
+const noteKey = (gid,cid) => [gid,cid].join('|||');
+let state = Object.create(null), notes = Object.create(null), groupIndex=0, candidateIndex=0, filter='all', vizMode='blend';
+let storageBlocked=false, loadProblem='', conflictingTab=false;
+const ENTRIES=[], ENTRY_MAP=new Map();
+for(const g of GROUPS) for(const c of g.candidates) for(const item of CHECKS[g.group_id]) {
+ const entry={g,c,item,key:keyFor(g.group_id,c.candidate_id,item.check_id)};
+ ENTRIES.push(entry); ENTRY_MAP.set(entry.key,entry);
+}
+const group=()=>GROUPS[groupIndex];
+const candidate=()=>group().candidates[candidateIndex];
+const checks=()=>CHECKS[group().group_id];
+const blank=()=>({applicability:'',status:'',reason:'',evidence_refs:[],atomic_defect_id:'',item_boundary:'',boundary_note:'',updated_at:null});
+const readRow=key=>state[key]||blank();
+const currentKey=id=>keyFor(group().group_id,candidate().candidate_id,id);
+const currentRow=id=>readRow(currentKey(id));
+function mutableRow(id){const key=currentKey(id);if(!state[key])state[key]=blank();return state[key];}
+function message(text,error=false){$('notice').textContent=text;$('notice').classList.toggle('error',error);$('notice').hidden=!text;}
+function imageSrc(path){return location.protocol==='file:'?new URL('file://'+path).href:'img?p='+encodeURIComponent(path);}
+function diagSrc(g,c,kind){return 'viz?src='+encodeURIComponent(g.src_path)+'&tgt='+encodeURIComponent(c.tgt_path)+'&kind='+encodeURIComponent(kind);}
+function evidenceId(g,c,type){return g.group_id+'::'+c.candidate_id+'::'+type;}
+function rowProblems(r){
+ const p=[];
+ if(!r.status)p.push('状态');
+ if(!r.applicability)p.push('适用性');
+ if(r.status==='not_applicable'&&r.applicability!=='not_applicable')p.push('不适用状态需对应不适用范围');
+ if(r.applicability==='not_applicable'&&r.status!=='not_applicable')p.push('不适用范围需对应不适用状态');
+ if(['pass','fail'].includes(r.status)&&r.applicability!=='applicable')p.push('符合/不符合需要明确适用');
+ if(!r.reason.trim())p.push('事实理由');
+ if(r.status&&!['error','needs_review'].includes(r.status)&&!r.evidence_refs.length)p.push('实际使用的证据');
+ if(r.status==='fail'&&!r.atomic_defect_id.trim())p.push('缺陷编号');
+ if(r.status!=='fail'&&r.atomic_defect_id.trim())p.push('缺陷编号仅供已确认失败项使用');
+ if(r.item_boundary&&r.item_boundary!=='keep'&&!r.boundary_note.trim())p.push('边界建议说明');
+ return p;
+}
+const complete=r=>rowProblems(r).length===0;
+function recordFor(entry){
+ const {g,c,item,key}=entry,r=readRow(key);
+ return {schema_version:2,annotation_round:'A',dataset_signature:DATA.dataset_signature,checklist_version:DATA.checklist_version,
+  group_id:g.group_id,candidate_id:c.candidate_id,source_uid:g.source_uid,src_path:g.src_path,tgt_path:c.tgt_path,
+  source_size:g.source_size,target_size:c.target_size,instruction:g.instruction,...item,
+  applicability_rule:item.applicability,applicability:r.applicability||null,status:r.status||null,
+  score:null,severity:null,confidence:null,reason:r.reason,evidence_refs:r.evidence_refs.map(t=>evidenceId(g,c,t)),
+  atomic_defect_id:r.atomic_defect_id||null,annotation_complete:complete(r),item_boundary:r.item_boundary||null,
+  boundary_note:r.boundary_note,candidate_note:notes[noteKey(g.group_id,c.candidate_id)]||'',updated_at:r.updated_at};
+}
+function allRecords(){return ENTRIES.map(recordFor);}
+function backup(){return {schema_version:2,annotation_round:'A',dataset_signature:DATA.dataset_signature,checklist_version:DATA.checklist_version,
+ exported_at:new Date().toISOString(),view:{groupIndex,candidateIndex,filter,vizMode},records:allRecords(),
+ evidence_catalog:GROUPS.flatMap(g=>g.candidates.map(c=>({group_id:g.group_id,candidate_id:c.candidate_id,src_path:g.src_path,tgt_path:c.tgt_path,
+ source_size:g.source_size,target_size:c.target_size,diagnostic_alignment:'target_resized_to_source_grid_no_registration',
+ evidence:REF_TYPES.map(t=>({evidence_id:evidenceId(g,c,t.key),type:t.key}))}))) };}
+function save(){
+ if(storageBlocked||conflictingTab)return;
+ try{localStorage.setItem(STORE_KEY,JSON.stringify(backup()));$('saveState').textContent='已自动保存到本浏览器';}
+ catch(e){storageBlocked=true;$('saveState').textContent='本地保存不可用';message('浏览器未能保存进度，请用“备份进度 JSON”保存本次填写。'+e.message,true);}
+}
+function validChoice(value,choices,name){if(value!=null&&!choices.some(([k])=>k===value))throw Error(name+' 值无效');return value||'';}
+function stringValue(value,name){if(value==null)return '';if(typeof value!=='string')throw Error(name+' 必须是文本');return value;}
+function parseRecords(text){
+ let parsed;
+ try{parsed=JSON.parse(text);}catch(_){try{parsed=text.trim().split(/\r?\n/).filter(s=>s.trim()).map(s=>JSON.parse(s));}catch(e){throw Error('文件不是有效的 JSON 或 JSONL。');}}
+ if(Array.isArray(parsed))return {records:parsed,view:null};
+ if(!parsed||!Array.isArray(parsed.records))throw Error('进度文件缺少 records。');
+ if(parsed.dataset_signature!==DATA.dataset_signature||parsed.schema_version!==2)throw Error('文件的样本或检查项版本与本页不同，不能直接导入。');
+ return parsed;
+}
+function validateRecords(records){
+ const incoming=Object.create(null),incomingNotes=Object.create(null),seen=new Set();
+ if(!records.length)throw Error('文件没有标注记录。');
+ for(const x of records){
+  if(!x||typeof x!=='object')throw Error('存在无效记录。');
+  if(x.dataset_signature!==DATA.dataset_signature||x.checklist_version!==DATA.checklist_version||x.schema_version!==2)throw Error('记录版本与当前清单不一致。');
+  const key=keyFor(x.group_id,x.candidate_id,x.check_id),e=ENTRY_MAP.get(key);
+  if(!e)throw Error('存在未知的组、候选或检查项：'+key);
+  if(seen.has(key))throw Error('重复标注记录：'+key);seen.add(key);
+  if(x.instruction!==e.g.instruction||x.expectation!==e.item.expectation||x.src_path!==e.g.src_path||x.tgt_path!==e.c.tgt_path)throw Error('记录的指令、期望或图片引用发生变化：'+key);
+  if(x.score!=null||x.severity!=null||x.confidence!=null)throw Error('A 轮记录的 score、severity、confidence 必须为空。');
+  const r=blank();r.status=validChoice(x.status,STATUSES,'status');r.applicability=validChoice(x.applicability,APPLICABILITY,'applicability');
+  r.item_boundary=validChoice(x.item_boundary,BOUNDARY,'item_boundary');
+  for(const f of ['reason','atomic_defect_id','boundary_note'])r[f]=stringValue(x[f],f);
+  if(!Array.isArray(x.evidence_refs))throw Error('evidence_refs 必须是列表。');
+  r.evidence_refs=[...new Set(x.evidence_refs.map(id=>{const t=REF_TYPES.find(t=>evidenceId(e.g,e.c,t.key)===id);if(!t)throw Error('证据引用不属于当前候选。');return t.key;}))];
+  r.updated_at=stringValue(x.updated_at,'updated_at')||null;
+  if((r.status==='not_applicable')!==(r.applicability==='not_applicable'))throw Error('不适用的状态与范围不一致。');
+  if(['pass','fail'].includes(r.status)&&r.applicability!=='applicable')throw Error('符合或不符合必须明确适用。');
+  if(r.atomic_defect_id&&r.status!=='fail')throw Error('只有已确认的失败项可以关联缺陷编号。');
+  incoming[key]=r;
+  const nk=noteKey(e.g.group_id,e.c.candidate_id),note=stringValue(x.candidate_note,'candidate_note');
+  if(Object.hasOwn(incomingNotes,nk)&&incomingNotes[nk]!==note)throw Error('同一候选的备注不一致。');incomingNotes[nk]=note;
+ }
+ return {incoming,incomingNotes};
+}
+function applyView(v){if(!v)return;
+ if(Number.isInteger(v.groupIndex)&&v.groupIndex>=0&&v.groupIndex<GROUPS.length)groupIndex=v.groupIndex;
+ if(Number.isInteger(v.candidateIndex)&&v.candidateIndex>=0&&v.candidateIndex<group().candidates.length)candidateIndex=v.candidateIndex;
+ if(['all','unmarked','review'].includes(v.filter))filter=v.filter;
+ if(EVIDENCE.some(x=>x.key===v.vizMode))vizMode=v.vizMode;
+}
+function load(){
+ try{const text=localStorage.getItem(STORE_KEY);if(!text)return;const p=parseRecords(text),v=validateRecords(p.records);state=v.incoming;notes=v.incomingNotes;applyView(p.view);}
+ catch(e){storageBlocked=true;loadProblem='原有进度未能读取，已暂停覆盖保存。可先导出原有备份再继续。'+e.message;}
+}
+function edited(id){mutableRow(id).updated_at=new Date().toISOString();save();updateProgress();}
+function setField(id,field,value){
+ const r=mutableRow(id);r[field]=value;
+ if(field==='applicability'){
+  if(value==='not_applicable'){r.status='not_applicable';r.atomic_defect_id='';}
+  else if(r.status==='not_applicable')r.status='';
+  if(value!=='applicable'&&['pass','fail'].includes(r.status)){r.status='needs_review';r.atomic_defect_id='';}
+  renderChecks();
+ }
+ edited(id);
+}
+function setStatus(id,value){
+ const r=mutableRow(id);r.status=value;
+ if(value==='not_applicable')r.applicability='not_applicable';
+ else if(['pass','fail'].includes(value))r.applicability='applicable';
+ else if(!r.applicability||r.applicability==='not_applicable')r.applicability=value?'applicable':'';
+ if(value!=='fail')r.atomic_defect_id='';
+ edited(id);renderChecks();
+}
+function toggleEvidence(id,type,checked){const r=mutableRow(id),s=new Set(r.evidence_refs);if(checked)s.add(type);else s.delete(type);r.evidence_refs=[...s];edited(id);}
+function newDefect(id){const r=mutableRow(id);if(r.status!=='fail')return;
+ const prefix=group().group_id+'::'+candidate().candidate_id+'::D',used=new Set(checks().map(i=>currentRow(i.check_id).atomic_defect_id));let n=1;
+ while(used.has(prefix+String(n).padStart(2,'0')))n++;
+ r.atomic_defect_id=prefix+String(n).padStart(2,'0');edited(id);renderChecks();
+}
+function countFor(g,c){const items=CHECKS[g.group_id];return items.filter(i=>complete(readRow(keyFor(g.group_id,c.candidate_id,i.check_id)))).length;}
+function updateProgress(){
+ const done=ENTRIES.filter(e=>complete(readRow(e.key))).length;
+ $('progress').textContent='已完整记录 '+done+' / '+ENTRIES.length+' 项 · 40 张候选'.replace('40',String(GROUPS.reduce((n,g)=>n+g.candidates.length,0)));
+ $('checkProgress').textContent=countFor(group(),candidate())+' / '+checks().length;
+ for(const g of GROUPS){const gi=GROUPS.indexOf(g),n=g.candidates.filter(c=>countFor(g,c)===CHECKS[g.group_id].length).length;if($('groupSelect').options[gi])$('groupSelect').options[gi].textContent=(gi+1)+'. '+g.group_id+' · '+n+'/'+g.candidates.length+' 张';}
+ for(let i=0;i<group().candidates.length;i++){const c=group().candidates[i];if($('candidateSelect').options[i])$('candidateSelect').options[i].textContent=c.candidate_id+' · '+countFor(group(),c)+'/'+checks().length;}
+ for(const el of document.querySelectorAll('.check')){const r=currentRow(el.dataset.checkId),p=rowProblems(r);el.dataset.state=r.status;
+  const hint=el.querySelector('.completion');hint.textContent=p.length?'还需：'+p.join('、'):'已完整记录';hint.classList.toggle('complete',!p.length);}
+}
+function renderSelectors(){
+ $('groupSelect').innerHTML=GROUPS.map((g,i)=>'<option value="'+i+'">'+esc(g.group_id)+'</option>').join('');$('groupSelect').value=groupIndex;
+ $('candidateSelect').innerHTML=group().candidates.map((c,i)=>'<option value="'+i+'">'+esc(c.candidate_id)+'</option>').join('');$('candidateSelect').value=candidateIndex;
+ $('filterSelect').value=filter;$('prevCandidate').disabled=candidateIndex===0;$('nextCandidate').disabled=candidateIndex===group().candidates.length-1;
+}
+function imageFailed(img){const p=img.parentElement.querySelector('.image-error');if(p){p.hidden=false;p.textContent='图片加载失败。请通过标注服务打开；也可点击“重新加载”。';}img.dataset.failed='1';}
+function connectImages(root){for(const img of root.querySelectorAll('img')){img.addEventListener('error',()=>imageFailed(img));img.addEventListener('load',()=>{img.dataset.failed='';const p=img.parentElement.querySelector('.image-error');if(p)p.hidden=true;});img.addEventListener('click',()=>openZoom([img.src],img.alt));}}
+function renderVisual(){
+ const g=group(),c=candidate();$('instruction').textContent=g.instruction;
+ $('paths').textContent=g.group_id+' / '+c.candidate_id+'\n原图：'+g.src_path+'\n候选：'+c.tgt_path;
+ $('candidateTitle').textContent='原图与候选 '+c.candidate_id;
+ $('compare').innerHTML=[['原图',g.src_path,g.source_size],['当前候选 '+c.candidate_id,c.tgt_path,c.target_size]].map(([title,path,size])=>
+  '<figure class="image-cell"><figcaption>'+esc(title)+' <span class="dimensions">'+size.join(' × ')+'</span></figcaption><img src="'+esc(imageSrc(path))+'" alt="'+esc(title)+'"><p class="image-error" hidden></p></figure>').join('');connectImages($('compare'));
+ const diff=g.source_size.join()!==c.target_size.join();$('imageWarning').textContent=diff?'原图与候选的像素尺寸不同；请把文件尺寸与构图变化分开判断。':'';
+ renderEvidence();
+}
+function renderEvidence(){
+ const g=group(),c=candidate(),ev=EVIDENCE.find(x=>x.key===vizMode);
+ $('vizTabs').innerHTML=EVIDENCE.map(x=>'<button data-viz="'+x.key+'" class="'+(x.key===vizMode?'active':'')+'" aria-pressed="'+(x.key===vizMode)+'">'+x.label+'</button>').join('')+'<button id="retryImages">重新加载</button>';
+ $('vizHint').textContent=ev.hint;
+ $('alignmentHint').textContent='辅助图按原图像素网格比较；尺寸不同时候选会缩放至原图尺寸，不做位置配准。'+(g.has_authorized_crop?' 本组明确要求放大裁切，大面积差异可能来自授权构图变化，不能直接据此判保持失败。':'');
+ $('evidenceView').innerHTML=location.protocol==='file:'?'<div class="notice">六种证据需要通过本地标注服务打开。启动方法见随附使用说明。</div>':
+ '<img class="viz-image" src="'+esc(diagSrc(g,c,vizMode))+'" alt="'+esc(ev.label)+'"><p class="image-error" hidden></p>';
+ connectImages($('evidenceView'));
+ $('retryImages').onclick=()=>renderVisual();
+ for(const b of $('vizTabs').querySelectorAll('[data-viz]'))b.onclick=()=>{vizMode=b.dataset.viz;renderEvidence();save();};
+}
+const options=(xs,value)=>xs.map(([v,label])=>'<option value="'+esc(v)+'"'+(v===value?' selected':'')+'>'+esc(label)+'</option>').join('');
+function renderCheck(item){const id=item.check_id,r=currentRow(id),uid='check-'+id;
+ const defectOptions=[...new Set(checks().map(i=>currentRow(i.check_id).atomic_defect_id).filter(Boolean))];
+ return `<article class="check" data-check-id="${esc(id)}" data-state="${esc(r.status)}" id="${esc(uid)}">
+ <div class="check-title"><div><h3>${esc(item.label)}</h3><span class="check-id">${esc(id)} · ${esc(item.main_dp)}</span></div><span class="badge ${esc(item.requirement_mode)}">${esc(MODES[item.requirement_mode])}</span></div>
+ <p class="expectation">${esc(item.expectation)}</p>
+ <details class="definition"><summary>适用条件与边界说明 · 试点草案</summary><p>${esc(item.applicability)}</p>${item.boundary_note?'<p>'+esc(item.boundary_note)+'</p>':''}<p>对象：${esc(item.subject_ref)}；属性：${esc(item.property)}；范围：${esc(item.scope)}。H/E/P 用途待后续决定。</p></details>
+ <div class="fields">
+ <div class="field"><label for="${uid}-status">状态</label><select id="${uid}-status" data-field="status">${options(STATUSES,r.status)}</select></div>
+ <div class="field"><label for="${uid}-app">适用性</label><select id="${uid}-app" data-field="applicability">${options(APPLICABILITY,r.applicability)}</select></div>
+ <div class="field span2"><label for="${uid}-reason">看到的事实 / 无法判断的原因</label><textarea id="${uid}-reason" data-field="reason" placeholder="例如：嘴角已上提，牙齿边缘连续；或：眼周太模糊，无法判断。">${esc(r.reason)}</textarea></div>
+ <div class="field span2"><label for="${uid}-defect">缺陷编号 · 仅在不符合时填写，同一事实可复用</label><div class="defect-row"><input id="${uid}-defect" data-field="atomic_defect_id" list="${uid}-defects" value="${esc(r.atomic_defect_id)}" ${r.status!=='fail'?'disabled':''} placeholder="新建编号，或选择本候选已有编号"><button data-action="new-defect" ${r.status!=='fail'?'disabled':''}>新建编号</button></div><datalist id="${uid}-defects">${defectOptions.map(x=>'<option value="'+esc(x)+'"></option>').join('')}</datalist></div>
+ </div>
+ <div class="ev-title">实际使用的证据</div><div class="evidence-refs">${REF_TYPES.map(x=>`<label><input type="checkbox" data-evidence="${x.key}" ${(r.evidence_refs.includes(x.key))?'checked':''}>${esc(x.label)}</label>`).join('')}</div>
+ <details class="boundary" ${(r.item_boundary||r.boundary_note)?'open':''}><summary>检查项边界建议（可选）</summary><div class="fields"><div class="field"><label for="${uid}-boundary">边界判断</label><select id="${uid}-boundary" data-field="item_boundary">${options(BOUNDARY,r.item_boundary)}</select></div><div class="field"><label for="${uid}-boundary-note">拆分 / 合并 / 歧义说明</label><textarea id="${uid}-boundary-note" data-field="boundary_note">${esc(r.boundary_note)}</textarea></div></div></details>
+ <div class="completion"></div></article>`;
+}
+function renderChecks(){
+ const shown=checks().filter(item=>{const r=currentRow(item.check_id);return filter==='unmarked'?!complete(r):filter==='review'?['needs_review','unknown','error'].includes(r.status):true;});
+ $('checkList').innerHTML=shown.length?shown.map(renderCheck).join(''):'<div class="empty">当前筛选没有检查项，可切回“全部检查项”。</div>';
+ updateProgress();
+}
+function render(){renderSelectors();renderVisual();renderChecks();$('candidateNote').value=notes[noteKey(group().group_id,candidate().candidate_id)]||'';}
+function selectGroup(value){const n=Number(value);if(!Number.isInteger(n)||n<0||n>=GROUPS.length)return;groupIndex=n;candidateIndex=0;render();save();}
+function selectCandidate(value){const n=Number(value);if(!Number.isInteger(n)||n<0||n>=group().candidates.length)return;candidateIndex=n;render();save();}
+function moveCandidate(step){selectCandidate(candidateIndex+step);}
+function nextPending(){
+ const all=GROUPS.flatMap((g,gi)=>g.candidates.map((c,ci)=>({g,c,gi,ci}))),start=all.findIndex(x=>x.gi===groupIndex&&x.ci===candidateIndex);
+ for(let off=1;off<=all.length;off++){const x=all[(start+off)%all.length];if(countFor(x.g,x.c)<CHECKS[x.g.group_id].length){groupIndex=x.gi;candidateIndex=x.ci;filter='unmarked';render();save();return;}}
+ message('当前清单已经全部记录完整。可以导出标注 JSONL。');
+}
+function download(text,name,type){const url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function exportJsonl(){const rs=allRecords();download(rs.map(x=>JSON.stringify(x)).join('\n')+'\n','v7_atomic_A_annotations.jsonl','application/x-ndjson');message('已导出 '+rs.length+' 项，其中 '+rs.filter(x=>x.annotation_complete).length+' 项填写完整。未标记录与空分数已保留。');}
+function exportJson(){download(JSON.stringify(backup(),null,2),'v7_atomic_A_progress.json','application/json');}
+function hasContent(r){return !!(r.status||r.applicability||r.reason||r.evidence_refs.length||r.atomic_defect_id||r.item_boundary||r.boundary_note);}
+async function importProgress(event){
+ const file=event.target.files?.[0];if(!file)return;
+ try{
+  const p=parseRecords(await file.text()),v=validateRecords(p.records);
+  const conflicts=Object.entries(v.incoming).filter(([key,r])=>hasContent(readRow(key))&&JSON.stringify(readRow(key))!==JSON.stringify(r)).length;
+  const noteConflicts=Object.entries(v.incomingNotes).filter(([key,n])=>notes[key]&&notes[key]!==n).length;
+  if((conflicts||noteConflicts)&&!confirm('导入文件将覆盖 '+conflicts+' 条已有填写及 '+noteConflicts+' 条候选备注。继续导入？'))return;
+  Object.assign(state,v.incoming);Object.assign(notes,v.incomingNotes);applyView(p.view);render();save();
+  message('已导入 '+p.records.length+' 项。'+(storageBlocked||conflictingTab?'本地保存仍暂停，请先备份进度。':''));
+ }catch(e){message('导入失败，当前标注保持不变：'+e.message,true);}finally{event.target.value='';}
+}
+function resetCurrentCandidate(){if(!confirm('清空当前候选 '+candidate().candidate_id+' 的所有标注和备注？'))return;for(const item of checks())delete state[currentKey(item.check_id)];delete notes[noteKey(group().group_id,candidate().candidate_id)];render();save();}
+function openZoom(srcs,title){$('zoomTitle').textContent=title;$('zoomImages').className='zoom-scroll'+(srcs.length>1?' pair':'');$('zoomImages').innerHTML=srcs.map(src=>'<img alt="'+esc(title)+'" src="'+esc(src)+'">').join('');$('actualSize').hidden=srcs.length>1;$('actualSize').textContent='原始像素查看';$('zoom').showModal();}
+function closeZoom(){$('zoom').close();$('zoomImages').replaceChildren();}
+$('checkList').addEventListener('input',e=>{const el=e.target,card=el.closest('[data-check-id]');if(!card||!['INPUT','TEXTAREA'].includes(el.tagName)||!el.dataset.field)return;setField(card.dataset.checkId,el.dataset.field,el.value);});
+$('checkList').addEventListener('change',e=>{const el=e.target,card=el.closest('[data-check-id]');if(!card)return;const id=card.dataset.checkId;if(el.dataset.evidence)toggleEvidence(id,el.dataset.evidence,el.checked);else if(el.tagName==='SELECT'){if(el.dataset.field==='status')setStatus(id,el.value);else setField(id,el.dataset.field,el.value);}});
+$('checkList').addEventListener('click',e=>{const b=e.target.closest('[data-action]');if(b?.dataset.action==='new-defect')newDefect(b.closest('[data-check-id]').dataset.checkId);});
+$('groupSelect').onchange=e=>selectGroup(e.target.value);$('candidateSelect').onchange=e=>selectCandidate(e.target.value);
+$('prevCandidate').onclick=()=>moveCandidate(-1);$('nextCandidate').onclick=()=>moveCandidate(1);$('nextPending').onclick=nextPending;
+$('filterSelect').onchange=e=>{filter=e.target.value;renderChecks();save();};
+$('candidateNote').oninput=e=>{notes[noteKey(group().group_id,candidate().candidate_id)]=e.target.value;save();};
+$('exportJsonlBtn').onclick=exportJsonl;$('exportJsonBtn').onclick=exportJson;$('importBtn').onclick=()=>$('importFile').click();$('importFile').onchange=importProgress;
+$('resetCandidate').onclick=resetCurrentCandidate;$('zoomPair').onclick=()=>openZoom([imageSrc(group().src_path),imageSrc(candidate().tgt_path)],'原图 / '+candidate().candidate_id);
+$('closeZoom').onclick=closeZoom;$('zoom').addEventListener('click',e=>{if(e.target===$('zoom'))closeZoom();});
+$('actualSize').onclick=()=>{const v=$('zoomImages');v.classList.toggle('actual');$('actualSize').textContent=v.classList.contains('actual')?'适应窗口':'原始像素查看';};
+window.addEventListener('storage',e=>{if(e.key===STORE_KEY){conflictingTab=true;$('saveState').textContent='另一标签页已更新';message('另一个标签页更新了这份进度。本页暂停自动覆盖保存，请先备份，再刷新并导入需要保留的记录。',true);}});
+load();render();
+if(loadProblem){message(loadProblem,true);$('saveState').textContent='原进度读取失败';}
+else if(location.protocol==='file:')message('请通过本地标注服务打开本页，以加载图片与六种证据。使用说明位于同目录 ATOMIC_ANNOTATION_README.md。');
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+\section{Preliminaries and Problem Formulation}
+\label{sec:problem_formulation}
+
+In this section, we formalize the task of multi-modal image verification. By decoupling the evaluation criteria into a tripartite spatial formulation, we establish the theoretical foundation to analyze the fundamental differences between unconstrained generation and fine-grained editing.
+
+\subsection{Task Definition: Tripartite Verification Space}
+\label{subsec:task_definition}
+
+Given a source image $x_{src}$ (which may be null $\emptyset$ for pure generation) and a text-based instruction $I$, a generative model produces a target image $x_{tgt}$. The objective of a verifier $V$ is to output a definitive verdict $\mathcal{V} \in \{0, 1\}$ (Fail or Pass) alongside fine-grained assessments, indicating whether $x_{tgt}$ accurately executes $I$ without introducing unauthorized visual alterations.
+
+To systematically evaluate $x_{tgt}$, we decouple the verification target into three orthogonal semantic spaces:
+\begin{itemize}
+    \item \textbf{Modification Space ($M$):} The specific regions, objects, and attributes explicitly targeted by the instruction $I$ (e.g., ``change the shirt to red'', ``add sunglasses'').
+    \item \textbf{Preservation Space ($P$):} The core semantics, facial identity, unmentioned accessories, and background layout of $x_{src}$ that must remain strictly invariant.
+    \item \textbf{Degrees of Freedom ($F$):} The unconstrained semantic space not strictly governed by $M$ or $P$, where the model is allowed to freely hallucinate or creatively generate (e.g., the unseen backside of an added object).
+\end{itemize}
+
+Crucially, the volume of the $F$-space dynamically adapts to the nature of the task. For pure text-to-image generation ($x_{src} = \emptyset$), $P = \emptyset$ and $F$ is expansive. For creative editing tasks with broad interpretation margins, $F$ remains moderately large, requiring only that the hallucinations are ``reasonable''. However, for high-fidelity fine-grained editing, $F \to 0$, forcing a strict zero-sum constraint between $M$ and $P$.
+
+A comprehensive evaluation yields a score vector $\vec{S} = [S_M, S_P, S_F]$. The central challenge of visual verification lies not merely in deriving $\vec{S}$ from highly compressed visual representations, but in the logic of aggregating it into the final verdict $\mathcal{V}$. In the following section, we formally prove why directly migrating general-purpose verification strategies---such as self-evolving, holistic test-time scaling, and compensatory reward aggregation (which inherently assume a large $F$-space)---triggers catastrophic failures when $F \to 0$.

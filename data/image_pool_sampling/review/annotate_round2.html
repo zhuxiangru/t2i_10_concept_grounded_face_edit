@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Round 2 manual annotation — pass/fail + structured causes</title>
+<style>
+  body { font-family: sans-serif; font-size: 13px; margin: 16px; max-width: 1500px; }
+  .row { display: flex; gap: 12px; margin: 16px 0; padding: 12px; border: 1px solid #ddd; border-radius: 6px; transition: background 0.15s; }
+  .row.my-pass    { background: #e6f7e6; border-color: #6c6; }
+  .row.my-fail    { background: #fde8e8; border-color: #d66; }
+  .row.disagree   { box-shadow: 0 0 0 3px #f0a000; }
+  .row img { height: 280px; width: auto; max-width: 280px; object-fit: contain; background: #f5f5f5; }
+  .meta { flex: 1; }
+  .uid { color: #888; font-size: 11px; }
+  .op { display: inline-block; background: #eef; padding: 2px 6px; border-radius: 3px; }
+  .instr { margin: 6px 0 12px; font-size: 14px; }
+  .judge-box { background: #fffbe6; padding: 8px; border-radius: 4px; font-size: 12px; margin: 6px 0; line-height: 1.5; }
+  .judge-box b { color: #555; }
+  .geom-box { background: #f0f4ff; padding: 6px 10px; border-radius: 4px; font-size: 12px; margin: 6px 0; font-family: monospace; }
+  .geom-box.warn { background: #fff0d0; }
+  .geom-box.bad  { background: #ffd0d0; }
+  .verdict { padding: 4px 10px; border-radius: 4px; font-weight: bold; display: inline-block; }
+  .verdict.pass { background: #c8f0c8; color: #2a7a2a; }
+  .verdict.fail { background: #f0c8c8; color: #a02020; }
+  .ctrls { margin: 12px 0 6px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  button.pass-btn  { padding: 8px 16px; font-size: 14px; cursor: pointer; background: #c8f0c8; border: 2px solid transparent; border-radius: 4px; font-weight: bold; }
+  button.fail-btn  { padding: 8px 16px; font-size: 14px; cursor: pointer; background: #f0c8c8; border: 2px solid transparent; border-radius: 4px; font-weight: bold; }
+  button.skip-btn  { padding: 8px 16px; font-size: 14px; cursor: pointer; background: #eee; border: 2px solid transparent; border-radius: 4px; }
+  button.pass-btn.active { border-color: #2a7a2a; background: #6cc26c; color: white; }
+  button.fail-btn.active { border-color: #a02020; background: #c26c6c; color: white; }
+  button.skip-btn.active { border-color: #888; background: #ccc; }
+  .causes { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; margin: 8px 0 6px; padding: 6px 10px; background: #fafafa; border-radius: 4px; }
+  .causes label { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; user-select: none; }
+  textarea.note { width: 100%; padding: 4px; font-size: 12px; height: 40px; }
+  header { position: sticky; top: 0; background: white; padding: 8px 0; border-bottom: 2px solid #888; z-index: 10; }
+  .progress { font-family: monospace; }
+  .stats { background: #eef5ff; padding: 8px 12px; border-radius: 4px; font-size: 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h2>Round 2 annotation — pass/fail + structured causes</h2>
+  <details open style="margin: 6px 0 8px; font-size: 12px; background: #f8f8f0; padding: 8px 12px; border-radius: 6px; border: 1px solid #e6e0a0;">
+    <summary style="cursor: pointer; font-weight: bold; color: #444;">6 cause checkbox meanings (click to collapse)</summary>
+    <table style="border-collapse: collapse; margin-top: 8px;">
+      <tr><td style="vertical-align: top; padding: 2px 8px;"><b>aspect</b></td>
+          <td>tgt 长宽比和 src 不一样 / 画布被裁或加边。看下面 <code>aspect Δ X%</code>，≥3% 大概率勾。</td></tr>
+      <tr><td style="vertical-align: top; padding: 2px 8px;"><b>tone</b></td>
+          <td>整体色调 / 饱和 / 锐化漂移，但 instruction 没要求。"AI 美图秀秀过一遍"的感觉。<br>
+              <i>例外：instruction 明确写 "warm lighting" / "vibrant" 那 tone shift 不算。</i></td></tr>
+      <tr><td style="vertical-align: top; padding: 2px 8px;"><b>identity</b></td>
+          <td>某个人的脸跟 src 不一样 —— 五官 / 肤色 / 表情 / 年龄 / 性别 变了，但 instruction 没要求改这个人。
+              <br>盯非编辑目标的脸看，主目标的脸如果 instruction 没说改也要查。</td></tr>
+      <tr><td style="vertical-align: top; padding: 2px 8px;"><b>object</b></td>
+          <td>src 里有的某个 prominent 物体（项链 / 蜡烛 / 副角 / 柱子）在 tgt 里没了 / 被换 / 被裁。
+              扫一遍背景和次要前景。</td></tr>
+      <tr><td style="vertical-align: top; padding: 2px 8px;"><b>literal</b></td>
+          <td>instruction 里具体可数 / 可定位要求（数量 / 方向 / 颜色 / 特定物体）没满足。
+              比如"四色"只出三色，"detailed astronaut"少头盔。</td></tr>
+      <tr><td style="vertical-align: top; padding: 2px 8px;"><b>rescale</b></td>
+          <td>主体在画面里占比变了，但 instruction 没说 zoom / close-up / wide。</td></tr>
+    </table>
+    <div style="margin-top: 6px; color: #666;">
+      <b>原则</b>：跟 instruction 比，不是跟"理想 edit"比。多选可叠加。打 pass 也可勾原因（"虽然有 tone drift 但 instruction 允许，过"）。</div>
+  </details>
+  <div class="ctrls">
+    <span class="progress" id="progress">annotated: 0 / 0</span>
+    <button onclick="exportJson()">Download annotations.json</button>
+    <input type="file" id="loadFile" accept=".json" onchange="loadFromFile(event)">
+    <label>filter op:
+      <select id="opFilter" onchange="render()">
+        <option value="">all</option>
+      </select>
+    </label>
+    <label>show:
+      <select id="showFilter" onchange="render()">
+        <option value="">all</option>
+        <option value="todo">unannotated</option>
+        <option value="done">annotated</option>
+        <option value="disagree">disagree with Claude</option>
+      </select>
+    </label>
+  </div>
+  <div class="ctrls">
+    <span class="stats" id="stats">stats: -</span>
+  </div>
+</header>
+<div id="rows"></div>
+
+<script>
+const STORE_KEY = 'manual_annot_v4';
+const CAUSES = [
+  ['aspect',  'aspect / canvas mismatch'],
+  ['tone',    'tone / saturation drift'],
+  ['identity','face / identity drift'],
+  ['object',  'object lost or replaced'],
+  ['literal', 'literal sub-clause missed'],
+  ['rescale', 'subject rescaled / zoomed'],
+];
+let RECORDS = [];
+let ANNOT = {};
+
+async function loadIndex() {
+  const r = await fetch('index.json');
+  RECORDS = await r.json();
+  RECORDS.sort((a, b) => (a.op + a.uid).localeCompare(b.op + b.uid));
+  const ops = [...new Set(RECORDS.map(r => r.op))].sort();
+  const sel = document.getElementById('opFilter');
+  for (const op of ops) {
+    const opt = document.createElement('option');
+    opt.value = opt.textContent = op;
+    sel.appendChild(opt);
+  }
+  try { ANNOT = JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); } catch (e) {}
+  render();
+}
+
+function geomBoxClass(diffPct) {
+  if (diffPct == null) return '';
+  if (diffPct >= 5) return 'bad';
+  if (diffPct >= 3) return 'warn';
+  return '';
+}
+
+function render() {
+  const opFilter = document.getElementById('opFilter').value;
+  const show = document.getElementById('showFilter').value;
+  let visible = RECORDS.filter(r => !opFilter || r.op === opFilter);
+  if (show === 'todo')   visible = visible.filter(r => !ANNOT[r.uid] || !ANNOT[r.uid].verdict);
+  if (show === 'done')   visible = visible.filter(r =>  ANNOT[r.uid] && ANNOT[r.uid].verdict);
+  if (show === 'disagree') visible = visible.filter(r => {
+    const a = ANNOT[r.uid];
+    if (!a || !a.verdict || !r.judge) return false;
+    return a.verdict !== r.judge.verdict;
+  });
+
+  const root = document.getElementById('rows');
+  root.innerHTML = '';
+  for (const r of visible) {
+    const a = ANNOT[r.uid] || {};
+    const myV = a.verdict || '';
+    const causesSet = new Set(a.causes || []);
+    const judgeV = r.judge ? r.judge.verdict : '';
+    const disagree = myV && judgeV && myV !== judgeV;
+
+    let rowClass = 'row';
+    if (myV === 'pass') rowClass += ' my-pass';
+    else if (myV === 'fail') rowClass += ' my-fail';
+    if (disagree) rowClass += ' disagree';
+
+    // geometry box
+    let geomHtml = '';
+    if (r.aspect) {
+      const g = r.aspect;
+      const cls = geomBoxClass(g.diff_pct);
+      geomHtml = `<div class="geom-box ${cls}">
+        src ${g.src_w}×${g.src_h} (${(g.src_ratio||0).toFixed(2)}:1)
+        &nbsp;→&nbsp;
+        tgt ${g.tgt_w}×${g.tgt_h} (${(g.tgt_ratio||0).toFixed(2)}:1)
+        &nbsp;|&nbsp;
+        aspect Δ <b>${(g.diff_pct||0).toFixed(1)}%</b>
+      </div>`;
+    }
+
+    let judgeHtml = '';
+    if (r.judge) {
+      const j = r.judge;
+      const cls = j.verdict === 'pass' ? 'pass' : 'fail';
+      const hr = j.hard_rule_fired ? ` &middot; H_fired=<b>${j.hard_rule_fired}</b>` : '';
+      const scores = j.scores || {};
+      judgeHtml = `<div class="judge-box">
+        <b>Claude (${j.model || 'claude-sonnet-4-6'}, ${j.round || 'round?'}):</b>
+        weighted=${(j.weighted ?? 0).toFixed(3)}
+        cmp=${(scores.compliance||0).toFixed(2)}
+        real=${(scores.realism||0).toFixed(2)}
+        pres=${(scores.preservation||0).toFixed(2)}
+        tech=${(scores.technical||0).toFixed(2)}
+        <span class="verdict ${cls}">${j.verdict.toUpperCase()}</span>${hr}
+        <br><i style="color:#666">${escapeHtml(j.reason || '')}</i>
+      </div>`;
+    }
+
+    const causesHtml = CAUSES.map(([k, label]) =>
+      `<label><input type="checkbox" ${causesSet.has(k)?'checked':''}
+         onchange="toggleCause('${r.uid}','${k}',this.checked)"> ${label}</label>`
+    ).join('');
+
+    const div = document.createElement('div');
+    div.className = rowClass;
+    div.innerHTML = `
+      <img src="img?p=${encodeURIComponent(r.src_path)}" loading="lazy" title="src">
+      <img src="img?p=${encodeURIComponent(r.tgt_path)}" loading="lazy" title="tgt">
+      <div class="meta">
+        <div class="uid"><span class="op">${r.op}</span> ${r.uid}
+          ${r.source_subset ? ' &middot; ' + r.source_subset : ''}
+        </div>
+        <div class="instr">${escapeHtml(r.instruction || '')}</div>
+        ${geomHtml}
+        ${judgeHtml}
+        <div class="ctrls">
+          <button class="pass-btn ${myV==='pass'?'active':''}" onclick="setV('${r.uid}','pass')">PASS</button>
+          <button class="fail-btn ${myV==='fail'?'active':''}" onclick="setV('${r.uid}','fail')">FAIL</button>
+          <button class="skip-btn ${myV==='skip'?'active':''}" onclick="setV('${r.uid}','skip')">不确定</button>
+          ${disagree ? '<span style="color:#d80; font-weight:bold">⚠ disagree with Claude</span>' : ''}
+        </div>
+        <div class="causes" title="check all that apply, regardless of pass/fail">
+          <span style="color:#888">causes (optional, multi-select):</span>
+          ${causesHtml}
+        </div>
+        <textarea class="note" placeholder="extra note (optional)" oninput="setNote('${r.uid}', this.value)">${escapeHtml(a.note || '')}</textarea>
+      </div>`;
+    root.appendChild(div);
+  }
+  updateStats();
+}
+
+function setV(uid, v) {
+  if (!ANNOT[uid]) ANNOT[uid] = {};
+  ANNOT[uid].verdict = v;
+  save();
+  render();
+}
+
+function toggleCause(uid, cause, on) {
+  if (!ANNOT[uid]) ANNOT[uid] = {};
+  const set = new Set(ANNOT[uid].causes || []);
+  if (on) set.add(cause); else set.delete(cause);
+  ANNOT[uid].causes = [...set];
+  save();
+}
+
+function setNote(uid, val) {
+  if (!ANNOT[uid]) ANNOT[uid] = {};
+  ANNOT[uid].note = val;
+  save();
+}
+
+function save() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(ANNOT));
+}
+
+function updateStats() {
+  const annotated = RECORDS.filter(r => ANNOT[r.uid] && ANNOT[r.uid].verdict).length;
+  const total = RECORDS.length;
+  document.getElementById('progress').textContent = `annotated: ${annotated} / ${total}`;
+
+  let agree = 0, disagree = 0;
+  let cp_mp = 0, cp_mf = 0, cf_mp = 0, cf_mf = 0;
+  const causeCt = {};
+  for (const [k] of CAUSES) causeCt[k] = 0;
+  for (const r of RECORDS) {
+    const a = ANNOT[r.uid];
+    if (!a || !a.verdict || a.verdict === 'skip') continue;
+    for (const c of (a.causes || [])) {
+      if (c in causeCt) causeCt[c]++;
+    }
+    if (!r.judge) continue;
+    const my = a.verdict;
+    const cl = r.judge.verdict;
+    if (my === cl) agree++; else disagree++;
+    if (cl === 'pass' && my === 'pass') cp_mp++;
+    if (cl === 'pass' && my === 'fail') cp_mf++;
+    if (cl === 'fail' && my === 'pass') cf_mp++;
+    if (cl === 'fail' && my === 'fail') cf_mf++;
+  }
+  const conf = cp_mp + cp_mf + cf_mp + cf_mf;
+  const agreement = conf ? (agree / conf * 100).toFixed(1) : '-';
+  const causeStr = CAUSES.map(([k,l]) =>
+    causeCt[k] ? `${l.split(' / ')[0]}: ${causeCt[k]}` : ''
+  ).filter(s => s).join(' &middot; ');
+  document.getElementById('stats').innerHTML =
+    `agreement: ${agreement}% (${agree}/${conf}) &middot; ` +
+    `C=P,me=P:${cp_mp} &middot; C=P,me=F:${cp_mf} &middot; C=F,me=P:${cf_mp} &middot; C=F,me=F:${cf_mf}` +
+    (causeStr ? '<br>causes &mdash; ' + causeStr : '');
+}
+
+function exportJson() {
+  const out = [];
+  for (const r of RECORDS) {
+    const a = ANNOT[r.uid];
+    if (!a || !a.verdict) continue;
+    out.push({
+      uid: r.uid, op: r.op, instruction: r.instruction,
+      source_subset: r.source_subset,
+      manual_verdict: a.verdict,
+      manual_causes: a.causes || [],
+      manual_note: a.note || '',
+      aspect: r.aspect || null,
+      claude_judge: r.judge || null,
+    });
+  }
+  const blob = new Blob([JSON.stringify(out, null, 2)], { type: 'application/json' });
+  const ts = (() => {
+    const d = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    return d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate()) +
+      '_' + pad(d.getHours()) + pad(d.getMinutes()) + pad(d.getSeconds());
+  })();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `annotations_round2_${ts}.json`;
+  a.click();
+}
+
+function loadFromFile(e) {
+  const f = e.target.files[0];
+  if (!f) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const arr = JSON.parse(reader.result);
+    ANNOT = {};
+    for (const x of arr) {
+      ANNOT[x.uid] = {
+        verdict: x.manual_verdict,
+        causes: x.manual_causes || [],
+        note: x.manual_note || '',
+      };
+    }
+    save();
+    render();
+  };
+  reader.readAsText(f);
+}
+
+function escapeHtml(s) {
+  return (s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+loadIndex();
+</script>
+</body>
+</html>
