@@ -122,10 +122,14 @@ result, success, reason = run_one_sample(
     C_threshold=7.0,
     E_threshold=7.0,
     P_threshold=7.0,
-    auxiliary_tools=[
-        "chroma_change", "overlay_brightness", "canny_overlay",
-        "overlay_color", "diff_heatmap", "canny_black",
-    ],
+
+    # 用途一：数据筛选。允许速度慢，花费高，额外的6张亮度、色差、热力等参考图辅助判断。
+    # auxiliary_tools=[
+    #     "chroma_change", "overlay_brightness", "canny_overlay",
+    #     "overlay_color", "diff_heatmap", "canny_black",
+    # ],
+    # 用途二：reward/偏好比较。速度快，花费低，可以稍微损失一点精度。该值为空列表，也就是不传入额外的6张亮度、色差、热力等参考图，只根据输入图、输出图判断
+    auxiliary_tools=[],
 )
 if not success:
     raise RuntimeError(reason)  # 运行/API 失败，不代表图片不合格
@@ -183,7 +187,7 @@ pair, success, reason = judge.judge_one_pair(
     Q_threshold=6.0, C_threshold=7.0,
     E_threshold=7.0, P_threshold=7.0,
     auxiliary_tools=[
-        "chroma_change", "overlay_brightness", "canny_overlay",
+        "chroma_change", "overlay_brightness", "canny_overlay",   
         "overlay_color", "diff_heatmap", "canny_black",
     ],
 )
