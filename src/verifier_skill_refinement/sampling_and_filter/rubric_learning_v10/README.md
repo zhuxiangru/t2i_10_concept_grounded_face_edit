@@ -225,9 +225,14 @@ else:
 
 `best_qualified` 是原 `tgt_paths` 的索引列表，不是分数，不是完整排名，也不是全部合格候选列表。并列项保留输入顺序，排在前面不代表质量更好。`best_tgt_index` / `best_tgt_path` 只是第一项的便捷展示；无合格项时为 `None`。正常完成但无人达标时，`success` 仍为 `True`。
 
-**统一筛选入口**：`dataset_selector.select_candidates(candidate_results, ...)` 接收「原候选索引 → 单候选评估结果」，内部从逐题答案计算 rating 并检查全部 Q/C/E/P 门槛。`run_one_sample()` 把所有候选结果与有效阈值传给它，不再预先丢弃不合格候选。因此 `best` 表示全体评分成功候选中的最优，`best_qualified` 表示全部门槛通过者中的最优，两者可能不同；`best` 非空不能作为接收数据的依据。
+**怎么调用筛选函数**：把每张候选图的完整评分结果传给 `select_candidates()`，其中要包含每道题的分数。函数会检查 Q、C、E、P 四项门槛，并返回：
 
-旧版 `select_candidates(ratings)` 只检查 Q/C，是遗留接口缺陷。仅有 rating 的 E/P 均分无法恢复各题最低分，因此新接口不再接受四元组输入。已有调用方应改传完整单候选结果；只做 reward 比较时继续使用 `preferred_indices(ratings)`。已有答案可直接离线重算筛选，无须再次请求模型：
+- `best`：所有评分成功的候选中，哪些最好，即使它们还不合格。
+- `best_qualified`：所有门槛都通过的候选中，哪些最好。做数据筛选时使用这个结果。
+
+必须保留每道题的分数，因为均分达标不代表每道题都达标。例如 E 的两道题分别得 6 分和 10 分，均分是 8 分，但要求每题至少 7 分时，这张图仍然不合格。
+
+`run_one_sample()` 已经包含上述筛选步骤。如果已经保存了候选图的评分结果，也可以直接用下面的代码重新筛选，不需要再次调用模型。只想比较候选优劣、不要求全部门槛通过时，使用下一节的 reward 比较方法。
 
 ```python
 from rubric_learning_v10.src.orchestrator.dataset_selector import select_candidates
