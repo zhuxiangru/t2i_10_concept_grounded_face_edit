@@ -78,7 +78,7 @@ JPEG_QUALITY="${JPEG_QUALITY:-90}"
 # 01 的 QUESTION_WORKERS 和 03 的 ANSWER_WORKERS 默认也继承 WORKERS（相应阶段启用时）。
 WORKERS="${WORKERS:-20}"                             # 02 外层：同时处理的记录数
 CONCURRENT_PER_WORKER="${CONCURRENT_PER_WORKER:-1}"  # 02 内层：每条记录同时生成的图片数
-LOOP_WORKERS="${LOOP_WORKERS:-6}"                    # 04 外层：同时处理的记录数
+LOOP_WORKERS="${LOOP_WORKERS:-20}"                    # 04 外层：同时处理的记录数
 
 # ---- 阈值参数（01/02/03/04 共用；03/04 的 Q/C/E/P 用于候选筛选）----
 # 所有阶段必须 image_in_taxonomy.in_taxonomy is True（06/03）；缺失/待检查/失败/错误均跳过。
@@ -98,7 +98,7 @@ NUM_GEN="${NUM_GEN:-1}"                   # 完成检查的候选数下限；生
 # EDIT_MODELS="${EDIT_MODELS:-MiniMax-H3-Image-local-Context-IR-140}"
 # EDIT_MODELS="${EDIT_MODELS:-doubao-seedream-5-5,nano-banana-pro,gemini-nano-banana-2.1,gemini-nano-banana-2.1-c}"
 # EDIT_MODELS="${EDIT_MODELS:-nano-banana-pro,MiniMax-H3-Image-minimax}"
-EDIT_MODELS="${EDIT_MODELS:-nano-banana-pro,gemini-nano-banana-2.1,gpt-image-2.5-flare-c,gpt-image-2.5-sunburst-c,gpt-image-2.6-flare-c,gpt-image-2.6-sunburst-c}"
+EDIT_MODELS="${EDIT_MODELS:-gemini-nano-banana-2.1,gpt-image-2.5-flare-c,gpt-image-2.5-sunburst-c,gpt-image-2.6-flare-c,gpt-image-2.6-sunburst-c}"
 # EDIT_MODELS="${EDIT_MODELS:-nano-banana-pro,gemini-nano-banana-2.1,gemini-nano-banana-2.1-c,MiniMax-H3-Image-minimax}"
 # 一个名称用单模型；多个名称逐张随机抽取；未设置或为空时使用默认池
 generation_model_dir="mixed_models"
