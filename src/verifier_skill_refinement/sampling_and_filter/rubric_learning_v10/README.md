@@ -122,7 +122,6 @@ result, success, reason = run_one_sample(
     C_threshold=7.0,
     E_threshold=7.0,
     P_threshold=7.0,
-
     # 用途一：数据筛选。允许速度慢，花费高，额外的6张亮度、色差、热力等参考图辅助判断。
     # auxiliary_tools=[
     #     "chroma_change", "overlay_brightness", "canny_overlay",
