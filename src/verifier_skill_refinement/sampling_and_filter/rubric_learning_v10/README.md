@@ -84,161 +84,128 @@ cp vendor/rubric_learning_v10/src/utils/llm_clients/model_registry.example.py \
 
 保留模板中的解析函数。`config.py` 提供请求超时、图像模式、温度等客户端配置；本地配置文件必须存在，只有环境变量而没有这两个模块不能完成当前代码的导入。模板里的凭据是占位符。第三方项目应自行将这两个本地配置文件加入 `.gitignore`，不要提交真实密钥。
 
-### 3. import 并取得分数
+### 3. 外部程序怎样调用
 
-将以下内容保存为 `my_app/evaluate.py`，修改图片路径、指令及模型别名后执行 `python evaluate.py`：
+外部使用分两种目的：
+
+- **筛数据**：只收 Q/C/E/P 四项都达标的图，用 best_qualified。
+- **做 reward/偏好比较**：即使候选都不达标，也比较相对质量，用 best 和每张图的 rating。
+
+一次多候选评估就会同时返回这两种结果，不需要为两个目的各跑一遍。以下代码可保存为 evaluate.py；把图片路径、指令和模型别名换成自己的。
 
 ```python
 import sys
 from pathlib import Path
-from uuid import uuid4
 
-# 加入包的父目录 vendor，而不是 vendor/rubric_learning_v10/src。
+# vendor/ 是前文复制出的 rubric_learning_v10 包所在目录。
 sys.path.insert(0, str(Path(__file__).resolve().parent / "vendor"))
-from rubric_learning_v10.src import SimpleJudgeOnePair
+from rubric_learning_v10.src.orchestrator.run_one_sample import run_one_sample
 
-instruction = "Make the person smile slightly."
-source = str(Path("/absolute/path/source.jpg").resolve())
-target = str(Path("/absolute/path/target.png").resolve())
-judge = SimpleJudgeOnePair(
+targets = [
+    "/absolute/path/target_a.png",
+    "/absolute/path/target_b.png",
+    "/absolute/path/target_c.png",
+]
+result, success, reason = run_one_sample(
+    sample={
+        "uid": "example_001",
+        "instruction": "Make the person smile slightly.",
+        "src_path": "/absolute/path/source.jpg",
+        "tgt_paths": targets,
+    },
+    auxiliary_root=Path("evaluation_cache/example_001"),
+    mode="simple",  # 出题并审题；答案生成后直接评分
     question_engine="my-question-model",
     question_review_engine="my-review-model",
     judge_engine="my-answer-model",
-    max_question_revisions=3,
-)
-
-questions, ready, reason = judge.generate_questions(instruction, source)
-if not ready:
-    raise RuntimeError(f"题目生成或审查失败：{reason}")
-
-# 每个图像对/内容版本使用独立目录：已有同名辅助图会被复用。
-aux_dir = Path(__file__).resolve().parent / "evaluation_cache" / uuid4().hex
-result, success, reason = judge.judge_one_pair(
-    instruction=instruction,
-    src_path=source,
-    tgt_path=target,
-    auxiliary_image_dir=str(aux_dir),
-    question_infos=questions,  # 必填；judge_one_pair 不会自动出题
     Q_threshold=6.0,
     C_threshold=7.0,
     E_threshold=7.0,
     P_threshold=7.0,
-    photo_format="jpeg",
-    jpeg_quality=90,
-    auxiliary_tools=None,     # None：默认六张；[]：不使用辅助图
+    auxiliary_tools=[
+        "chroma_change", "overlay_brightness", "canny_overlay",
+        "overlay_color", "diff_heatmap", "canny_black",
+    ],
 )
-if not success or result is None:
-    raise RuntimeError(f"评估失败：{reason}")
+if not success:
+    raise RuntimeError(reason)  # 运行/API 失败，不代表图片不合格
 
-print(result["score"])       # 例如 {"Q": True, "C": True, "E": 0.8, "P": 0.9}
-print(result["rating"])      # ((Q最大缺口, Q缺口之和), C缺口之和, E, P)
-for answer in result["results"]:
-    print(answer["question_index"], answer["quality_score"], answer["reasoning"])
+# 看每张图的分数和逐题分数。
+for i, item in enumerate(result["results"]):
+    if not item or item.get("error"):
+        print(i, "评估失败", item.get("error") if item else "")
+        continue
+    print(i, "Q/C/E/P:", item["score"])
+    print(i, "逐题分数:", [answer["quality_score"] for answer in item["results"]])
+    print(i, "偏好比较用 rating:", item["rating"])
+
+# 用途一：数据筛选。只收全部门槛通过的并列最优图。
+qualified_paths = [targets[i] for i in result["best_qualified"]]
+print("可收录:", qualified_paths)
+
+# 用途二：reward/偏好比较。选择所有成功评分候选中的相对最优图。
+reward_paths = [targets[i] for i in result["best"]]
+print("相对最优:", reward_paths)
 ```
 
-如果保留原仓库布局，不复制源码，则将上例 `sys.path.insert` 的目录改为 clone 下的 `src/verifier_skill_refinement/sampling_and_filter`，import 语句不变：
+如果返回 best=[1]、best_qualified=[]，意思是第二张相对最好，但没有图达到入库要求。并列最优会全部返回；编号对应 targets 的原顺序，不是完整排名。success=True 表示评估正常完成，不保证有合格图。
+
+**筛数据用 best_qualified；reward 比较用 best 和 rating。** 前者要求四项门槛都通过；后者保留未达标图，用来比较谁相对更好。两种结果来自同一次评估。
+
+只有一张 target 时，run_one_sample 自动把 E/P 门槛提高到 8 分；两张及以上使用传入值。Q/C 始终使用传入值。
+
+### 4. 只评一对图片并取得逐题分数
+
+如果不需要候选选择，只需一对 source/target，可直接调用 SimpleJudgeOnePair。以下代码沿用上一节配置好的包路径；题目需先生成，同一原图和指令的多个 target 应复用同一套题目。
 
 ```python
-sys.path.insert(0, "/absolute/path/t2i_10_concept_grounded_face_edit/src/verifier_skill_refinement/sampling_and_filter")
+instruction = "Make the person smile slightly."
+source = "/absolute/path/source.jpg"
+target = "/absolute/path/target_a.png"
+
 from rubric_learning_v10.src import SimpleJudgeOnePair
-# 等价的具体模块入口：
-# from rubric_learning_v10.src.orchestrator.judge_one_pair import SimpleJudgeOnePair
-```
 
-当前没有为 v10 配置独立的 pip 安装包；不要假设 `pip install rubric_learning_v10` 或 `pip install -e .` 可用。上面的包父目录也可以通过 `PYTHONPATH` 配置。对于第三方程序，推荐带 `rubric_learning_v10` 前缀的导入，避免 `from src import ...` 命中其他项目的同名包。
-
-### 4. 返回值及复用边界
-
-- `(result, success, reason)` 中的 `success=True` 只表示评估完成，不代表图片合格；失败时先处理 `reason`，不要读取空结果。
-- `score.Q`：全部题目是否都达到 Q 阈值；`score.C`：标记 `correctness=True` 的题目是否都达到 C 阈值。两者是布尔值，不是数值总分。
-- `score.E`、`score.P`：分别取编辑质量题、保留质量题的平均分后除以 10，范围为 0–1；没有对应题目时为 `None`。每道题的 `quality_score` 范围为 0–10。
-- `score` 不包含 E/P 的逐项通过标记。若要按全部四道门槛决定是否合格，需使用相同阈值重新聚合，见下例；不能用均分达标代替所有子项达标。
-- `rating` 是用于比较的结构化结果，不是单一总分。`answer_review.passed` 在 Simple 模式固定为 `None`，因为没有进行答案审查。
-- 相同原图和相同指令的多个 target 应共用 `generate_questions()` 返回的题目，可由调用方保存并再次传入；原图内容或指令改变时重新出题。每个 target 使用独立辅助图目录，替换图片内容后不要复用旧缓存目录。
-- 辅助工具可选 `chroma_change`、`overlay_brightness`、`canny_overlay`、`overlay_color`、`diff_heatmap`、`canny_black`。不生成目标图；调用方提供的 source 和 target 都必须是已存在的图片文件，辅助图目录必须可写。
-
-```python
-from rubric_learning_v10.src.orchestrator.rubric_aggregator import RubricAggregator
-
-aggregator = RubricAggregator(
-    Q_threshold=6.0, C_threshold=7.0, E_threshold=7.0, P_threshold=7.0,
-)
-layers = aggregator.cep_aggregate(result["results"])
-qualified = all(layers[name]["qualified"] for name in ("Q", "C", "E", "P"))
-print("全部门槛通过：", qualified)
-```
-
-这里直接调用 `SimpleJudgeOnePair`，阈值就是传入值。`run_one_sample()` 是另一层候选评估入口，其单候选 E/P=8 规则不适用于上述直接调用示例。
-
-## 数据筛选与 reward / 偏好比较：两种不同用法
-
-两种用途都可以用上面的 `SimpleJudgeOnePair` 得到逐题答案，但后续处理不同：
-
-| 用途 | 候选范围 | 使用的结果 | 是否允许最终无候选 |
-| --- | --- | --- | --- |
-| 数据筛选 | 先剔除运行失败，再要求 Q/C/E/P 全部达标 | `best_qualified`：合格集合中的并列最优索引 | 是，`[]` 表示没有可接收的候选 |
-| reward / 偏好比较 | 保留所有评分成功、答案非空的候选，包括不合格候选 | `rating` + `preferred_indices()`：当前集合的并列最优索引 | 没有有效评分时为 `[]`；全部不合格也可以比较 |
-
-比较的前提是**同一原图、同一指令、同一套题目、同一评分配置**。不把不同任务的分数直接混成候选集合；不同任务的题目数量和约束不同，缺口之和也不一定可比。运行/API 失败应重试或剔除，不应当成图片质量低而赋零分。
-
-### A. 数据筛选：怎样得到 best_qualified
-
-`run_one_sample()` 是带出题、候选评分和筛选的完整入口，可使用 Simple 模式：
-
-```python
-from rubric_learning_v10.src.orchestrator.run_one_sample import run_one_sample
-
-sample_result, success, reason = run_one_sample(
-    sample={
-        "uid": "example_001",
-        "instruction": instruction,
-        "src_path": source,
-        "tgt_paths": ["/absolute/path/target_a.png", "/absolute/path/target_b.png"],
-    },
-    auxiliary_root=Path("evaluation_cache") / uuid4().hex,
-    mode="simple",
+judge = SimpleJudgeOnePair(
     question_engine="my-question-model",
     question_review_engine="my-review-model",
     judge_engine="my-answer-model",
+)
+questions, ready, reason = judge.generate_questions(instruction, source)
+if not ready:
+    raise RuntimeError(reason)
+
+pair, success, reason = judge.judge_one_pair(
+    instruction=instruction,
+    src_path=source,
+    tgt_path=target,
+    auxiliary_image_dir="evaluation_cache/example_001/target_a",
+    question_infos=questions,
     Q_threshold=6.0, C_threshold=7.0,
     E_threshold=7.0, P_threshold=7.0,
+    auxiliary_tools=[
+        "chroma_change", "overlay_brightness", "canny_overlay",
+        "overlay_color", "diff_heatmap", "canny_black",
+    ],
 )
 if not success:
     raise RuntimeError(reason)
-best_qualified = sample_result["best_qualified"]
-if not best_qualified:
-    print("无合格目标图：丢弃或继续生成候选")
-else:
-    for index in best_qualified:
-        print("合格并列最优：", sample_result["tgt_paths"][index])
+print(pair["score"])    # Q/C 是否达标；E/P 平均分（0–1）
+print(pair["rating"])   # 用于 reward/偏好比较
+print(pair["results"])  # 每题分数（0–10）、观察和理由
 ```
 
-规则按以下顺序执行：
+单对调用只评分，不决定是否入库，也不比较其他图。需要筛选或比较多张候选时，使用上面的 run_one_sample。
 
-1. 排除有 `error` 或没有逐题答案的候选。
-2. Q：每一道题的分数都必须 ≥ `Q_threshold`。
-3. C：每一道 `correctness=True` 的题都必须 ≥ `C_threshold`。没有 C 题时当前代码的 `all()` 判定为通过。
-4. E/P：各自对应的**每一道题**都必须达到相应阈值，不能只检查均分；没有对应 E 或 P 题时，该层不通过。
-5. 在全部达标的集合中，按下文 E 容差 → P 的偏好规则选优，返回全部平局索引。
+### 5. 已有评分怎样重算
 
-**单候选特例**：`run_one_sample()` 在 `len(tgt_paths)==1` 时将 E/P 门槛设为 **8.0**，覆盖传入的 E/P 值；两个及以上候选使用传入值。直接调用 `SimpleJudgeOnePair` 没有这个覆盖规则。Q/C 不受该特例影响。
-
-`best_qualified` 是原 `tgt_paths` 的索引列表，不是分数，不是完整排名，也不是全部合格候选列表。并列项保留输入顺序，排在前面不代表质量更好。`best_tgt_index` / `best_tgt_path` 只是第一项的便捷展示；无合格项时为 `None`。正常完成但无人达标时，`success` 仍为 `True`。
-
-**怎么调用筛选函数**：把每张候选图的完整评分结果传给 `select_candidates()`，其中要包含每道题的分数。函数会检查 Q、C、E、P 四项门槛，并返回：
-
-- `best`：所有评分成功的候选中，哪些最好，即使它们还不合格。
-- `best_qualified`：所有门槛都通过的候选中，哪些最好。做数据筛选时使用这个结果。
-
-必须保留每道题的分数，因为均分达标不代表每道题都达标。例如 E 的两道题分别得 6 分和 10 分，均分是 8 分，但要求每题至少 7 分时，这张图仍然不合格。
-
-`run_one_sample()` 已经包含上述筛选步骤。如果已经保存了候选图的评分结果，也可以直接用下面的代码重新筛选，不需要再次调用模型。只想比较候选优劣、不要求全部门槛通过时，使用下一节的 reward 比较方法。
+如果已经保存了逐题评分，无需再次调用模型：
 
 ```python
 from rubric_learning_v10.src.orchestrator.dataset_selector import select_candidates
+from rubric_learning_v10.src.orchestrator.preference import preferred_indices
 
-# pair_results 与原候选索引对齐，例如 sample_result["results"]。
-# 运行失败的元素可用 None 或含 error 的结果表示。
+# pair_results 是按原候选顺序保存的单图评估结果列表。
+# 严格筛选：内部检查 Q/C/E/P 每一道对应题目的分数。
 single = len(pair_results) == 1
 selection = select_candidates(
     dict(enumerate(pair_results)),
@@ -246,11 +213,31 @@ selection = select_candidates(
     E_threshold=8.0 if single else 7.0,
     P_threshold=8.0 if single else 7.0,
 )
-best = selection["best"]
-best_qualified = selection["best_qualified"]
+print("可收录的并列最优:", selection["best_qualified"])
+
+# reward 比较：不要求候选先通过门槛。
+ratings = {
+    i: item["rating"]
+    for i, item in enumerate(pair_results)
+    if item and not item.get("error") and item.get("rating") is not None
+}
+print("相对最优:", preferred_indices(ratings))
 ```
 
-`select_candidates()` 本身始终使用显式传入的阈值；示例主动复现 `run_one_sample()` 的单候选规则。如果项目不需要这个特例，直接为 E/P 传固定阈值即可。
+select_candidates 需要每道题的原始分数，因为均分可能掩盖某道低分题；preferred_indices 只按分层偏好规则比较，不执行入库门槛。
+
+### 数据筛选规则
+
+run_one_sample 先排除运行失败或没有逐题答案的候选，再检查：
+
+1. Q：每道题都达到 Q_threshold。
+2. C：每道 correctness=True 的题都达到 C_threshold；没有 C 题时该项通过。
+3. E/P：各自标记的每一道题都达到对应门槛；缺少 E 或 P 题时该项不通过。
+4. 只在全部通过者中应用下文的偏好规则，得到 best_qualified。
+
+best_qualified 是原候选编号中的并列最优列表，不是完整排名。best 是所有成功评分候选中的相对最优，可能包含不合格图。筛选数据只使用 best_qualified。
+
+直接调用 SimpleJudgeOnePair 或 select_candidates 时，E/P 阈值就是传入值；单候选自动提高到 8 分的规则只由 run_one_sample 实施。
 
 ### B. reward：几张图都不完美时，怎样比较谁更好
 
