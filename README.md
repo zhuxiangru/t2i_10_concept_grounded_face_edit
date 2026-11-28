@@ -14,9 +14,10 @@ Concept-Grounded Fine-Grained Face Editing：人像编辑数据采集、候选�
 | [rubric_learning_v10](src/verifier_skill_refinement/sampling_and_filter/rubric_learning_v10/README.md) | 原子问题生成、候选评审、报告和人工标注 |
 | [docs](docs) | 研究方案、方法说明与历史记录 |
 
-`data/` 也包含维护中的源码。Git 保留这些源码和少量测试样例，忽略下载数据、
-生成图像、模型权重、运行结果和本地备份。各历史 verifier 版本的源码继续保留；
-部分流水线使用 v6，具体入口以相应模块说明和脚本为准。
+`data/` 也包含维护中的下载、解析和采样源码。Git 保留源码、文档与配置模板，
+忽略数据文件、生成图像、模型权重、运行结果、本地备份和密钥配置。
+当前 07 流水线的出题与候选评估使用 `rubric_learning_v10`；历史 verifier
+版本源码保留供参考，旧文档中的 v6 入口不代表当前流水线。具体入口以现行脚本为准。
 
 ## 获取代码与配置
 
