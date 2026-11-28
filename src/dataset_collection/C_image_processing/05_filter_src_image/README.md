@@ -8,21 +8,17 @@
 
 ---
 
-## 三步：先测量，后筛选
+## 两步：测量并打分
 
 ```
 01 measure_resolution    量 size（width/height/short_side）   全量进 → 全量出
 02 score_images          打 aesthetic_score                    全量进 → 全量出
-03 select_by_threshold   按两条线切出 keep 名单                只剩过线的  ← 06 读这个
 ```
 
-**01 和 02 只测量、不筛选，输入多少条就写出多少条。所有阈值判断集中在 03。**
+**01 和 02 只测量、不筛选，输入多少条就写出多少条。06 直接读取 02 的结果，并在各阶段按阈值筛选。**
 
 这么拆是因为 02 很贵：46,396 张图过 CLIP ViT-L/14，CPU 上要 7~8 小时。如果阈值写在
-02 里，每换一个数就得重跑一遍。拆开之后测量值存一次就不动，**改阈值只重跑 03，秒级出结果**，
-可以拿同一份 02 产物反复试不同的线。
-
-03 的输出格式和 02 完全一致，只是少了没过线的行 —— 下游不需要认识任何新字段。
+02 里，每换一个数就得重跑一遍。测量值存一次就不动，06 可以直接使用同一份 02 产物调整阈值。
 
 ### 断点续传
 
@@ -127,10 +123,11 @@ bash scripts/run.sh pico all            # sft + preference + multi-turn
 
 `run_online.sh` 是**唯一联网的地方**；`run.sh` 和 python 代码完全离线。
 
-阈值改 `scripts/run.sh` 顶部的 `MIN_SHORT_SIDE` / `MIN_AESTHETIC_SCORE`，也可以用环境变量覆盖：
+阈值在 `06_match_src_image_instruction/scripts/run.sh` 中设置为 `MIN_SHORT_SIDE`、
+`MIN_AESTHETIC_CLIP` 和 `MIN_AESTHETIC_PORTRAIT`，也可以用环境变量覆盖：
 
 ```bash
-MIN_SHORT_SIDE=768 MIN_AESTHETIC_SCORE=5.0 bash scripts/run.sh pico all
+MIN_SHORT_SIDE=768 MIN_AESTHETIC_CLIP=5.0 bash ../06_match_src_image_instruction/scripts/run.sh pico all
 ```
 
 ### 耗时
@@ -139,7 +136,6 @@ MIN_SHORT_SIDE=768 MIN_AESTHETIC_SCORE=5.0 bash scripts/run.sh pico all
 |---|---:|---|
 | 01 量分辨率 | 79,124 条 / 46,396 张图 | 约 2 分钟 |
 | 02 美学打分 | 46,396 张图过 CLIP | **CPU 7~8 小时**，GPU 快得多 |
-| 03 按阈值切 | 79,124 条 | 秒级 |
 
 02 在 CPU 上实测 1.5~1.9 img/s，而且**长跑会劣化**（`logs/score_sample2000.log` 那次跑到
 一半从 1.7 img/s 掉到 10 s/img）。建议放到有 GPU 的机器上跑，或者后台跑 + 靠断点续传分段。
@@ -169,31 +165,21 @@ python3 -m src.score_images \
     --image_key        real_image_ref \
     --output_file      outputs/02_aesthetic_scoring/pico-banana-400k/pico/sft/hc_labeled.jsonl
 
-# 03 换个阈值重切（不用重跑 01/02）
-python3 -m src.select_by_threshold \
-    --input_file          outputs/02_aesthetic_scoring/pico-banana-400k/pico/sft/hc_labeled.jsonl \
-    --min_short_side      768 \
-    --min_aesthetic_score 5.0 \
-    --output_file         outputs/03_select/pico-banana-400k/pico/sft/hc_labeled.jsonl
 ```
-
-`select_by_threshold` 会打印每道闸各砍了多少：非人像 / 短边不足 / 美学分不足。
 
 ### 参数
 
-| | 01 | 02 | 03 |
-|---|---|---|---|
-| `--input_file` | 必填 | 必填 | 必填 |
-| `--output_file` | 必填 | 必填 | 必填 |
-| `--input_image_dir` | 必填 | 必填 | — |
-| `--image_key` | `real_image_ref` | `real_image_ref` | — |
-| `--uid_key` | `uid` | `uid` | — |
-| `--min_short_side` | — | — | 必填 |
-| `--min_aesthetic_score` | — | — | 必填 |
-| `--batch_size` | — | 16 | — |
-| `--device` | — | `auto` | — |
-| `--num_workers` | — | 0（自动） | — |
-| `--weights` | — | `data/huggingface_models/...` | — |
+| | 01 | 02 |
+|---|---|---|
+| `--input_file` | 必填 | 必填 |
+| `--output_file` | 必填 | 必填 |
+| `--input_image_dir` | 必填 | 必填 |
+| `--image_key` | `real_image_ref` | `real_image_ref` |
+| `--uid_key` | `uid` | `uid` |
+| `--batch_size` | — | 16 |
+| `--device` | — | `auto` |
+| `--num_workers` | — | 0（自动） |
+| `--weights` | — | `data/huggingface_models/...` |
 
 ---
 
@@ -201,6 +187,11 @@ python3 -m src.select_by_threshold \
 
 输入是 `B_instruction_processing/05_post_processing` 的 `00_resolve_local_path` 产物
 （URL 已解析成本地图片文件名，存在 `real_image_ref` 字段）。
+
+ImgEdit 的 Add 子集可单独运行 `bash scripts/run.sh imgedit add`。
+此子集的 `real_image_ref` 由 B/05 设为 `local_images.tgt_image_ref[0]`，
+即 `target_images/.../result.png`。01 的分辨率与 02 的美学分数均针对该目标图；
+归档中按 Add 源图计算的旧分数不能沿用。
 
 三个子集共 **79,124 条**，对应 **46,396 张唯一图**：
 
@@ -219,19 +210,12 @@ python3 -m src.select_by_threshold \
 }
 ```
 
-03 的输出是 02 的子集，字段完全相同。
-
-**注意 `label.is_human_centric` 这道闸在 03 里，但当前输入上它砍 0 条** —— 上游
-`hc_labeled.jsonl` 已经全筛成 `true` 了（79,124 条全是 True，无 False、无缺字段）。
-留着是为了以后接别的数据集时不漏。
-
 ---
 
 ## 状态
 
 - [x] 01 量分辨率 `measure_resolution.py` —— 全量跑完，79,124 条
 - [x] 02 美学打分 `score_images.py` —— 代码就绪，**全量待跑（等 GPU 机器）**
-- [x] 03 按阈值切 `select_by_threshold.py`
 - [x] conda 环境 `imgqual` + 模型权重
 - [x] 分辨率线 —— 见上文，1024 以上无意义
 - [ ] **美学线待定** —— 等 02 全量分布出来再拍板，现在只有 2000 张采样表
@@ -241,4 +225,4 @@ python3 -m src.select_by_threshold \
 
 - 源图 / tgt 图下载：`data/source_image_download/pico_download/README.md`
 - 上游（URL → 本地路径）：`data/source_instruction_download/source_instruction_coarse_processing/B_instruction_processing/05_post_processing/`
-- 下游（图文一致性，读 `outputs/03_select/`）：`../06_match_src_image_instruction/`
+- 下游（图文一致性，读 `outputs/02_aesthetic_scoring/` 并按阈值筛选）：`../06_match_src_image_instruction/`

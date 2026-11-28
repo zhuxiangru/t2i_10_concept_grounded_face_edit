@@ -60,3 +60,36 @@ replace either input, including aliases through symlinks or hard links.
 `_visualization_common.py` contains only shared image reading, resizing, Lab
 conversion, edge drawing, PNG encoding and CLI handling. Retired alignment,
 registration, detection, numeric metrics and batch business logic are removed.
+
+## 可配置的辅助图输入
+
+`FullJudgeOnePair.judge_one_pair()`、`SimpleJudgeOnePair.judge_one_pair()` 和
+`run_one_sample()` 均接受 `auxiliary_tools`：
+
+- `None`（默认）：使用全部六张辅助图，保持原行为。
+- `[]`：只输入 source 和 target，不生成辅助图。
+- 工具名列表：只生成或复用、发送所选辅助图，例如
+  `['chroma_change', 'overlay_brightness']`。
+
+可用工具名：`chroma_change`、`overlay_brightness`、`canny_overlay`、
+`overlay_color`、`diff_heatmap`、`canny_black`。未知名称和重复名称会报错；
+实际图片顺序固定为 source、target，再按上述工具顺序排列，不受列表顺序影响。
+提示词按实际输入重建图片编号与说明；Full 模式的答案审查、修改也使用同一套图片。
+直接调用答案生成器时，可在 `image_paths` 中只传 source/target 和需要的辅助图角色。
+
+训练时复用已有问题的调用示例（通常只需一次回答请求，保留网络/格式重试）：
+
+```python
+result, success, reason = SimpleJudgeOnePair().judge_one_pair(
+    instruction=instruction,
+    src_path=src_path,
+    tgt_path=tgt_path,
+    auxiliary_image_dir=auxiliary_image_dir,
+    question_infos=question_infos,
+    auxiliary_tools=[],
+)
+```
+
+命令行省略 `--auxiliary-tools` 使用全部辅助图；只写 `--auxiliary-tools`
+不跟工具名则禁用辅助图；`--auxiliary-tools chroma_change overlay_brightness`
+表示只用两张。增量复用已有结果时，调用方仍需保证辅助图配置与历史评估一致。

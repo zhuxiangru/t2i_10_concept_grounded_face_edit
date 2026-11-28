@@ -7,6 +7,9 @@ import random
 import argparse
 import base64
 from pathlib import Path
+import sys as _image_path_sys
+_image_path_sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from image_paths import resolve_image_path
 from datetime import datetime
 
 
@@ -551,7 +554,7 @@ def load_samples(jsonl_path, image_base_path, num_samples=30, seed=42):
             instruction_source = 'original'
 
         # Convert image to base64
-        image_path = Path(image_base_path) / data.get('real_image_ref', '')
+        image_path = resolve_image_path(image_base_path, data.get('real_image_ref', ''))
         image_base64 = image_to_base64(image_path) if image_path.exists() else None
 
         samples.append({

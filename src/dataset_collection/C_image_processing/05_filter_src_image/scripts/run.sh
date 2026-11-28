@@ -4,11 +4,14 @@
 #
 #   bash scripts/run.sh pico sft
 #   bash scripts/run.sh pico all
+#   bash scripts/run.sh imgedit all
+#   bash scripts/run.sh omniedit_original all
+#   bash scripts/run.sh omniedit_original original
 #
 # 输入是 B/05_post_processing 的产出（URL 已解析成本地图片）。
 # 两步各自独立落盘，中断了单独重跑某一步即可：
 #   outputs/01_resolution_measuring/<source_name>/<source_subset>/   全量 + size
-#   outputs/02_aesthetic_scoring/  <source_name>/<source_subset>/   全量 + aesthetic_score
+#   outputs/02_aesthetic_scoring/  <source_name>/<source_subset>/   全量 + aesthetic_clipscore
 #
 # 01/02 只测量、不筛选，输入多少条就写多少条；筛选由后续步骤（06/07）根据需要进行。
 # 01/02 都按 uid 断点续传（追加写），中断了重跑同一条命令即可。
@@ -40,8 +43,19 @@ conda activate imgqual
 #conda activate imgqual
 #pip install -r /home/featurize/work/t2i_10_concept_grounded_face_edit/src/dataset_collection/C_image_processing/05_filter_src_image/scripts/requirements.txt
 
-MODE=$1
-SUBSET=$2
+MODE=${1:-}
+SUBSET=${2:-}
+# 第三个参数选择阶段；省略时执行全部阶段。第二个参数 all 仅表示全部子集。
+STAGE=${3:-all}
+if [ "$STAGE" != "01" ] && [ "$STAGE" != "02" ] && [ "$STAGE" != "all" ]; then
+    echo "无效阶段：${STAGE}；可选：01、02、all" >&2
+    exit 1
+fi
+if [ "$#" -gt 3 ]; then
+    echo "Usage: $0 <数据集> <子集|all> [01|02|all]" >&2
+    exit 1
+fi
+echo "[run] dataset=${MODE} subset=${SUBSET} stage=${STAGE}"
 
 # 【历史参考】原先的阈值筛选逻辑已移至后续步骤（06/07）按需进行。
 # 以下是 02_aesthetic_scoring 全量数据的分布统计，供后续步骤参考：
@@ -72,6 +86,12 @@ if [ "$SUBSET" = "all" ]; then
         all_subsets=(sft preference multi-turn)
     elif [ "$MODE" = "gie" ]; then
         all_subsets=(ultraedit omniedit/original omniedit/complex omniedit/rewrite)
+    elif [ "$MODE" = "imgedit" ]; then
+        # Hybrid 目录键仍为 hybrid；当前仅含 part0/2/6 的 2,915 条可溯源记录，不是完整 Hybrid。
+        # 三个多轮子集仅恢复自然图溯源命中的 case，保留所选 real_image_ref。
+        all_subsets=(action add adjust_canny background content_memory content_understanding hybrid remove replace style_transfer version_backtracking)
+    elif [ "$MODE" = "omniedit_original" ]; then
+        all_subsets=(original rewrite complex)
     fi
 else
     all_subsets=("$SUBSET")
@@ -105,19 +125,61 @@ if [ "$MODE" = "pico" ]; then
         echo "output_aesthetic_file: "${output_aesthetic_file}
 
         # ---- 01 量分辨率（全量，不筛；约 2 分钟）----
-        python -m src.measure_resolution \
-            --input_file ${input_file} \
-            --image_key ${image_key} \
-            --input_image_dir ${input_image_dir} \
-            --output_file "${output_measure_file}"
+        if [ "$STAGE" = "all" ] || [ "$STAGE" = "01" ]; then
+            if [ ! -f "${input_file}" ]; then
+                echo "[skip] 缺少 01 输入：${input_file}" >&2
+                continue
+            fi
+            python -m src.measure_resolution \
+                --input_file ${input_file} \
+                --image_key ${image_key} \
+                --input_image_dir ${input_image_dir} \
+                --output_file "${output_measure_file}"
+        fi
 
         # ---- 02 美学打分（全量，不筛；要开模型，慢，按 uid 断点续传）----
-        python -m src.score_images \
-            --input_file ${output_measure_file} \
-            --image_key ${image_key} \
-            --input_image_dir ${input_image_dir} \
-            --output_file "${output_aesthetic_file}"
+        if [ "$STAGE" = "all" ] || [ "$STAGE" = "02" ]; then
+            if [ ! -f "${output_measure_file}" ]; then
+                echo "[skip] 缺少 02 输入：${output_measure_file}" >&2
+                continue
+            fi
+            python -m src.score_images \
+                --input_file ${output_measure_file} \
+                --image_key ${image_key} \
+                --input_image_dir ${input_image_dir} \
+                --output_file "${output_aesthetic_file}"
+        fi
 
+    done
+elif [ "$MODE" = "imgedit" ]; then
+    # ImgEdit B/05 stores references relative to imgedit_download/outputs.
+    # real_image_ref includes Add targets and verified multi-turn images.
+    source_name="imgedit"
+    input_image_dir="${image_dir}/imgedit_download/outputs"
+    image_key="real_image_ref"
+    for sub in "${all_subsets[@]}"; do
+        echo "[imgedit] ===== ${sub} ====="
+        input_file="${input_dir}/${source_name}/imgedit/${sub}/hc_labeled.jsonl"
+        output_measure_file="${module_dir}/outputs/01_resolution_measuring/${source_name}/imgedit/${sub}/hc_labeled.jsonl"
+        output_aesthetic_file="${module_dir}/outputs/02_aesthetic_scoring/${source_name}/imgedit/${sub}/hc_labeled.jsonl"
+        if [ "$STAGE" = "all" ] || [ "$STAGE" = "01" ]; then
+            if [ ! -f "${input_file}" ]; then
+                echo "[skip] 缺少 01 输入：${input_file}" >&2
+                continue
+            fi
+            python -m src.measure_resolution \
+                --input_file "${input_file}" --image_key "${image_key}" \
+                --input_image_dir "${input_image_dir}" --output_file "${output_measure_file}" || exit 1
+        fi
+        if [ "$STAGE" = "all" ] || [ "$STAGE" = "02" ]; then
+            if [ ! -f "${output_measure_file}" ]; then
+                echo "[skip] 缺少 02 输入：${output_measure_file}" >&2
+                continue
+            fi
+            python -m src.score_images \
+                --input_file "${output_measure_file}" --image_key "${image_key}" \
+                --input_image_dir "${input_image_dir}" --output_file "${output_aesthetic_file}" || exit 1
+        fi
     done
 elif [ "$MODE" = "gie" ]; then
     # gpt-image-edit-1.5m
@@ -152,30 +214,72 @@ elif [ "$MODE" = "gie" ]; then
 
         # 上一步的产出没出来就别往下跑，否则 01 失败会连环炸出三个
         # FileNotFoundError（脚本只有 set -u，没有 set -e）。
-        if [ ! -f "${input_file}" ]; then
-            echo "[skip] 缺输入，先跑 B/05: bash scripts/run.sh gie ${sub}"
-            continue
-        fi
 
         # ---- 01 量分辨率 ----
-        python -m src.measure_resolution \
-            --input_file ${input_file} \
-            --image_key ${image_key} \
-            --input_image_dir ${input_image_dir} \
-            --output_file "${output_measure_file}" || continue
+        if [ "$STAGE" = "all" ] || [ "$STAGE" = "01" ]; then
+            if [ ! -f "${input_file}" ]; then
+                echo "[skip] 缺少 01 输入：${input_file}" >&2
+                continue
+            fi
+            python -m src.measure_resolution \
+                --input_file ${input_file} \
+                --image_key ${image_key} \
+                --input_image_dir ${input_image_dir} \
+                --output_file "${output_measure_file}" || continue
+        fi
 
         # ---- 02 美学打分 ----
-        python -m src.score_images \
-            --input_file "${output_measure_file}" \
-            --image_key ${image_key} \
-            --input_image_dir ${input_image_dir} \
-            --output_file "${output_aesthetic_file}" || continue
+        if [ "$STAGE" = "all" ] || [ "$STAGE" = "02" ]; then
+            if [ ! -f "${output_measure_file}" ]; then
+                echo "[skip] 缺少 02 输入：${output_measure_file}" >&2
+                continue
+            fi
+            python -m src.score_images \
+                --input_file "${output_measure_file}" \
+                --image_key ${image_key} \
+                --input_image_dir ${input_image_dir} \
+                --output_file "${output_aesthetic_file}" || continue
+        fi
 
     done
+elif [ "$MODE" = "omniedit_original" ]; then
+    # Official OmniEdit source images, joined to the standalone B05 input.
+    source_name="omniedit_original"
+    input_image_dir="${image_dir}/omniedit_original_download"
+    for sub in "${all_subsets[@]}"; do
+        echo "[omniedit_original] ===== ${sub} ====="
+        input_file="${input_dir}/${source_name}/${sub}/hc_labeled.jsonl"
+        output_measure_file="${module_dir}/outputs/01_resolution_measuring/${source_name}/${sub}/hc_labeled.jsonl"
+        output_aesthetic_file="${module_dir}/outputs/02_aesthetic_scoring/${source_name}/${sub}/hc_labeled.jsonl"
+        if [ "$STAGE" = "all" ] || [ "$STAGE" = "01" ]; then
+            if [ ! -f "${input_file}" ]; then
+                echo "[skip] 缺少 01 输入：${input_file}" >&2
+                continue
+            fi
+            python -m src.measure_resolution \
+                --input_file "${input_file}" \
+                --image_key real_image_ref \
+                --input_image_dir "${input_image_dir}" \
+                --output_file "${output_measure_file}" || continue
+        fi
+        if [ "$STAGE" = "all" ] || [ "$STAGE" = "02" ]; then
+            if [ ! -f "${output_measure_file}" ]; then
+                echo "[skip] 缺少 02 输入：${output_measure_file}" >&2
+                continue
+            fi
+            python -m src.score_images \
+                --input_file "${output_measure_file}" --image_key real_image_ref \
+                --input_image_dir "${input_image_dir}" \
+                --output_file "${output_aesthetic_file}" || continue
+        fi
+    done
 else
-    echo "Usage: $0 {pico|gie} ..."
-    echo "  $0 pico {sft|preference|multi-turn|all}"
-    echo "  $0 gie  {ultraedit|omniedit/original|omniedit/complex|omniedit/rewrite|all}"
+    echo "Usage: $0 {pico|gie|imgedit|omniedit_original} <子集|all> [01|02|all]"
+    echo "  $0 pico {sft|preference|multi-turn|all} [01|02|all]"
+    echo "  $0 gie  {ultraedit|omniedit/original|omniedit/complex|omniedit/rewrite|all} [01|02|all]"
+    echo "  $0 imgedit {action|add|adjust_canny|background|hybrid|remove|replace|style_transfer|all} [01|02|all]"
+    echo "  $0 omniedit_original {original|rewrite|complex|all} [01|02|all]"
+    echo "  阶段参数省略时默认为 all，依序执行 01、02。"
     exit 1
 fi
 

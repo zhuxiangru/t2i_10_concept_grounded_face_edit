@@ -10,7 +10,7 @@
 
 set -euo pipefail
 
-cd /home/featurize/work/t2i_10_concept_grounded_face_edit/data/source_image_download/gpt_image_1_5m_download
+cd "$(dirname "$(readlink -f "$0")")/../.."
 
 SUBSETS=${*:-"ultraedit omniedit"}
 

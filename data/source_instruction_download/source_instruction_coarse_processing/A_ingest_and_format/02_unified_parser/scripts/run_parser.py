@@ -96,6 +96,7 @@ def main():
     ap.add_argument("--list", action="store_true", help="列出所有 Parser 和数据源")
     ap.add_argument("--source", help="数据源 key / name / subset / 索引")
     ap.add_argument("--subset", help="子集名（同一 key 有多个子集时用于消歧）")
+    ap.add_argument("--input-path", help="覆盖单个数据源的输入路径；可指定一个 parquet，避免重跑其他分片")
     ap.add_argument("--all", action="store_true", help="解析所有 enabled 的数据源")
     ap.add_argument(
         "--out-dir",
@@ -115,6 +116,9 @@ def main():
         help="数据集根目录（默认项目根下的 data/，自动向上搜出来）",
     )
     args = ap.parse_args()
+
+    if args.input_path and args.all:
+        ap.error("--input-path 仅用于单个 --source，不能与 --all 一起使用")
 
     if args.list:
         cmd_list()
@@ -164,10 +168,17 @@ def main():
         for m in matches:
             print("       - {0}".format(m.get("subset") or m.get("name")))
 
+    if args.input_path and len(matches) != 1:
+        ap.error("--input-path 要求恰好匹配一个数据源，请用 --subset 消歧")
+    if args.input_path and not Path(args.input_path).exists():
+        ap.error("--input-path 不存在：{0}".format(args.input_path))
+
     config = []
     for m in matches:
         m = dict(m)
         m["enabled"] = True  # 显式指定时忽略 enabled 标记
+        if args.input_path:
+            m["path"] = str(Path(args.input_path).resolve())
         if args.emit:
             opts = dict(m.get("options") or {})
             opts["emit"] = args.emit

@@ -14,7 +14,7 @@ LAION-Aesthetic Predictor V2 = CLIP ViT-L/14 图像 embedding (768维)
                              → MLP 回归头 → 1-10 分
 这是 ImgEdit / LAION-Aesthetics 用的同一个模型，分数可比。
 
-输出到 --output_file：原记录 + real_image_ref_info.aesthetic_score。
+输出到 --output_file：原记录 + real_image_ref_info.aesthetic_clipscore。
 断点续传：检查输出文件中已有完整字段的 uid，跳过它们，只处理剩余的。
 
     conda activate imgqual
@@ -96,13 +96,13 @@ def append_new_jsonl_file(path, records):
         
 
 def has_complete_field(r):
-    """检查记录是否有完整的 aesthetic_score 字段"""
+    """检查记录是否有完整的 aesthetic_clipscore 字段"""
     if "real_image_ref_info" not in r:
         return False
     ref_info = r["real_image_ref_info"]
     if not isinstance(ref_info, dict):
         return False
-    return "aesthetic_score" in ref_info
+    return "aesthetic_clipscore" in ref_info
 
 
 def split_has_complete_and_todo(input_records, completed_uid2info_dict, uid_key="uid"):
@@ -207,7 +207,16 @@ def batched(it, n):
         yield buf
         
 def process_batch_aesthetic(chunk, images_dir, image_key, score_batch_fn, imagepath2score, pool, batch_size):
-    """只处理一个 chunk/batch 的人像：打美学分并填充字段，纯内存操作不写文件"""
+    """给一批人像记录打 CLIP 美学分，原地填充 aesthetic_clipscore。
+
+    参数：chunk 为记录列表；images_dir 和 image_key 定位图片；
+    score_batch_fn 为批量评分函数；imagepath2score 为同图分数缓存；
+    pool 并发解码图片；batch_size 限制每次送入评分模型的图片数。
+    返回：同一个 chunk；图片读取或评分失败时抛异常。
+
+    新增字段：r["real_image_ref_info"]["aesthetic_clipscore"] = 四位小数分数。
+    先去重并只给缓存中没有的图片评分，再把分数填到每条记录；写盘由 main 负责。
+    """
     # 1. 提取未打分的图片去重列表
     need = [ref for ref in dict.fromkeys(r[image_key] for r in chunk) if ref not in imagepath2score]
     
@@ -223,8 +232,8 @@ def process_batch_aesthetic(chunk, images_dir, image_key, score_batch_fn, imagep
 
     # 3. 字段填充并返回
     for r in chunk:
-        # 新增字段：r["real_image_ref_info"]["aesthetic_score"]
-        r.setdefault("real_image_ref_info", {})["aesthetic_score"] = round(imagepath2score[r[image_key]], 4)
+        # 新增字段：r["real_image_ref_info"]["aesthetic_clipscore"]
+        r.setdefault("real_image_ref_info", {})["aesthetic_clipscore"] = round(imagepath2score[r[image_key]], 4)
         
     return chunk
 
@@ -264,7 +273,8 @@ def main():
 
     # 2. 读取输出文件已有的记录（如果存在）
     log.info("读取输出文件已有记录...")
-    existing_records, existing_uids = load_jsonl_file_uid2info_map(args.output_file, args.uid_key)
+    existing_uids = load_jsonl_file_uid2info_map(args.output_file, args.uid_key)
+    existing_records = list(existing_uids.values())
     log.info("输出文件已有 %d 条记录", len(existing_records))
 
     # 3. 拆分交集（已有且完整）和差集（待处理）

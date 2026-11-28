@@ -23,8 +23,8 @@ SUBSET="pico/multi-turn"
 project_dir="/home/featurize/work/t2i_10_concept_grounded_face_edit"
 module_dir="${project_dir}/src/dataset_collection/C_image_processing/06_match_src_image_instruction"
 
-output_03="${module_dir}/outputs/03_judge_and_fix_forward/${SOURCE_NAME}/${SUBSET}/hc_labeled.jsonl"
-output_04="${module_dir}/outputs/04_fix_invalid_instruction/${SOURCE_NAME}/${SUBSET}/hc_labeled.jsonl"
+output_03="${module_dir}/outputs/03_classify_image_in_taxonomy/${SOURCE_NAME}/${SUBSET}/hc_labeled.jsonl"
+output_04="${module_dir}/outputs/04_judge_and_fix_forward/${SOURCE_NAME}/${SUBSET}/hc_labeled.jsonl"
 output_05="${module_dir}/outputs/05_verify_reverse_instruction/${SOURCE_NAME}/${SUBSET}/hc_labeled.jsonl"
 
 timestamp=$(date +%Y%m%d_%H%M%S)

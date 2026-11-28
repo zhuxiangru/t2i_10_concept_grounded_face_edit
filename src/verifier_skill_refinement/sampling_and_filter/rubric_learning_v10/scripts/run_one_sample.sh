@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
+set -euo pipefail
 
 # 修改下面的参数值，再运行：bash scripts/run_one_sample.sh
+# 每个样本只出题一次，逐对评估全部已有候选，再按 Q/C → E → P 选择最佳图。
+# 本脚本调用真实模型；不负责生成新的候选图。
 
-# 项目地址。
+# 【1. 输入与输出路径】以下变量展开后均为绝对路径。
 repo_root="/home/featurize/work/t2i_10_concept_grounded_face_edit"
 project_root="$repo_root/src/verifier_skill_refinement/sampling_and_filter/rubric_learning_v10"
 
@@ -16,41 +19,56 @@ instruction_json_multi_turn="$instruction_root/multi-turn/hc_labeled.jsonl"
 src_root="$repo_root/data/source_image_download/pico_download/outputs/source_images"
 tgt_root="$repo_root/data/generated_image_pool/pico-banana-400k"
 
-# 输出目录：保存辅助图、评分结果和交互日志。
+# 输出：每个 uid 下保存辅助图、result.json 和 interactions.json；根目录保存 run.log。
 auxiliary_root="$project_root/outputs/pico_29"
 
 # 留空运行全部样本；只跑一组时填写 ID，例如 "pico_sft_229964_v0"。
 # uid=""
 uid="pico_sft_229964_v0"
 
-# 问题生成模型、问题检查模型、图片评审模型。
-question_engine="gpt-5.6-luna"
-question_review_engine="gpt-5.6-luna"
-judge_engine="gpt-5.6-luna"
+# 同时运行的样本数：1 为串行；只指定一个 uid 时不会增加该样本内部的并发。
+concurrency=5
 
-# 问题未通过检查时最多修改几次；0 表示只检查，不修改。
+# 【2. 四个模型角色】生成/修改用 luna，审查用 sol，与 Python 默认配置一致。
+# question_engine 同时用于题目内容生成和 C/E/P 类型标注。
+question_engine="gpt-6-luna"
+question_review_engine="gpt-6-sol"
+# judge_engine 是答案生成和修改模型，保留原参数名。
+judge_engine="gpt-6-luna"
+answer_review_engine="gpt-6-sol"
+
+# 不含首次生成；0 表示审查但不修改。达到上限仍未通过时，打印原因并使用最后结果继续。
+# 题目内容、类型标注两个阶段各自最多修改次数。
 max_question_revisions=3
+# 答案阶段最多修改次数。
+max_answer_revisions=3
 
-# Q 和 H 的合格分数，范围为 0～10。
+# 【3. 聚合阈值与辅助图格式】
+# Q 用于全部题目；C 仅用于 correctness=True 的题目，分数范围为 0～10。
+# 没有候选同时通过 Q/C 时，结果中的 best_tgt_path 为 null。
 Q_threshold=6.0
-H_threshold=7.0
+C_threshold=7.0
 
 # 辅助图格式：jpeg 或 png；jpeg_quality 只对 jpeg 生效。
 photo_format="jpeg"
 jpeg_quality=90
 
-# 将上面填写的值逐项传给 Python；行尾的反斜杠表示命令在下一行继续。
-python "$project_root/src/orchestrator/run_one_sample.py" \
+# 【4. 调用样本运行入口】-u 让日志立即显示，模型调用和结果保存由 Python 负责。
+echo "开始运行 pico 评估，输出目录：$auxiliary_root"
+python -u "$project_root/src/orchestrator/run_one_sample.py" \
     --instruction-json "$instruction_json_sft" "$instruction_json_preference" "$instruction_json_multi_turn" \
     --src-root "$src_root" \
     --tgt-root "$tgt_root" \
     --auxiliary-root "$auxiliary_root" \
     --uid "$uid" \
+    --concurrency "$concurrency" \
     --question-engine "$question_engine" \
     --question-review-engine "$question_review_engine" \
     --max-question-revisions "$max_question_revisions" \
     --judge-engine "$judge_engine" \
+    --answer-review-engine "$answer_review_engine" \
+    --max-answer-revisions "$max_answer_revisions" \
     --Q-threshold "$Q_threshold" \
-    --H-threshold "$H_threshold" \
+    --C-threshold "$C_threshold" \
     --photo-format "$photo_format" \
     --jpeg-quality "$jpeg_quality"

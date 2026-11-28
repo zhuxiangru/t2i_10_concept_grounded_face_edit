@@ -486,8 +486,8 @@ def call_mllm_refine(
 def call_llm_refine(
     prompt,
     engine=ENGINE,
-    temperature=0.0,  # greedy decoding：适合验证、分类等需要确定性输出的任务（Qwen 系列由 get_safe_temperature 自动修正）
-    top_p=0.95,       # 提高 top_p
+    temperature=None,  # Omit by default; use the endpoint default.
+    top_p=None,       # Omit by default; use the endpoint default.
     repetition_penalty=1.05,
     max_tokens=32768,  # 提高到32k，支持复杂任务（29步方法论+伪代码约需20k tokens）
     mode=IMAGE_MODE,
@@ -523,7 +523,8 @@ def call_llm_refine(
     # 统一在此规范化，确保 _pick_endpoint 与 payload 的 "model" 字段用同一个非空值。
     if not engine:
         engine = ENGINE
-    temperature = get_safe_temperature(temperature, engine)
+    if temperature is not None:
+        temperature = get_safe_temperature(temperature, engine)
 
     try_time = 0
     parse_retry_count = 0
@@ -559,10 +560,12 @@ def call_llm_refine(
             payload = {
                 "model": engine,
                 "messages": messages,
-                "temperature": temperature,
-                "top_p": top_p,
                 "max_tokens": max_tokens,
             }
+            if temperature is not None:
+                payload["temperature"] = temperature
+            if top_p is not None:
+                payload["top_p"] = top_p
             if response_format is not None:
                 payload["response_format"] = response_format
 

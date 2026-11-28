@@ -136,6 +136,7 @@ SOURCES = [
         "path": "{0}/imgedit_download/data/parquet".format(DOWNLOAD_DIR),
         "fmt": "parquet_dir",
         "enabled": True,
+        "options": {"emit": "sequence"},  # 多轮保留整段 instructions，不展开 Turn
     },
     {
         "key": "sfhq",

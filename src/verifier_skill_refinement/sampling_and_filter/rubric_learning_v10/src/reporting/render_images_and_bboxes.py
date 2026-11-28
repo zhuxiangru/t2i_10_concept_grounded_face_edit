@@ -20,12 +20,16 @@ def _read_image_path(path: str) -> tuple[bytes, str, tuple[int, int]]:
         return data, image.format.lower(), image.size
 
 
-def render_judge_evidence(image_paths: list[str]) -> str:
+def render_judge_evidence(image_paths: dict[str, str]) -> str:
     """Embed the eight saved images, reporting missing or corrupt files."""
     roles = ("source", "target", "chroma_change", "overlay_brightness", "canny_overlay",
              "overlay_color", "diff_heatmap", "canny_black")
     html = ['<div class="section"><h2 class="section-title">Judge 输入图片</h2><div class="images-grid">']
-    for role, path in zip(roles, image_paths, strict=True):
+    for role in roles:
+        if role not in image_paths:
+            html.append(f'<div class="image-card"><p>{role}</p><p>Artifact unavailable</p></div>')
+            continue
+        path = image_paths[role]
         html.append(f'<div class="image-card"><p>{role}</p>')
         try:
             data, image_format, _ = _read_image_path(path)
@@ -37,7 +41,7 @@ def render_judge_evidence(image_paths: list[str]) -> str:
     return "".join(html) + '</div></div>'
 
 
-def render_question_locations(question: dict, image_paths: list[str]) -> str:
+def render_question_locations(question: dict, image_paths: dict[str, str]) -> str:
     """Overlay Judge-returned boxes for human review, without altering input artifacts."""
     html = ['<div class="question-locations"><p>Judge 返回的位置（供人工核验；框未作为输入发送给 Judge）</p>']
     html.append('<div class="images-grid">')
@@ -45,7 +49,7 @@ def render_question_locations(question: dict, image_paths: list[str]) -> str:
         boxes = question[field]
         html.append(f'<div class="image-card"><p>{field}: {escape(json.dumps(boxes))}</p>')
         try:
-            data, image_format, (width, height) = _read_image_path(image_paths[index])
+            data, image_format, (width, height) = _read_image_path(image_paths[side])
         except (OSError, ValueError) as exc:
             html.append(f'<p>定位视图不可用 / Missing or invalid artifact: {escape(str(exc))}</p></div>')
             continue

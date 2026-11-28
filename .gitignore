@@ -194,3 +194,20 @@ Untitled*.ipynb
 /src/verifier_skill_refinement/sampling_and_filter/rubric_learning_v7/src/tools/TOOL_MIGRATION_STATUS.md
 /src/verifier_skill_refinement/sampling_and_filter/rubric_learning_v8/src/tools/TOOL_MIGRATION_STATUS.md
 /src/verifier_skill_refinement/sampling_and_filter/rubric_learning_v9/src/tools/TOOL_MIGRATION_STATUS.md
+
+# Code-only GitHub sync: generated pools, evaluation records and local reports.
+/data/generated_auxiliary_pool/
+*.json
+*.json.*
+*.json5
+*.jsonl
+*.jsonl.*
+*.ipynb
+**/manual/**/work/
+**/manual/**/*.txt
+*.xlsx
+*.xls
+*.pdf
+
+# Historical configuration notes can contain live credentials.
+**/CONFIG_NOTE.md

@@ -144,7 +144,10 @@ def read_generation_metadata(image_path) -> dict:
         keys = ("generation_prompt", "generation_prompt_version", "generation_prompt_profile")
         if not isinstance(data, dict) or not all(isinstance(data.get(k), str) and data[k] for k in keys):
             raise ValueError("Incomplete generation prompt metadata")
-        return {k: data[k] for k in keys}
+        metadata = {k: data[k] for k in keys}
+        if isinstance(data.get("generation_model"), str) and data["generation_model"]:
+            metadata["generation_model"] = data["generation_model"]
+        return metadata
     except (OSError, ValueError) as exc:
         logging.getLogger(__name__).warning("Cannot read prompt metadata %s: %s", path, exc)
         return {}

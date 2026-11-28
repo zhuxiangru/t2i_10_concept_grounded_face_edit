@@ -87,9 +87,9 @@ def analyse(groups: list[dict], raw: dict, allow_incomplete: bool = False) -> tu
         ranked = [next(x for x in ranked if x["id"] == winner)] + [x for x in ranked if x["id"] != winner]
         labels = dict(group)
         labels["candidates"] = []
-        by_id = {str(c["candidate_id"]): c for c in group["candidates"]}
+        by_index = {str(c["candidate_id"]): c for c in group["candidates"]}
         for rank, item in enumerate(ranked, 1):
-            c = dict(by_id[item["id"]])
+            c = dict(by_index[item["id"]])
             c["preference_rank"] = rank
             c["is_winner"] = rank == 1
             labels["candidates"].append(c)

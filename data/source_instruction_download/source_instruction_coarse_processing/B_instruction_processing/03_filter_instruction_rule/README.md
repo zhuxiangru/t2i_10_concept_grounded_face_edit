@@ -1,3 +1,5 @@
+> ImgEdit 统一入口：`bash scripts/run_imgedit.sh help`。见 [ImgEdit 流程](docs/IMGEDIT.md)。旧操作备忘不作为 ImgEdit 当前启动方式。
+
 # Phase 03: Rule Filter（human-centric 规则过滤）
 
 **状态**: ✅ 已跑全量（2026-08-21，按数据集分目录）

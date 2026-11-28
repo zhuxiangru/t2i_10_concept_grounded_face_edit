@@ -4,7 +4,7 @@
 
 - GitHub：[gavin-sparkols/pixel-level-image-editing](https://github.com/gavin-sparkols/pixel-level-image-editing)
 - Clone 地址：`https://github.com/gavin-sparkols/pixel-level-image-editing.git`
-- 本地仓库：[third_library/pixel-level-image-editing](../third_library/pixel-level-image-editing/README.md)
+- 审阅时的本地目录为 `third_library/pixel-level-image-editing`；当前 07 下未保留此目录，源码见上述 GitHub 仓库。
 - 本次审阅版本：`0a713f428f6f0d635c2a2f32d4b1e65abcc0c5e0`。
 
 **定位：适合作为“减少非目标区域变化”的后处理 baseline。** 它可以帮助衡量：简单恢复非目标区域的原图像素，能解决多少编辑漂移问题，还剩哪些问题需要提示词或其他方法解决。目前保留为实验方案，尚未接入 01/03，也未测得真实人像上的合格率提升。
@@ -64,7 +64,7 @@ A/C 共用同一批原始生成结果；B/D 共用另一批原始生成结果。
 
 **已确认的局限与验证范围**
 
-代码主要位于 [core.py](../third_library/pixel-level-image-editing/src/pixel_level_editing/core.py)：
+代码主要位于 [core.py](https://github.com/gavin-sparkols/pixel-level-image-editing/blob/0a713f428f6f0d635c2a2f32d4b1e65abcc0c5e0/src/pixel_level_editing/core.py)：
 
 - `auto_change_mask()` 根据像素差异、阈值和形态学操作寻找变化区域，不读取 instruction。误改区域可能被保留，细微的目标变化可能被过滤。
 - `fit_to_canvas()` 只居中裁剪和缩放，没有真正的几何配准。人物或轮廓偏移时可能拼接错位。

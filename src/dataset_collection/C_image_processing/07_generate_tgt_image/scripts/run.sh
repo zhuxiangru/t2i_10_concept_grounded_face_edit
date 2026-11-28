@@ -1,112 +1,155 @@
 #!/usr/bin/env bash
-# 生成编辑后的目标图 A'，并从候选图中选出最优的一张。
-#
-# 流程：
-#   01_collect_and_generate_candidates  → 收集池子图 + 生成 N 张候选图（target_image_info）
-#   02_judge_and_select_best            → 判定所有候选图 + 选最高分（select_edited_image_info）
-#   03_loop_generate_until_pass         → (可选) 02 没选中的，循环生成直到 pass
-#
-# 用哪条指令：forward_info.summary.instruction（06/03 定稿的正向指令 A → A'）。
-# 01/02/03 内部都从这个路径取，不再有 --instruction_key 参数。
-#
-# 用法：
-#   bash scripts/run.sh pico sft              # 一个 subset
-#   bash scripts/run.sh pico all              # 所有 subset
-#   GENERATION_RUN=preserve_v1 bash scripts/run.sh pico pico/sft  # 独立试验目录
-#
-# 只想跑其中某几步，就**把下面不要的那段注释掉**。三步各自是一整块，块首
-# 都有 `# ---- 0X ... ----` 这样一行，注释到块尾的空行为止就行。默认 03
-# 是注释掉的（附加功能）。
-#
-# 常见场景：调 rubric 的时候只跑 01 快速出候选图 —— 把 02 那块注释掉。
-#   产出：outputs/01_collect_and_generate_candidates/.../hc_labeled.jsonl
-#   候选图：data/generated_image_pool/.../<uid>/gen<N>.png
-#   rubric 调好后反过来：注释掉 01，只留 02（01 的产出还在，02 直接读）。
-#
-# --- ⚠ 06 重跑过就得连图一起挖 -------------------------------------------
-#
-# 06/03 改了 forward_info.summary.instruction，这一步的产出全部作废，要一起挖：
-#   outputs/01_collect_and_generate_candidates/.../hc_labeled.jsonl
-#   outputs/02_judge_and_select_best/.../hc_labeled.jsonl
-#   outputs/03_loop_generate_until_pass/.../hc_labeled.jsonl
-#   <output_image_dir>/<uid>/gen<N>.png     ← 最容易漏的一份，在别的目录
-#   <loop_image_dir>/<uid>/gen<N>.png       ← 03 的那份，又是另一个目录
-#
-# 01 的 edit_one_image 是「盘上有就不重新花钱」，所以挖了 jsonl、图留着的话，
-# 会在盘上捡到旧指令那张图当新指令的结果 —— 不花钱、不报错、静默用错图。
-# 03 的 edit_one_image 同理。
+# 先生成题目，再收集并生成候选图，随后回答、验证和选图；未选中时可继续循环补图。
+# 出题只使用 06 的原图/指令；回答读取独立题目文件和 02 的候选图。
 
 set -u
 
+# 07/08 按 uid 处理指令及其生成结果；同一数据集内 uid 不跨 subset 重复，
+# 因此跨 subset 扫描无法复用结果，还会重复加载当前输出和其他 subset 的整条记录，浪费内存。
+# 05/06 的图像级判断可按 real_image_ref 跨 subset 复用，避免相同图像重复判断；
+# 那里的图像复用机制仍有用，不应随 07 一起取消。
+
 project_dir="/home/featurize/work/t2i_10_concept_grounded_face_edit"
 image_dir="${project_dir}/data/source_image_download"
-module_dir="${project_dir}/src/dataset_collection/C_image_processing/07_generate_tgt_image"
-# 读 06 的最终产物（03_judge_and_fix_forward，产出 forward_info）
-input_dir="${project_dir}/src/dataset_collection/C_image_processing/06_match_src_image_instruction/outputs/03_judge_and_fix_forward"
+# 代码目录在这里
+module_dir="${project_dir}/src/dataset_collection/C_image_processing/07_generate_tgt_image/"
+# 读 06 的最终正向指令产物。
+input_dir="${project_dir}/src/dataset_collection/C_image_processing/06_match_src_image_instruction/outputs/04_judge_and_fix_forward/"
 
-# `python -m src.xxx` 要求 cwd 是模块根目录
+# python -m src.xxx 从代码目录启动，评估入口通过完整包名导入。
+export PYTHONPATH="${project_dir}/src/verifier_skill_refinement/sampling_and_filter${PYTHONPATH:+:$PYTHONPATH}"
 cd "${module_dir}" || exit 1
 
-# ---- 阈值参数（必须与 06 跑的时候一致，01 用）----
-MIN_SHORT_SIDE="${MIN_SHORT_SIDE:-1024}"          # real_image_ref_info.size.short_side
-MIN_AESTHETIC_CLIP="${MIN_AESTHETIC_CLIP:-5.5}"   # real_image_ref_info.aesthetic_score
-MIN_AESTHETIC_PORTRAIT="${MIN_AESTHETIC_PORTRAIT:-6}"  # image_info.aesthetic_score（06/02 产出）
+# ---- 01 出题和 03/04 回答参数 ----
+# 参考 06 forward Judge：2026-11-09 历史 Sonnet/MiniMax 分歧集确定性取前 100 条，以相同原图、指令和 Judge prompt 复判。
+# 与正式 MiniMax 的定向复判对照（MiniMax 正式结果：98 pass / 2 fail）：
+# | 模型                         | 本轮 pass | 本轮 fail | 与正式 MiniMax 一致 |
+# |------------------------------|-----------|-----------|---------------------|
+# | MiniMax-M3.1-Flash（正式）   |        98 |         2 | 基线                |
+# | DeepSeek V4.1 Flash 1017     |        94 |         6 | 94/100（94%）       |
+# | Qwen 3.8 Flash               |        99 |         1 | 99/100（99%）       |
+# | Gemini 3.8 Flash             |        97 |         3 | 97/100（97%）       |
+# | Gemini 4 Argon               |        92 |         8 | 92/100（92%）       |
+# | GPT-6-sol                    |        94 |         6 | 94/100（94%）       |
+# 这是从历史分歧集定向抽取的样本，一致率不是人工准确率，也不代表 07 出题或回答审查的准确率；MiniMax 正式结果保留。详见本目录 README 和 06 对照 HTML。
+QUESTION_GEN_ENGINE="${QUESTION_GEN_ENGINE:-deepseek-v4.1-flash-1017}"
+# QUESTION_GEN_ENGINE="${QUESTION_GEN_ENGINE:-deepseek-v4.1-flash-getoken}"
+# QUESTION_GEN_ENGINE="${QUESTION_GEN_ENGINE:-gpt-6.1-terra}"
+# QUESTION_GEN_ENGINE="${QUESTION_GEN_ENGINE:-gpt-6-luna}"
+# QUESTION_GEN_ENGINE="${QUESTION_GEN_ENGINE:-qwen3.8-flash}"
+# QUESTION_GEN_ENGINE="${QUESTION_GEN_ENGINE:-MiniMax-M3.1-Flash}"
+# QUESTION_REVIEW_ENGINE="${QUESTION_REVIEW_ENGINE:-MiniMax-M3.1-Flash}"
+# QUESTION_REVIEW_ENGINE="${QUESTION_REVIEW_ENGINE:-gpt-6-sol-tiantoken}"
+# QUESTION_REVIEW_ENGINE="${QUESTION_REVIEW_ENGINE:-gpt-6.1-sol-tiantoken}"
+QUESTION_REVIEW_ENGINE="${QUESTION_REVIEW_ENGINE:-gpt-6.2-sol-tiantoken}"
+# QUESTION_REVIEW_ENGINE="${QUESTION_REVIEW_ENGINE:-gpt-6-sol-getoken}"
+# QUESTION_REVIEW_ENGINE="${QUESTION_REVIEW_ENGINE:-gemini-3.8-flash}"
+# QUESTION_REVIEW_ENGINE="${QUESTION_REVIEW_ENGINE:-deepseek-v4.1-flash-1017}"
+# QUESTION_REVIEW_ENGINE="${QUESTION_REVIEW_ENGINE:-deepseek-v4.1-flash-getoken}"
 
-# ---- 生成参数（01/03 用）----
-NUM_GEN="${NUM_GEN:-10}"                  # 候选图总数下限（含池子图），凑够就算完整
-EDIT_MODEL="${EDIT_MODEL:-gpt-image-2}"   # 图像编辑模型
-# 留空沿用旧目录和复用行为；设置后同时隔离图片、JSONL 和跨 subset 扫描。
-# 这是试验目录标签，实际提示词版本记录在每张新图的 gen<N>.prompt.json 中。
-GENERATION_RUN="${GENERATION_RUN:-}"
-generation_run_prefix=""
-if [ -n "${GENERATION_RUN}" ]; then
-    if [[ ! "${GENERATION_RUN}" =~ ^[A-Za-z0-9][A-Za-z0-9_-]*$ ]]; then
-        echo "GENERATION_RUN 必须以字母或数字开头，且只包含字母、数字、下划线、短横线" >&2
-        exit 1
-    fi
-    generation_run_prefix="runs/${GENERATION_RUN}/"
-fi
-#
-# ⚠ 只能用 gpt-image-2，**别用 gpt-image-2-c**（2026-09-06 实测）
-#
-# 两个模型走同一个 base_url（api.tiantoken.com/v1），只差模型名，但 -c 不认
-# `size` 参数：请求发 1024x1024，服务端返回 1254x1254（1254 连 16 的倍数都不是，
-# 说明它是自己定的尺寸，不是往合法值取整）。
-#
-# 后果是每张图都死在校验上：01 传 size="same_ratio"，image_model_client.py:217-225
-# 把它解析成具体尺寸的同时**顺手把 kwargs["expected_size"] 也设成同一个值**，
-# 所以「请求什么尺寸」和「校验什么尺寸」永远一致 —— 服务端不照做，校验就必挂，
-# 而且重试改 prompt 也改不了服务端的输出尺寸。实测每张烧满 3 次调用产出 0 张，
-# --num_gen 10 就是一条记录烧 30 次调用、拿回 0 张图。
-#
-# gpt-image-2 实测正常：`✓ Image verified: 1024x1024`，29 条记录 231 次调用
-# 全部成功、失败 0 次。
+ANSWER_GEN_ENGINE="${ANSWER_GEN_ENGINE:-deepseek-v4.1-flash-1017}"
+# ANSWER_GEN_ENGINE="${ANSWER_GEN_ENGINE:-deepseek-v4.1-flash-getoken}"
+# ANSWER_GEN_ENGINE="${ANSWER_GEN_ENGINE:-gpt-6.1-terra}"
+# ANSWER_GEN_ENGINE="${ANSWER_GEN_ENGINE:-gpt-6-luna}"
+# ANSWER_GEN_ENGINE="${ANSWER_GEN_ENGINE:-qwen3.8-flash}"
+# ANSWER_GEN_ENGINE="${ANSWER_GEN_ENGINE:-MiniMax-M3.1-Flash}"
+# ANSWER_REVIEW_ENGINE="${ANSWER_REVIEW_ENGINE:-MiniMax-M3.1-Flash}"
+# ANSWER_REVIEW_ENGINE="${ANSWER_REVIEW_ENGINE:-gpt-6-sol-tiantoken}"
+# ANSWER_REVIEW_ENGINE="${ANSWER_REVIEW_ENGINE:-gpt-6.1-sol-tiantoken}"
+ANSWER_REVIEW_ENGINE="${ANSWER_REVIEW_ENGINE:-gpt-6.2-sol-tiantoken}"
+# ANSWER_REVIEW_ENGINE="${ANSWER_REVIEW_ENGINE:-gpt-6-sol-getoken}"
+# ANSWER_REVIEW_ENGINE="${ANSWER_REVIEW_ENGINE:-gemini-3.8-flash}"
+# ANSWER_REVIEW_ENGINE="${ANSWER_REVIEW_ENGINE:-deepseek-v4.1-flash-1017}"
+# ANSWER_REVIEW_ENGINE="${ANSWER_REVIEW_ENGINE:-deepseek-v4.1-flash-getoken}"
 
-# ---- 判定参数（02/03 用）----
-MIN_SCORE="${MIN_SCORE:-7}"               # min-of-DP 分数线，**必须是整数**。7=严格 pass，5=连 border-pass 一起收
+# 07/03设置
+MAX_QUESTION_REVISIONS="${MAX_QUESTION_REVISIONS:-10}"
+MAX_ANSWER_REVISIONS="${MAX_ANSWER_REVISIONS:-10}"
+Q_THRESHOLD="${Q_THRESHOLD:-6}"
+C_THRESHOLD="${C_THRESHOLD:-7}"
+E_THRESHOLD="${E_THRESHOLD:-7}"
+P_THRESHOLD="${P_THRESHOLD:-7}"
+PHOTO_FORMAT="${PHOTO_FORMAT:-jpeg}"
+JPEG_QUALITY="${JPEG_QUALITY:-90}"
 
 # ---- 并发参数 ----
-WORKERS="${WORKERS:-12}"                             # 外层：同时处理几条记录
-CONCURRENT_PER_WORKER="${CONCURRENT_PER_WORKER:-1}"  # 内层：一条记录内同时生成几张
-                                                     # 全局在飞的生成请求 = WORKERS × 这个值
-LOOP_WORKERS="${LOOP_WORKERS:-4}"                    # 03 的并发数（循环生成比较慢）
+# 外层 = 同时处理的记录数；内层 = 每条记录同时生成的图片数。
+# 02 图片 API 并发上限 = 外层 WORKERS × 内层 CONCURRENT_PER_WORKER；当前默认值为 20 × 1 = 20。
+# 01 的 QUESTION_WORKERS 和 03 的 ANSWER_WORKERS 默认也继承 WORKERS（相应阶段启用时）。
+WORKERS="${WORKERS:-20}"                             # 02 外层：同时处理的记录数
+CONCURRENT_PER_WORKER="${CONCURRENT_PER_WORKER:-1}"  # 02 内层：每条记录同时生成的图片数
+LOOP_WORKERS="${LOOP_WORKERS:-6}"                    # 04 外层：同时处理的记录数
 
-# ---- loop 参数（03 用）----
-MAX_LOOP_ROUNDS="${MAX_LOOP_ROUNDS:-3}"   # 最多循环几轮
-LOOP_NUM_GEN="${LOOP_NUM_GEN:-5}"         # 每轮生成几张
-LOOP_GEN_CONCURRENCY="${LOOP_GEN_CONCURRENCY:-1}"
+# ---- 阈值参数（01/02/03/04 共用；03/04 的 Q/C/E/P 用于候选筛选）----
+# 所有阶段必须 image_in_taxonomy.in_taxonomy is True（06/03）；缺失/待检查/失败/错误均跳过。
+MIN_SHORT_SIDE="${MIN_SHORT_SIDE:-512}"          # real_image_ref_info.size.short_side
+MIN_AESTHETIC_CLIP="${MIN_AESTHETIC_CLIP:-5.5}"   # real_image_ref_info.aesthetic_clipscore
+MIN_AESTHETIC_PORTRAIT="${MIN_AESTHETIC_PORTRAIT:-7}"  # real_image_ref_portrait_info.aesthetic_score（06/02 产出）
 
-MODE=$1
-SUBSET=$2
+# ---- 生成参数（02/04 用）----
+NUM_GEN="${NUM_GEN:-1}"                   # 完成检查的候选数下限；生成时补齐 gen1..genN
+# EDIT_MODELS="${EDIT_MODELS:-nano-banana-pro,nano-banana-2,gemini-nano-banana-2.1,gpt-image-2.5-flare,gpt-image-2.5-sunburst,gpt-image-2.6-flare,gpt-image-2.6-sunburst,MiniMax-H3-Image,gpt-image-2}"  # 一个名称用单模型；多个名称逐张随机抽取；未设置或为空时使用默认池
+# EDIT_MODELS="${EDIT_MODELS:-gpt-image-2.5-flare,gpt-image-2.5-sunburst,gpt-image-2.6-flare,gpt-image-2.6-sunburst,MiniMax-H3-Image-local-139,MiniMax-H3-Image-local-140,MiniMax-H3-Image-local-Context-IR-139,MiniMax-H3-Image-local-Context-IR-140,gemini-nano-banana-2.1,doubao-seedream-5-5}"
+# EDIT_MODELS="${EDIT_MODELS:-gpt-image-2.5-flare,gpt-image-2.5-sunburst,gpt-image-2.6-flare,gpt-image-2.6-sunburst,gemini-nano-banana-2.1-c}"
+# EDIT_MODELS="${EDIT_MODELS:-gpt-image-2.5-flare,gpt-image-2.5-sunburst,gpt-image-2.6-flare,gpt-image-2.6-sunburst,gemini-nano-banana-2.1-c,doubao-seedream-5-5,nano-banana-pro,gemini-nano-banana-2.1,gpt-image-2}"
+# EDIT_MODELS="${EDIT_MODELS:-gpt-image-2.5-flare,gpt-image-2.5-sunburst,gpt-image-2.6-flare,gpt-image-2.6-sunburst,gemini-nano-banana-2.1-c,doubao-seedream-5-5,nano-banana-pro,gemini-nano-banana-2.1,gpt-image-2,MiniMax-H3-Image-minimax}"
+# EDIT_MODELS="${EDIT_MODELS:-gpt-image-2.5-flare,gpt-image-2.5-sunburst,gpt-image-2.6-flare,gpt-image-2.6-sunburst,MiniMax-H3-Image，MiniMax-H3-Image-local-140,MiniMax-H3-Image-local-139,MiniMax-H3-Image-local-Context-IR-139,MiniMax-H3-Image-local-Context-IR-140}"
+# EDIT_MODELS="${EDIT_MODELS:-MiniMax-H3-Image-local-139,MiniMax-H3-Image-local-140}"
+# EDIT_MODELS="${EDIT_MODELS:-MiniMax-H3-Image-local-Context-IR-140}"
+# EDIT_MODELS="${EDIT_MODELS:-doubao-seedream-5-5,nano-banana-pro,gemini-nano-banana-2.1,gemini-nano-banana-2.1-c}"
+# EDIT_MODELS="${EDIT_MODELS:-nano-banana-pro,MiniMax-H3-Image-minimax}"
+EDIT_MODELS="${EDIT_MODELS:-nano-banana-pro,gemini-nano-banana-2.1,gpt-image-2.5-flare-c,gpt-image-2.5-sunburst-c,gpt-image-2.6-flare-c,gpt-image-2.6-sunburst-c}"
+# EDIT_MODELS="${EDIT_MODELS:-nano-banana-pro,gemini-nano-banana-2.1,gemini-nano-banana-2.1-c,MiniMax-H3-Image-minimax}"
+# 一个名称用单模型；多个名称逐张随机抽取；未设置或为空时使用默认池
+generation_model_dir="mixed_models"
+# ---- loop 参数（04 用）----
+# 每条记录候选图总数最多 MAX_IMAGES 张（包含 02 已有候选）；达到上限仍未选中就标记 drop。
+# 04 图片 API 并发上限 = 外层 LOOP_WORKERS × 内层 LOOP_GEN_CONCURRENCY；当前默认值为 20 × 1 = 20。
+MAX_IMAGES="${MAX_IMAGES:-10}"           # 每条记录候选图片总数上限
+LOOP_NUM_GEN="${LOOP_NUM_GEN:-1}"         # 每条记录每轮尝试生成的图片数
+LOOP_GEN_CONCURRENCY="${LOOP_GEN_CONCURRENCY:-1}" # 04 内层：每条记录同时生成的图片数
+
+# 每个 subset 按所选阶段执行；默认 01 出题 → 02 生成候选 → 03 回答选图 → 04 循环补图。
+QUESTION_WORKERS="${QUESTION_WORKERS:-$WORKERS}"
+ANSWER_WORKERS="${ANSWER_WORKERS:-$WORKERS}"
+
+MODE=${1:-}
+SUBSET=${2:-}
+# 第三个参数选择阶段；省略时执行全部阶段。第二个参数 all 仅表示全部子集。
+STAGE=${3:-all}
+
+if [ "$STAGE" != "01" ] && [ "$STAGE" != "02" ] && [ "$STAGE" != "03" ] && [ "$STAGE" != "04" ] && [ "$STAGE" != "all" ]; then
+    echo "无效阶段：${STAGE}；可选：01、02、03、04、all" >&2
+    exit 1
+fi
+if [ "$#" -gt 3 ]; then
+    echo "Usage: $0 <数据集> <子集|all> [01|02|03|04|all]" >&2
+    exit 1
+fi
+
+echo "[run] dataset=${MODE} subset=${SUBSET} stage=${STAGE}"
+
+
+# pico 同时接受 sft 和 pico/sft，JSONL 目录统一使用 pico/sft。
+if [ "$MODE" = "pico" ]; then
+    case "$SUBSET" in
+        sft|preference|multi-turn) SUBSET="pico/${SUBSET}" ;;
+    esac
+fi
 
 # 产出路径里 <数据集>/<子集> 那一段，pico 和 gie 形状不同：
 #   pico: pico-banana-400k/pico/sft
 #   gie:  gpt-image-edit-1.5m/omniedit/original
+#   imgedit: imgedit/imgedit/action
 if [ "$SUBSET" = "all" ]; then
     if [ "$MODE" = "pico" ]; then
         all_subsets=(pico/sft pico/preference pico/multi-turn)
     elif [ "$MODE" = "gie" ]; then
         all_subsets=(ultraedit omniedit/original omniedit/complex omniedit/rewrite)
+    elif [ "$MODE" = "imgedit" ]; then
+        all_subsets=(action add adjust_canny background content_memory content_understanding hybrid remove replace style_transfer version_backtracking) # background和style_transfer是空的，都在“是否是人像编辑”的判断中，被筛掉了。
+    elif [ "$MODE" = "omniedit_original" ]; then
+        all_subsets=(original rewrite complex)
     fi
 else
     all_subsets=("$SUBSET")
@@ -117,331 +160,662 @@ if [ "$MODE" = "pico" ]; then
         echo "[all] ===== ${MODE} / ${sub} ====="
 
         source_name="pico-banana-400k"
+        pool_name="${source_name}"
 
-        # input file（06 的 03_judge_and_fix_forward 产出，含 forward_info）
+        # input file（06 的 04_judge_and_fix_forward 产出）
+        # 严格按照输入多少条就输出多少条
         input_file="${input_dir}/${source_name}/${sub}/hc_labeled.jsonl"
 
-        # input images（自然图 A）
+        # input images
         input_image_dir="${image_dir}/pico_download/outputs/source_images"
 
-        # 主要检查的图片字段
+        # 主要检查的图片的字段
         image_key="real_image_ref"
 
-        # 同一个子集，两边的目录名差一层，别写混：
-        #   jsonl  用 ${sub}            = pico/sft   （outputs/.../pico-banana-400k/pico/sft/）
-        #   图片池 用 ${image_subset}   = sft        （generated_image_pool/pico-banana-400k/sft/）
-        # 图片池那套是 old_run.sh 定的（那边 all_subsets=(sft preference multi-turn)，
-        # 裸子集名），盘上 6 月那批图就是这么存的，沿用它。
-        #
-        # 旧图复用问题已经解决了（2026-09-06，src/00_migrate_pool_uid.py）：盘上原本
-        # 12230 个旧命名空间目录 pico_<16位hash>（按源图 Flickr URL 的 hash 命名），
-        # 跟上游现在发的 pico_sft_231245_v0 对不上，01 按 uid 拼路径一张都撞不上。
-        # 00 已经把三个来源的图（数据集自带 A'、旧 uid 生成图、新 uid 已有图）全部
-        # 按「源图 + 指令」匹配后拷进 <池子>/<新uid>/gen<N>.png，旧 uid 目录清零。
-        # 所以现在 01 直接按 uid 就能捡到旧图，不需要额外的 manifest 匹配。
+        # JSONL 用 pico/sft，图片池沿用 sft。
         image_subset="${sub#*/}"
 
-        # 新生成的图落进这个目录，按 <uid>/gen<N>.png 存放
-        output_image_dir="${project_dir}/data/generated_image_pool/${source_name}/${image_subset}/attempts/generator/${EDIT_MODEL}/${generation_run_prefix}round0/png"
+        # 输出图片。04 与 02 分开，避免 02 扫描时混入补图候选。
+        output_image_dir="${project_dir}/data/generated_image_pool/${pool_name}/${image_subset}/attempts/generator/${generation_model_dir}/round0/png"
+        loop_image_dir="${project_dir}/data/generated_image_pool/${pool_name}/${image_subset}/attempts/generator/${generation_model_dir}/loop/png"
 
-        # 03 的 loop 图**必须另起一个目录**：03 也按 gen<N>.png 编号，
-        # 和 01 混在一起的话，01 下次跑会把 03 生成的图当成自己的候选一并收走。
-        loop_image_dir="${project_dir}/data/generated_image_pool/${source_name}/${image_subset}/attempts/generator/${EDIT_MODEL}/${generation_run_prefix}loop/png"
+        # 输出辅助图，与图片池路径一一对应，不放在 JSONL 目录下。
+        output_auxiliary_dir="${project_dir}/data/generated_auxiliary_pool/${pool_name}/${image_subset}/attempts/generator/${generation_model_dir}/round0/png"
+        loop_auxiliary_dir="${project_dir}/data/generated_auxiliary_pool/${pool_name}/${image_subset}/attempts/generator/${generation_model_dir}/loop/png"
 
-        # 输出文件（三步逐级传递，每步加自己的字段）
-        output_01_file="${module_dir}/outputs/${generation_run_prefix}01_collect_and_generate_candidates/${source_name}/${sub}/hc_labeled.jsonl"
-        output_02_file="${module_dir}/outputs/${generation_run_prefix}02_judge_and_select_best/${source_name}/${sub}/hc_labeled.jsonl"
-        output_03_file="${module_dir}/outputs/${generation_run_prefix}03_loop_generate_until_pass/${source_name}/${sub}/hc_labeled.jsonl"
-
-        # 输出的上游文件夹，方便查找已处理过的 case 直接复用，跨 subset 去重
-        output_scan_01_root="${module_dir}/outputs/${generation_run_prefix}01_collect_and_generate_candidates/${source_name}"
-        output_scan_02_root="${module_dir}/outputs/${generation_run_prefix}02_judge_and_select_best/${source_name}"
-        output_scan_03_root="${module_dir}/outputs/${generation_run_prefix}03_loop_generate_until_pass/${source_name}"
+        # 题目直接读取 06，独立于候选图和答案进度。
+        output_questions_file="${module_dir}/outputs/01_generate_questions/${source_name}/${sub}/hc_labeled.jsonl"
+        # 输出文件
+        output_collect_and_generate_file="${module_dir}/outputs/02_collect_and_generate_candidates/${source_name}/${sub}/hc_labeled.jsonl"
+        output_judge_and_select_file="${module_dir}/outputs/03_judge_and_select_best/${source_name}/${sub}/hc_labeled.jsonl"
+        output_loop_generate_file="${module_dir}/outputs/04_loop_generate_until_pass/${source_name}/${sub}/hc_labeled.jsonl"
 
         # display
-        echo "阈值参数（必须跟 06 一致）："
+        echo "阈值参数（全部步骤都要筛选）："
         echo "  短边 >= ${MIN_SHORT_SIDE} 像素"
         echo "  CLIP美学 >= ${MIN_AESTHETIC_CLIP}"
         echo "  人像美学 >= ${MIN_AESTHETIC_PORTRAIT}"
-        echo "  forward_info.summary.forward_verdict == pass"
-        echo "input file: ${input_file}"
-        echo "input images dir: ${input_image_dir}"
+        echo '  身体可见区域：image_in_taxonomy.in_taxonomy is True（所有阶段必需）'
+        echo "input_file: ${input_file}"
+        echo "input_image_dir: ${input_image_dir}"
         echo "image_key: ${image_key}"
-        echo "num_gen: ${NUM_GEN}（候选图总数下限，含池子图）"
-        echo "edit_model: ${EDIT_MODEL}"
-        echo "generation_run: ${GENERATION_RUN:-默认目录（复用已有候选）}"
-        echo "min_score: ${MIN_SCORE}（判定通过的最低分，整数）"
+        echo "edit_models: ${EDIT_MODELS}"
+        echo "num_gen: ${NUM_GEN}"
+        echo "question_gen_engine: ${QUESTION_GEN_ENGINE}"
+        echo "question_review_engine: ${QUESTION_REVIEW_ENGINE}"
+        echo "answer_gen_engine: ${ANSWER_GEN_ENGINE}"
+        echo "answer_review_engine: ${ANSWER_REVIEW_ENGINE}"
+        echo "q_threshold: ${Q_THRESHOLD}"
+        echo "c_threshold: ${C_THRESHOLD}"
+        echo "e_threshold: ${E_THRESHOLD}"
+        echo "p_threshold: ${P_THRESHOLD}"
         echo "output_image_dir: ${output_image_dir}"
-        echo "loop_image_dir: ${loop_image_dir}（03 用，和 01 分开）"
-        echo "output_01_file: ${output_01_file}"
-        echo "output_02_file: ${output_02_file}"
-        echo "output_03_file: ${output_03_file}"
-        echo "output_scan_01_root: ${output_scan_01_root}"
-        echo "output_scan_02_root: ${output_scan_02_root}"
-        echo "output_scan_03_root: ${output_scan_03_root}"
+        echo "loop_image_dir: ${loop_image_dir}"
+        echo "output_auxiliary_dir: ${output_auxiliary_dir}"
+        echo "loop_auxiliary_dir: ${loop_auxiliary_dir}"
+        echo "output_collect_and_generate_file: ${output_collect_and_generate_file}"
+        echo "output_judge_and_select_file: ${output_judge_and_select_file}"
+        echo "output_loop_generate_file: ${output_loop_generate_file}"
 
-        if [ ! -f "${input_file}" ]; then
-            echo "[skip] 缺输入。先跑 06 的 03 步（judge_and_fix_forward）:"
-            echo "       bash scripts/run.sh pico ${sub}"
-            continue
+        # ---- 01 独立出题：无需 02 输出或 tgt 图片 ----
+        if [ "$STAGE" = "all" ] || [ "$STAGE" = "01" ]; then
+            if [ ! -f "${input_file}" ]; then
+                echo "[skip] 缺少 01 输入：${input_file}" >&2
+                continue
+            fi
+            python -m src.01_generate_questions \
+                --input_file "${input_file}" \
+                --input_image_dir "${input_image_dir}" \
+                --image_key "${image_key}" \
+                --min_short_side "${MIN_SHORT_SIDE}" \
+                --min_aesthetic_clip "${MIN_AESTHETIC_CLIP}" \
+                --min_aesthetic_portrait "${MIN_AESTHETIC_PORTRAIT}" \
+                --question_engine "${QUESTION_GEN_ENGINE}" \
+                --question_review_engine "${QUESTION_REVIEW_ENGINE}" \
+                --max_question_revisions "${MAX_QUESTION_REVISIONS}" \
+                --output_file "${output_questions_file}" \
+                --workers "${QUESTION_WORKERS}" || exit 1
         fi
 
-        # ---- 01 收集池子图 + 生成 N 张候选图 ----
-        echo ""
-        echo "===== 01_collect_and_generate_candidates ====="
-        python -m src.01_collect_and_generate_candidates \
-            --input_file "${input_file}" \
-            --input_image_dir "${input_image_dir}" \
-            --image_key "${image_key}" \
-            --output_image_dir "${output_image_dir}" \
-            --num_gen ${NUM_GEN} \
-            --model "${EDIT_MODEL}" \
-            --min_short_side ${MIN_SHORT_SIDE} \
-            --min_aesthetic_clip ${MIN_AESTHETIC_CLIP} \
-            --min_aesthetic_portrait ${MIN_AESTHETIC_PORTRAIT} \
-            --output_scan_root "${output_scan_01_root}" \
-            --output_file "${output_01_file}" \
-            --workers ${WORKERS} \
-            --concurrent_per_worker ${CONCURRENT_PER_WORKER}
-
-        # # ---- 02 判定所有候选图 + 选最高分 ----
-        # # 阈值参数照样要传：级联过滤约定要求每一步都把上游的业务字段判据重跑一遍，
-        # # 02 在这 7 级之上再加自己的一级（candidates 为空的不判）。
-        # echo ""
-        # echo "===== 02_judge_and_select_best ====="
-        # python -m src.02_judge_and_select_best \
-        #     --input_file "${output_01_file}" \
-        #     --input_image_dir "${input_image_dir}" \
-        #     --image_key "${image_key}" \
-        #     --min_short_side ${MIN_SHORT_SIDE} \
-        #     --min_aesthetic_clip ${MIN_AESTHETIC_CLIP} \
-        #     --min_aesthetic_portrait ${MIN_AESTHETIC_PORTRAIT} \
-        #     --min_score ${MIN_SCORE} \
-        #     --output_scan_root "${output_scan_02_root}" \
-        #     --output_file "${output_02_file}" \
-        #     --workers ${WORKERS}
-
-        # ---- 03 loop 扩展（附加功能，默认注释掉。02 没选中的循环生成直到 pass）----
-        # echo ""
-        # echo "===== 03_loop_generate_until_pass ====="
-        # python -m src.03_loop_generate_until_pass \
-        #     --input_file "${output_02_file}" \
-        #     --input_image_dir "${input_image_dir}" \
-        #     --image_key "${image_key}" \
-        #     --gen_pool_dir "${loop_image_dir}" \
-        #     --max_rounds ${MAX_LOOP_ROUNDS} \
-        #     --num_gen_per_round ${LOOP_NUM_GEN} \
-        #     --gen_concurrency ${LOOP_GEN_CONCURRENCY} \
-        #     --model "${EDIT_MODEL}" \
-        #     --min_short_side ${MIN_SHORT_SIDE} \
-        #     --min_aesthetic_clip ${MIN_AESTHETIC_CLIP} \
-        #     --min_aesthetic_portrait ${MIN_AESTHETIC_PORTRAIT} \
-        #     --min_score ${MIN_SCORE} \
-        #     --output_scan_root "${output_scan_03_root}" \
-        #     --output_file "${output_03_file}" \
-        #     --workers ${LOOP_WORKERS}
-
-        echo ""
-        echo "===== 完成 ${MODE} / ${sub} ====="
-        # 汇总只看「产出文件在不在」，所以注释掉哪一步，它那行自然就不打印了。
-        # 用 python3 数，不用 jq（本机没装 jq，2>/dev/null 会把 command not found
-        # 吞掉，结果恒为 0）。grep -c 零匹配时退出码是 1，所以要 || true，不然
-        # || echo 0 会多打一个数。
-        if [ -f "${output_01_file}" ]; then
-            echo "01 产出: ${output_01_file}"
-            echo "  候选图数: $(python3 -c '
-import json, sys
-n = 0
-for line in open(sys.argv[1], encoding="utf-8"):
-    if not line.strip():
-        continue
-    tii = json.loads(line).get("target_image_info") or {}
-    n += len(tii.get("candidates") or [])
-print(n)
-' "${output_01_file}") 张"
+        # ---- 02 收集池子图 + 生成 N 张候选图 ----
+        if [ "$STAGE" = "all" ] || [ "$STAGE" = "02" ]; then
+            if [ ! -f "${output_questions_file}" ]; then
+                echo "[skip] 缺少 02 输入：${output_questions_file}" >&2
+                continue
+            fi
+            python -m src.02_collect_and_generate_candidates \
+                --input_file "${output_questions_file}" \
+                --input_image_dir "${input_image_dir}" \
+                --image_key "${image_key}" \
+                --output_image_dir "${output_image_dir}" \
+                --num_gen "${NUM_GEN}" \
+                --models "${EDIT_MODELS}" \
+                --min_short_side "${MIN_SHORT_SIDE}" \
+                --min_aesthetic_clip "${MIN_AESTHETIC_CLIP}" \
+                --min_aesthetic_portrait "${MIN_AESTHETIC_PORTRAIT}" \
+                --output_file "${output_collect_and_generate_file}" \
+                --workers "${WORKERS}" \
+                --concurrent_per_worker "${CONCURRENT_PER_WORKER}" || exit 1
         fi
-        if [ -f "${output_02_file}" ]; then
-            echo "02 产出: ${output_02_file}"
-            echo "  已选中: $(grep -c '"status": "accepted"' "${output_02_file}" || true) 条"
+
+
+        # ---- 03 只回答、验证并选择 ----
+        if [ "$STAGE" = "all" ] || [ "$STAGE" = "03" ]; then
+            if [ ! -f "${output_collect_and_generate_file}" ]; then
+                echo "[skip] 缺少 03 输入：${output_collect_and_generate_file}" >&2
+                continue
+            fi
+            python -m src.03_judge_and_select_best \
+                --questions_file "${output_questions_file}" \
+                --input_file "${output_collect_and_generate_file}" \
+                --input_image_dir "${input_image_dir}" \
+                --image_key "${image_key}" \
+                --min_short_side "${MIN_SHORT_SIDE}" \
+                --min_aesthetic_clip "${MIN_AESTHETIC_CLIP}" \
+                --min_aesthetic_portrait "${MIN_AESTHETIC_PORTRAIT}" \
+                --question_engine "${QUESTION_GEN_ENGINE}" \
+                --question_review_engine "${QUESTION_REVIEW_ENGINE}" \
+                --judge_engine "${ANSWER_GEN_ENGINE}" \
+                --answer_review_engine "${ANSWER_REVIEW_ENGINE}" \
+                --max_question_revisions "${MAX_QUESTION_REVISIONS}" \
+                --max_answer_revisions "${MAX_ANSWER_REVISIONS}" \
+                --Q_threshold "${Q_THRESHOLD}" \
+                --C_threshold "${C_THRESHOLD}" \
+                --E_threshold "${E_THRESHOLD}" \
+                --P_threshold "${P_THRESHOLD}" \
+                --photo_format "${PHOTO_FORMAT}" \
+                --jpeg_quality "${JPEG_QUALITY}" \
+                --auxiliary_root "${output_auxiliary_dir}" \
+                --output_file "${output_judge_and_select_file}" \
+                --workers "${ANSWER_WORKERS}" || exit 1
         fi
-        if [ -f "${output_03_file}" ]; then
-            echo "03 产出: ${output_03_file}"
-            echo "  loop 成功: $(grep -c '"final_status": "accepted"' "${output_03_file}" || true) 条"
+
+        # ---- 04 循环补图 ----
+        if [ "$STAGE" = "all" ] || [ "$STAGE" = "04" ]; then
+            if [ ! -f "${output_judge_and_select_file}" ]; then
+                echo "[skip] 缺少 04 输入：${output_judge_and_select_file}" >&2
+                continue
+            fi
+            python -m src.04_loop_generate_until_pass \
+                --input_file "${output_judge_and_select_file}" \
+                --input_image_dir "${input_image_dir}" \
+                --image_key "${image_key}" \
+                --output_file "${output_loop_generate_file}" \
+                --gen_pool_dir "${loop_image_dir}" \
+                --auxiliary_root "${loop_auxiliary_dir}" \
+                --models "${EDIT_MODELS}" \
+                --max_images "${MAX_IMAGES}" \
+                --num_gen_per_round "${LOOP_NUM_GEN}" \
+                --gen_concurrency "${LOOP_GEN_CONCURRENCY}" \
+                --min_short_side "${MIN_SHORT_SIDE}" \
+                --min_aesthetic_clip "${MIN_AESTHETIC_CLIP}" \
+                --min_aesthetic_portrait "${MIN_AESTHETIC_PORTRAIT}" \
+                --judge_engine "${ANSWER_GEN_ENGINE}" \
+                --answer_review_engine "${ANSWER_REVIEW_ENGINE}" \
+                --max_answer_revisions "${MAX_ANSWER_REVISIONS}" \
+                --Q_threshold "${Q_THRESHOLD}" \
+                --C_threshold "${C_THRESHOLD}" \
+                --E_threshold "${E_THRESHOLD}" \
+                --P_threshold "${P_THRESHOLD}" \
+                --photo_format "${PHOTO_FORMAT}" \
+                --jpeg_quality "${JPEG_QUALITY}" \
+                --workers "${LOOP_WORKERS}" || exit 1
         fi
-        echo ""
+
     done
 elif [ "$MODE" = "gie" ]; then
+    # gpt-image-edit-1.5m
+    #   bash scripts/run.sh gie all
+    #   bash scripts/run.sh gie omniedit/original
     for sub in "${all_subsets[@]}"; do
-        echo "[all] ===== ${MODE} / ${sub} ====="
+        echo "[gie] ===== ${sub} ====="
 
         source_name="gpt-image-edit-1.5m"
-
-        # ⚠ 上游目录名和图片池目录名不是同一个字符串，别写混：
-        #   jsonl（06 产出、07 产出）用 gpt-image-edit-1.5m   ← 带 "edit"、点号
-        #   图片池               用 gpt-image-1_5m            ← 无 "edit"、下划线
-        # 盘上就是这么两套名字（06/outputs/01_classify_edit_taxonomy/gpt-image-edit-1.5m/
-        # 和 data/generated_image_pool/gpt-image-1_5m/），谁也别去改，改了就对不上。
+        # JSONL 用 gpt-image-edit-1.5m，图片池沿用 gpt-image-1_5m。
         pool_name="gpt-image-1_5m"
 
-        # input file（06 的 03_judge_and_fix_forward 产出，含 forward_info）
         input_file="${input_dir}/${source_name}/${sub}/hc_labeled.jsonl"
 
-        # 自然图 A 的目录。**gie 比 pico 多一层 <dataset>**：
-        # 01:565 是 `Path(input_image_dir) / r[image_key]` 直接拼，不认 dataset，
-        # 所以这一层必须由这里拼进去。实测 real_image_ref 拼 source_images/<ref>
-        # 全部 0 命中，拼 source_images/<dataset>/<ref> 四个子集 100% 命中
-        # （ultraedit 809、complex 14726、original 184067、rewrite 2230）。
-        #
-        # dataset 只有 omniedit / ultraedit 两个（source_manifest.jsonl 的 dataset
-        # 字段就这两个值），omniedit 的三个子集共用同一个 dataset 目录。
-        case "${sub}" in
-            ultraedit)   dataset="ultraedit" ;;
-            omniedit/*)  dataset="omniedit"  ;;
-            *) echo "[skip] 不认识的 gie 子集: ${sub}（应为 ultraedit 或 omniedit/{complex,original,rewrite}）"; continue ;;
-        esac
-        input_image_dir="${image_dir}/gpt_image_1_5m_download/outputs/source_images/${dataset}"
+        # OmniEdit 由官方配对清单解析；不再引用旧下载目录。
+        if [[ "${sub%%/*}" == "omniedit" ]]; then
+            input_image_dir="${image_dir}/omniedit_original_download"
+        else
+        input_image_dir="${image_dir}/gpt_image_1_5m_download/outputs/source_images/${sub%%/*}"
+        fi
 
-        # 主要检查的图片字段
         image_key="real_image_ref"
-
-        # 图片池的 <子集> 那一段。pico 那边要 ${sub#*/} 砍掉前缀（池子是裸子集名
-        # sft/preference/multi-turn），**gie 不能砍** —— 池子里就是
-        # omniedit/complex 这种两层形状，砍了就找不到。
-        #
-        # 这个路径和 00_migrate_pool_uid_gie.py 迁入的目标必须**逐字一致**，
-        # 否则 01 扫不到迁进去的 gen*.png（01:335 只扫 <uid>/gen*.png），
-        # 那 297416 张就等于没迁、照样花钱重新生成。
         image_subset="${sub}"
 
-        output_image_dir="${project_dir}/data/generated_image_pool/${pool_name}/${image_subset}/attempts/generator/${EDIT_MODEL}/${generation_run_prefix}round0/png"
+        # 输出图片。04 与 02 分开，避免 02 扫描时混入补图候选。
+        output_image_dir="${project_dir}/data/generated_image_pool/${pool_name}/${image_subset}/attempts/generator/${generation_model_dir}/round0/png"
+        loop_image_dir="${project_dir}/data/generated_image_pool/${pool_name}/${image_subset}/attempts/generator/${generation_model_dir}/loop/png"
 
-        # 03 的 loop 图必须另起一个目录（理由同 pico 那边：03 也按 gen<N>.png
-        # 编号，混在一起 01 下次跑会把 03 的图当自己的候选收走）
-        loop_image_dir="${project_dir}/data/generated_image_pool/${pool_name}/${image_subset}/attempts/generator/${EDIT_MODEL}/${generation_run_prefix}loop/png"
+        # 输出辅助图，与图片池路径一一对应，不放在 JSONL 目录下。
+        output_auxiliary_dir="${project_dir}/data/generated_auxiliary_pool/${pool_name}/${image_subset}/attempts/generator/${generation_model_dir}/round0/png"
+        loop_auxiliary_dir="${project_dir}/data/generated_auxiliary_pool/${pool_name}/${image_subset}/attempts/generator/${generation_model_dir}/loop/png"
 
-        # 输出文件（三步逐级传递，每步加自己的字段）
-        output_01_file="${module_dir}/outputs/${generation_run_prefix}01_collect_and_generate_candidates/${source_name}/${sub}/hc_labeled.jsonl"
-        output_02_file="${module_dir}/outputs/${generation_run_prefix}02_judge_and_select_best/${source_name}/${sub}/hc_labeled.jsonl"
-        output_03_file="${module_dir}/outputs/${generation_run_prefix}03_loop_generate_until_pass/${source_name}/${sub}/hc_labeled.jsonl"
-
-        # 输出的上游文件夹，方便查找已处理过的 case 直接复用，跨 subset 去重
-        output_scan_01_root="${module_dir}/outputs/${generation_run_prefix}01_collect_and_generate_candidates/${source_name}"
-        output_scan_02_root="${module_dir}/outputs/${generation_run_prefix}02_judge_and_select_best/${source_name}"
-        output_scan_03_root="${module_dir}/outputs/${generation_run_prefix}03_loop_generate_until_pass/${source_name}"
+        # 题目直接读取 06，独立于候选图和答案进度。
+        output_questions_file="${module_dir}/outputs/01_generate_questions/${source_name}/${sub}/hc_labeled.jsonl"
+        # 输出文件
+        output_collect_and_generate_file="${module_dir}/outputs/02_collect_and_generate_candidates/${source_name}/${sub}/hc_labeled.jsonl"
+        output_judge_and_select_file="${module_dir}/outputs/03_judge_and_select_best/${source_name}/${sub}/hc_labeled.jsonl"
+        output_loop_generate_file="${module_dir}/outputs/04_loop_generate_until_pass/${source_name}/${sub}/hc_labeled.jsonl"
 
         # display
-        echo "阈值参数（必须跟 06 一致）："
+        echo "阈值参数（全部步骤都要筛选）："
         echo "  短边 >= ${MIN_SHORT_SIDE} 像素"
         echo "  CLIP美学 >= ${MIN_AESTHETIC_CLIP}"
         echo "  人像美学 >= ${MIN_AESTHETIC_PORTRAIT}"
-        echo "  forward_info.summary.forward_verdict == pass"
-        echo "input file: ${input_file}"
-        echo "input images dir: ${input_image_dir}（dataset=${dataset}）"
+        echo '  身体可见区域：image_in_taxonomy.in_taxonomy is True（所有阶段必需）'
+        echo "input_file: ${input_file}"
+        echo "input_image_dir: ${input_image_dir}"
         echo "image_key: ${image_key}"
-        echo "num_gen: ${NUM_GEN}（候选图总数下限，含池子图）"
-        echo "edit_model: ${EDIT_MODEL}"
-        echo "generation_run: ${GENERATION_RUN:-默认目录（复用已有候选）}"
-        echo "min_score: ${MIN_SCORE}（判定通过的最低分，整数）"
+        echo "edit_models: ${EDIT_MODELS}"
+        echo "num_gen: ${NUM_GEN}"
+        echo "question_gen_engine: ${QUESTION_GEN_ENGINE}"
+        echo "question_review_engine: ${QUESTION_REVIEW_ENGINE}"
+        echo "answer_gen_engine: ${ANSWER_GEN_ENGINE}"
+        echo "answer_review_engine: ${ANSWER_REVIEW_ENGINE}"
+        echo "q_threshold: ${Q_THRESHOLD}"
+        echo "c_threshold: ${C_THRESHOLD}"
+        echo "e_threshold: ${E_THRESHOLD}"
+        echo "p_threshold: ${P_THRESHOLD}"
         echo "output_image_dir: ${output_image_dir}"
-        echo "loop_image_dir: ${loop_image_dir}（03 用，和 01 分开）"
-        echo "output_01_file: ${output_01_file}"
-        echo "output_02_file: ${output_02_file}"
-        echo "output_03_file: ${output_03_file}"
-        echo "output_scan_01_root: ${output_scan_01_root}"
-        echo "output_scan_02_root: ${output_scan_02_root}"
-        echo "output_scan_03_root: ${output_scan_03_root}"
+        echo "loop_image_dir: ${loop_image_dir}"
+        echo "output_auxiliary_dir: ${output_auxiliary_dir}"
+        echo "loop_auxiliary_dir: ${loop_auxiliary_dir}"
+        echo "output_collect_and_generate_file: ${output_collect_and_generate_file}"
+        echo "output_judge_and_select_file: ${output_judge_and_select_file}"
+        echo "output_loop_generate_file: ${output_loop_generate_file}"
 
-        if [ ! -f "${input_file}" ]; then
-            echo "[skip] 缺输入。先跑 06 的 03 步（judge_and_fix_forward）:"
-            echo "       bash scripts/run.sh gie ${sub}"
-            echo "       （写这段的时候 06/03 底下只有 pico-banana-400k，gie 一条都没有；"
-            echo "         06/02 对 gie 也只跑了一半 —— ultraedit 缺、omniedit/rewrite 缺 hc_labeled.jsonl）"
-            continue
+        # ---- 01 独立出题：无需 02 输出或 tgt 图片 ----
+        if [ "$STAGE" = "all" ] || [ "$STAGE" = "01" ]; then
+            if [ ! -f "${input_file}" ]; then
+                echo "[skip] 缺少 01 输入：${input_file}" >&2
+                continue
+            fi
+            python -m src.01_generate_questions \
+                --input_file "${input_file}" \
+                --input_image_dir "${input_image_dir}" \
+                --image_key "${image_key}" \
+                --min_short_side "${MIN_SHORT_SIDE}" \
+                --min_aesthetic_clip "${MIN_AESTHETIC_CLIP}" \
+                --min_aesthetic_portrait "${MIN_AESTHETIC_PORTRAIT}" \
+                --question_engine "${QUESTION_GEN_ENGINE}" \
+                --question_review_engine "${QUESTION_REVIEW_ENGINE}" \
+                --max_question_revisions "${MAX_QUESTION_REVISIONS}" \
+                --output_file "${output_questions_file}" \
+                --workers "${QUESTION_WORKERS}" || exit 1
         fi
 
-        # ---- 01 收集池子图 + 生成 N 张候选图 ----
-        echo ""
-        echo "===== 01_collect_and_generate_candidates ====="
-        python -m src.01_collect_and_generate_candidates \
-            --input_file "${input_file}" \
-            --input_image_dir "${input_image_dir}" \
-            --image_key "${image_key}" \
-            --output_image_dir "${output_image_dir}" \
-            --num_gen ${NUM_GEN} \
-            --model "${EDIT_MODEL}" \
-            --min_short_side ${MIN_SHORT_SIDE} \
-            --min_aesthetic_clip ${MIN_AESTHETIC_CLIP} \
-            --min_aesthetic_portrait ${MIN_AESTHETIC_PORTRAIT} \
-            --output_scan_root "${output_scan_01_root}" \
-            --output_file "${output_01_file}" \
-            --workers ${WORKERS} \
-            --concurrent_per_worker ${CONCURRENT_PER_WORKER}
-
-        # # ---- 02 判定所有候选图 + 选最高分 ----
-        # # 阈值参数照样要传：级联过滤约定要求每一步都把上游的业务字段判据重跑一遍，
-        # # 02 在这 7 级之上再加自己的一级（candidates 为空的不判）。
-        # echo ""
-        # echo "===== 02_judge_and_select_best ====="
-        # python -m src.02_judge_and_select_best \
-        #     --input_file "${output_01_file}" \
-        #     --input_image_dir "${input_image_dir}" \
-        #     --image_key "${image_key}" \
-        #     --min_short_side ${MIN_SHORT_SIDE} \
-        #     --min_aesthetic_clip ${MIN_AESTHETIC_CLIP} \
-        #     --min_aesthetic_portrait ${MIN_AESTHETIC_PORTRAIT} \
-        #     --min_score ${MIN_SCORE} \
-        #     --output_scan_root "${output_scan_02_root}" \
-        #     --output_file "${output_02_file}" \
-        #     --workers ${WORKERS}
-
-        # ---- 03 loop 扩展（附加功能，默认注释掉。02 没选中的循环生成直到 pass）----
-        # echo ""
-        # echo "===== 03_loop_generate_until_pass ====="
-        # python -m src.03_loop_generate_until_pass \
-        #     --input_file "${output_02_file}" \
-        #     --input_image_dir "${input_image_dir}" \
-        #     --image_key "${image_key}" \
-        #     --gen_pool_dir "${loop_image_dir}" \
-        #     --max_rounds ${MAX_LOOP_ROUNDS} \
-        #     --num_gen_per_round ${LOOP_NUM_GEN} \
-        #     --gen_concurrency ${LOOP_GEN_CONCURRENCY} \
-        #     --model "${EDIT_MODEL}" \
-        #     --min_short_side ${MIN_SHORT_SIDE} \
-        #     --min_aesthetic_clip ${MIN_AESTHETIC_CLIP} \
-        #     --min_aesthetic_portrait ${MIN_AESTHETIC_PORTRAIT} \
-        #     --min_score ${MIN_SCORE} \
-        #     --output_scan_root "${output_scan_03_root}" \
-        #     --output_file "${output_03_file}" \
-        #     --workers ${LOOP_WORKERS}
-
-        echo ""
-        echo "===== 完成 ${MODE} / ${sub} ====="
-        if [ -f "${output_01_file}" ]; then
-            echo "01 产出: ${output_01_file}"
-            echo "  候选图数: $(python3 -c '
-import json, sys
-n = 0
-for line in open(sys.argv[1], encoding="utf-8"):
-    if not line.strip():
-        continue
-    tii = json.loads(line).get("target_image_info") or {}
-    n += len(tii.get("candidates") or [])
-print(n)
-' "${output_01_file}") 张"
+        # ---- 02 收集池子图 + 生成 N 张候选图 ----
+        if [ "$STAGE" = "all" ] || [ "$STAGE" = "02" ]; then
+            if [ ! -f "${output_questions_file}" ]; then
+                echo "[skip] 缺少 02 输入：${output_questions_file}" >&2
+                continue
+            fi
+            python -m src.02_collect_and_generate_candidates \
+                --input_file "${output_questions_file}" \
+                --input_image_dir "${input_image_dir}" \
+                --image_key "${image_key}" \
+                --output_image_dir "${output_image_dir}" \
+                --num_gen "${NUM_GEN}" \
+                --models "${EDIT_MODELS}" \
+                --min_short_side "${MIN_SHORT_SIDE}" \
+                --min_aesthetic_clip "${MIN_AESTHETIC_CLIP}" \
+                --min_aesthetic_portrait "${MIN_AESTHETIC_PORTRAIT}" \
+                --output_file "${output_collect_and_generate_file}" \
+                --workers "${WORKERS}" \
+                --concurrent_per_worker "${CONCURRENT_PER_WORKER}" || exit 1
         fi
-        if [ -f "${output_02_file}" ]; then
-            echo "02 产出: ${output_02_file}"
-            echo "  已选中: $(grep -c '"status": "accepted"' "${output_02_file}" || true) 条"
+
+
+        # ---- 03 只回答、验证并选择：不再生成题目 ----
+        if [ "$STAGE" = "all" ] || [ "$STAGE" = "03" ]; then
+            if [ ! -f "${output_collect_and_generate_file}" ]; then
+                echo "[skip] 缺少 03 输入：${output_collect_and_generate_file}" >&2
+                continue
+            fi
+            python -m src.03_judge_and_select_best \
+                --questions_file "${output_questions_file}" \
+                --input_file "${output_collect_and_generate_file}" \
+                --input_image_dir "${input_image_dir}" \
+                --image_key "${image_key}" \
+                --min_short_side "${MIN_SHORT_SIDE}" \
+                --min_aesthetic_clip "${MIN_AESTHETIC_CLIP}" \
+                --min_aesthetic_portrait "${MIN_AESTHETIC_PORTRAIT}" \
+                --question_engine "${QUESTION_GEN_ENGINE}" \
+                --question_review_engine "${QUESTION_REVIEW_ENGINE}" \
+                --judge_engine "${ANSWER_GEN_ENGINE}" \
+                --answer_review_engine "${ANSWER_REVIEW_ENGINE}" \
+                --max_question_revisions "${MAX_QUESTION_REVISIONS}" \
+                --max_answer_revisions "${MAX_ANSWER_REVISIONS}" \
+                --Q_threshold "${Q_THRESHOLD}" \
+                --C_threshold "${C_THRESHOLD}" \
+                --E_threshold "${E_THRESHOLD}" \
+                --P_threshold "${P_THRESHOLD}" \
+                --photo_format "${PHOTO_FORMAT}" \
+                --jpeg_quality "${JPEG_QUALITY}" \
+                --auxiliary_root "${output_auxiliary_dir}" \
+                --output_file "${output_judge_and_select_file}" \
+                --workers "${ANSWER_WORKERS}" || exit 1
         fi
-        if [ -f "${output_03_file}" ]; then
-            echo "03 产出: ${output_03_file}"
-            echo "  loop 成功: $(grep -c '"final_status": "accepted"' "${output_03_file}" || true) 条"
+
+        # ---- 04 循环补图 ----
+        if [ "$STAGE" = "all" ] || [ "$STAGE" = "04" ]; then
+            if [ ! -f "${output_judge_and_select_file}" ]; then
+                echo "[skip] 缺少 04 输入：${output_judge_and_select_file}" >&2
+                continue
+            fi
+            python -m src.04_loop_generate_until_pass \
+                --input_file "${output_judge_and_select_file}" \
+                --input_image_dir "${input_image_dir}" \
+                --image_key "${image_key}" \
+                --output_file "${output_loop_generate_file}" \
+                --gen_pool_dir "${loop_image_dir}" \
+                --auxiliary_root "${loop_auxiliary_dir}" \
+                --models "${EDIT_MODELS}" \
+                --max_images "${MAX_IMAGES}" \
+                --num_gen_per_round "${LOOP_NUM_GEN}" \
+                --gen_concurrency "${LOOP_GEN_CONCURRENCY}" \
+                --min_short_side "${MIN_SHORT_SIDE}" \
+                --min_aesthetic_clip "${MIN_AESTHETIC_CLIP}" \
+                --min_aesthetic_portrait "${MIN_AESTHETIC_PORTRAIT}" \
+                --judge_engine "${ANSWER_GEN_ENGINE}" \
+                --answer_review_engine "${ANSWER_REVIEW_ENGINE}" \
+                --max_answer_revisions "${MAX_ANSWER_REVISIONS}" \
+                --Q_threshold "${Q_THRESHOLD}" \
+                --C_threshold "${C_THRESHOLD}" \
+                --E_threshold "${E_THRESHOLD}" \
+                --P_threshold "${P_THRESHOLD}" \
+                --photo_format "${PHOTO_FORMAT}" \
+                --jpeg_quality "${JPEG_QUALITY}" \
+                --workers "${LOOP_WORKERS}" || exit 1
         fi
-        echo ""
+
+    done
+elif [ "$MODE" = "omniedit_original" ]; then
+    # 对应 06_match_src_image_instruction 的 omniedit_original 独立数据集分支。
+    #   bash scripts/run.sh omniedit_original all
+    for sub in "${all_subsets[@]}"; do
+        echo "[omniedit_original] ===== ${sub} ====="
+
+        source_name="omniedit_original"
+        pool_name="omniedit_original"
+
+        # 输入沿用 06 的 outputs/04_judge_and_fix_forward/<source_name>/<subset> 结构。
+        input_file="${input_dir}/${source_name}/${sub}/hc_labeled.jsonl"
+        input_image_dir="${image_dir}/omniedit_original_download"
+        image_key="real_image_ref"
+        image_subset="${sub}"
+
+        # 图片池、辅助图和 JSONL 均独立落在 omniedit_original 数据集目录下。
+        output_image_dir="${project_dir}/data/generated_image_pool/${pool_name}/${image_subset}/attempts/generator/${generation_model_dir}/round0/png"
+        loop_image_dir="${project_dir}/data/generated_image_pool/${pool_name}/${image_subset}/attempts/generator/${generation_model_dir}/loop/png"
+        output_auxiliary_dir="${project_dir}/data/generated_auxiliary_pool/${pool_name}/${image_subset}/attempts/generator/${generation_model_dir}/round0/png"
+        loop_auxiliary_dir="${project_dir}/data/generated_auxiliary_pool/${pool_name}/${image_subset}/attempts/generator/${generation_model_dir}/loop/png"
+
+        output_questions_file="${module_dir}/outputs/01_generate_questions/${source_name}/${sub}/hc_labeled.jsonl"
+        output_collect_and_generate_file="${module_dir}/outputs/02_collect_and_generate_candidates/${source_name}/${sub}/hc_labeled.jsonl"
+        output_judge_and_select_file="${module_dir}/outputs/03_judge_and_select_best/${source_name}/${sub}/hc_labeled.jsonl"
+        output_loop_generate_file="${module_dir}/outputs/04_loop_generate_until_pass/${source_name}/${sub}/hc_labeled.jsonl"
+
+        echo "阈值参数（全部步骤都要筛选）："
+        echo "  短边 >= ${MIN_SHORT_SIDE} 像素"
+        echo "  CLIP美学 >= ${MIN_AESTHETIC_CLIP}"
+        echo "  人像美学 >= ${MIN_AESTHETIC_PORTRAIT}"
+        echo '  身体可见区域：image_in_taxonomy.in_taxonomy is True（所有阶段必需）'
+        echo "input_file: ${input_file}"
+        echo "input_image_dir: ${input_image_dir}"
+        echo "image_key: ${image_key}"
+        echo "edit_models: ${EDIT_MODELS}"
+        echo "num_gen: ${NUM_GEN}"
+        echo "question_gen_engine: ${QUESTION_GEN_ENGINE}"
+        echo "question_review_engine: ${QUESTION_REVIEW_ENGINE}"
+        echo "answer_gen_engine: ${ANSWER_GEN_ENGINE}"
+        echo "answer_review_engine: ${ANSWER_REVIEW_ENGINE}"
+        echo "q_threshold: ${Q_THRESHOLD}"
+        echo "c_threshold: ${C_THRESHOLD}"
+        echo "e_threshold: ${E_THRESHOLD}"
+        echo "p_threshold: ${P_THRESHOLD}"
+        echo "output_image_dir: ${output_image_dir}"
+        echo "loop_image_dir: ${loop_image_dir}"
+        echo "output_auxiliary_dir: ${output_auxiliary_dir}"
+        echo "loop_auxiliary_dir: ${loop_auxiliary_dir}"
+        echo "output_collect_and_generate_file: ${output_collect_and_generate_file}"
+        echo "output_judge_and_select_file: ${output_judge_and_select_file}"
+        echo "output_loop_generate_file: ${output_loop_generate_file}"
+
+        if [ "$STAGE" = "all" ] || [ "$STAGE" = "01" ]; then
+            if [ ! -f "${input_file}" ]; then
+                echo "[skip] 缺少 01 输入：${input_file}" >&2
+                continue
+            fi
+            python -m src.01_generate_questions \
+                --input_file "${input_file}" \
+                --input_image_dir "${input_image_dir}" \
+                --image_key "${image_key}" \
+                --min_short_side "${MIN_SHORT_SIDE}" \
+                --min_aesthetic_clip "${MIN_AESTHETIC_CLIP}" \
+                --min_aesthetic_portrait "${MIN_AESTHETIC_PORTRAIT}" \
+                --question_engine "${QUESTION_GEN_ENGINE}" \
+                --question_review_engine "${QUESTION_REVIEW_ENGINE}" \
+                --max_question_revisions "${MAX_QUESTION_REVISIONS}" \
+                --output_file "${output_questions_file}" \
+                --workers "${QUESTION_WORKERS}" || exit 1
+        fi
+
+        if [ "$STAGE" = "all" ] || [ "$STAGE" = "02" ]; then
+            if [ ! -f "${output_questions_file}" ]; then
+                echo "[skip] 缺少 02 输入：${output_questions_file}" >&2
+                continue
+            fi
+            python -m src.02_collect_and_generate_candidates \
+                --input_file "${output_questions_file}" \
+                --input_image_dir "${input_image_dir}" \
+                --image_key "${image_key}" \
+                --output_image_dir "${output_image_dir}" \
+                --num_gen "${NUM_GEN}" \
+                --models "${EDIT_MODELS}" \
+                --min_short_side "${MIN_SHORT_SIDE}" \
+                --min_aesthetic_clip "${MIN_AESTHETIC_CLIP}" \
+                --min_aesthetic_portrait "${MIN_AESTHETIC_PORTRAIT}" \
+                --output_file "${output_collect_and_generate_file}" \
+                --workers "${WORKERS}" \
+                --concurrent_per_worker "${CONCURRENT_PER_WORKER}" || exit 1
+        fi
+
+        if [ "$STAGE" = "all" ] || [ "$STAGE" = "03" ]; then
+            if [ ! -f "${output_collect_and_generate_file}" ]; then
+                echo "[skip] 缺少 03 输入：${output_collect_and_generate_file}" >&2
+                continue
+            fi
+            python -m src.03_judge_and_select_best \
+                --questions_file "${output_questions_file}" \
+                --input_file "${output_collect_and_generate_file}" \
+                --input_image_dir "${input_image_dir}" \
+                --image_key "${image_key}" \
+                --min_short_side "${MIN_SHORT_SIDE}" \
+                --min_aesthetic_clip "${MIN_AESTHETIC_CLIP}" \
+                --min_aesthetic_portrait "${MIN_AESTHETIC_PORTRAIT}" \
+                --question_engine "${QUESTION_GEN_ENGINE}" \
+                --question_review_engine "${QUESTION_REVIEW_ENGINE}" \
+                --judge_engine "${ANSWER_GEN_ENGINE}" \
+                --answer_review_engine "${ANSWER_REVIEW_ENGINE}" \
+                --max_question_revisions "${MAX_QUESTION_REVISIONS}" \
+                --max_answer_revisions "${MAX_ANSWER_REVISIONS}" \
+                --Q_threshold "${Q_THRESHOLD}" \
+                --C_threshold "${C_THRESHOLD}" \
+                --E_threshold "${E_THRESHOLD}" \
+                --P_threshold "${P_THRESHOLD}" \
+                --photo_format "${PHOTO_FORMAT}" \
+                --jpeg_quality "${JPEG_QUALITY}" \
+                --auxiliary_root "${output_auxiliary_dir}" \
+                --output_file "${output_judge_and_select_file}" \
+                --workers "${ANSWER_WORKERS}" || exit 1
+        fi
+
+        if [ "$STAGE" = "all" ] || [ "$STAGE" = "04" ]; then
+            if [ ! -f "${output_judge_and_select_file}" ]; then
+                echo "[skip] 缺少 04 输入：${output_judge_and_select_file}" >&2
+                continue
+            fi
+            python -m src.04_loop_generate_until_pass \
+                --input_file "${output_judge_and_select_file}" \
+                --input_image_dir "${input_image_dir}" \
+                --image_key "${image_key}" \
+                --output_file "${output_loop_generate_file}" \
+                --gen_pool_dir "${loop_image_dir}" \
+                --auxiliary_root "${loop_auxiliary_dir}" \
+                --models "${EDIT_MODELS}" \
+                --max_images "${MAX_IMAGES}" \
+                --num_gen_per_round "${LOOP_NUM_GEN}" \
+                --gen_concurrency "${LOOP_GEN_CONCURRENCY}" \
+                --min_short_side "${MIN_SHORT_SIDE}" \
+                --min_aesthetic_clip "${MIN_AESTHETIC_CLIP}" \
+                --min_aesthetic_portrait "${MIN_AESTHETIC_PORTRAIT}" \
+                --judge_engine "${ANSWER_GEN_ENGINE}" \
+                --answer_review_engine "${ANSWER_REVIEW_ENGINE}" \
+                --max_answer_revisions "${MAX_ANSWER_REVISIONS}" \
+                --Q_threshold "${Q_THRESHOLD}" \
+                --C_threshold "${C_THRESHOLD}" \
+                --E_threshold "${E_THRESHOLD}" \
+                --P_threshold "${P_THRESHOLD}" \
+                --photo_format "${PHOTO_FORMAT}" \
+                --jpeg_quality "${JPEG_QUALITY}" \
+                --workers "${LOOP_WORKERS}" || exit 1
+        fi
+    done
+elif [ "$MODE" = "imgedit" ]; then
+    # bash scripts/run.sh imgedit {action|add|adjust_canny|background|content_memory|content_understanding|hybrid|remove|replace|style_transfer|version_backtracking|all}
+    for sub in "${all_subsets[@]}"; do
+        echo "[imgedit] ===== ${sub} ====="
+
+        source_name="imgedit"
+        pool_name="${source_name}"
+
+        input_file="${input_dir}/${source_name}/imgedit/${sub}/hc_labeled.jsonl"
+
+        # real_image_ref 包含 source_images/ 或 target_images/ 前缀；Add 也按字段读取。
+        input_image_dir="${image_dir}/imgedit_download/outputs"
+
+        image_key="real_image_ref"
+        image_subset="${sub}"
+
+        # 输出图片。04 与 02 分开，避免 02 扫描时混入补图候选。
+        output_image_dir="${project_dir}/data/generated_image_pool/${pool_name}/${image_subset}/attempts/generator/${generation_model_dir}/round0/png"
+        loop_image_dir="${project_dir}/data/generated_image_pool/${pool_name}/${image_subset}/attempts/generator/${generation_model_dir}/loop/png"
+
+        # 输出辅助图，与图片池路径一一对应，不放在 JSONL 目录下。
+        output_auxiliary_dir="${project_dir}/data/generated_auxiliary_pool/${pool_name}/${image_subset}/attempts/generator/${generation_model_dir}/round0/png"
+        loop_auxiliary_dir="${project_dir}/data/generated_auxiliary_pool/${pool_name}/${image_subset}/attempts/generator/${generation_model_dir}/loop/png"
+
+        # 题目直接读取 06，独立于候选图和答案进度。
+        output_questions_file="${module_dir}/outputs/01_generate_questions/${source_name}/imgedit/${sub}/hc_labeled.jsonl"
+        # 输出文件
+        output_collect_and_generate_file="${module_dir}/outputs/02_collect_and_generate_candidates/${source_name}/imgedit/${sub}/hc_labeled.jsonl"
+        output_judge_and_select_file="${module_dir}/outputs/03_judge_and_select_best/${source_name}/imgedit/${sub}/hc_labeled.jsonl"
+        output_loop_generate_file="${module_dir}/outputs/04_loop_generate_until_pass/${source_name}/imgedit/${sub}/hc_labeled.jsonl"
+
+        # display
+        echo "阈值参数（全部步骤都要筛选）："
+        echo "  短边 >= ${MIN_SHORT_SIDE} 像素"
+        echo "  CLIP美学 >= ${MIN_AESTHETIC_CLIP}"
+        echo "  人像美学 >= ${MIN_AESTHETIC_PORTRAIT}"
+        echo '  身体可见区域：image_in_taxonomy.in_taxonomy is True（所有阶段必需）'
+        echo "input_file: ${input_file}"
+        echo "input_image_dir: ${input_image_dir}"
+        echo "image_key: ${image_key}"
+        echo "edit_models: ${EDIT_MODELS}"
+        echo "num_gen: ${NUM_GEN}"
+        echo "question_gen_engine: ${QUESTION_GEN_ENGINE}"
+        echo "question_review_engine: ${QUESTION_REVIEW_ENGINE}"
+        echo "answer_gen_engine: ${ANSWER_GEN_ENGINE}"
+        echo "answer_review_engine: ${ANSWER_REVIEW_ENGINE}"
+        echo "q_threshold: ${Q_THRESHOLD}"
+        echo "c_threshold: ${C_THRESHOLD}"
+        echo "e_threshold: ${E_THRESHOLD}"
+        echo "p_threshold: ${P_THRESHOLD}"
+        echo "output_image_dir: ${output_image_dir}"
+        echo "loop_image_dir: ${loop_image_dir}"
+        echo "output_auxiliary_dir: ${output_auxiliary_dir}"
+        echo "loop_auxiliary_dir: ${loop_auxiliary_dir}"
+        echo "output_collect_and_generate_file: ${output_collect_and_generate_file}"
+        echo "output_judge_and_select_file: ${output_judge_and_select_file}"
+        echo "output_loop_generate_file: ${output_loop_generate_file}"
+
+        # ---- 01 独立出题：无需 02 输出或 tgt 图片 ----
+        if [ "$STAGE" = "all" ] || [ "$STAGE" = "01" ]; then
+            if [ ! -f "${input_file}" ]; then
+                echo "[skip] 缺少 01 输入：${input_file}" >&2
+                continue
+            fi
+            python -m src.01_generate_questions \
+                --input_file "${input_file}" \
+                --input_image_dir "${input_image_dir}" \
+                --image_key "${image_key}" \
+                --min_short_side "${MIN_SHORT_SIDE}" \
+                --min_aesthetic_clip "${MIN_AESTHETIC_CLIP}" \
+                --min_aesthetic_portrait "${MIN_AESTHETIC_PORTRAIT}" \
+                --question_engine "${QUESTION_GEN_ENGINE}" \
+                --question_review_engine "${QUESTION_REVIEW_ENGINE}" \
+                --max_question_revisions "${MAX_QUESTION_REVISIONS}" \
+                --output_file "${output_questions_file}" \
+                --workers "${QUESTION_WORKERS}" || exit 1
+        fi
+
+        # ---- 02 收集池子图 + 生成 N 张候选图 ----
+        if [ "$STAGE" = "all" ] || [ "$STAGE" = "02" ]; then
+            if [ ! -f "${output_questions_file}" ]; then
+                echo "[skip] 缺少 02 输入：${output_questions_file}" >&2
+                continue
+            fi
+            python -m src.02_collect_and_generate_candidates \
+                --input_file "${output_questions_file}" \
+                --input_image_dir "${input_image_dir}" \
+                --image_key "${image_key}" \
+                --output_image_dir "${output_image_dir}" \
+                --num_gen "${NUM_GEN}" \
+                --models "${EDIT_MODELS}" \
+                --min_short_side "${MIN_SHORT_SIDE}" \
+                --min_aesthetic_clip "${MIN_AESTHETIC_CLIP}" \
+                --min_aesthetic_portrait "${MIN_AESTHETIC_PORTRAIT}" \
+                --output_file "${output_collect_and_generate_file}" \
+                --workers "${WORKERS}" \
+                --concurrent_per_worker "${CONCURRENT_PER_WORKER}" || exit 1
+        fi
+
+
+        # ---- 03 只回答、验证并选择：不再生成题目 ----
+        if [ "$STAGE" = "all" ] || [ "$STAGE" = "03" ]; then
+            if [ ! -f "${output_collect_and_generate_file}" ]; then
+                echo "[skip] 缺少 03 输入：${output_collect_and_generate_file}" >&2
+                continue
+            fi
+            python -m src.03_judge_and_select_best \
+                --questions_file "${output_questions_file}" \
+                --input_file "${output_collect_and_generate_file}" \
+                --input_image_dir "${input_image_dir}" \
+                --image_key "${image_key}" \
+                --min_short_side "${MIN_SHORT_SIDE}" \
+                --min_aesthetic_clip "${MIN_AESTHETIC_CLIP}" \
+                --min_aesthetic_portrait "${MIN_AESTHETIC_PORTRAIT}" \
+                --question_engine "${QUESTION_GEN_ENGINE}" \
+                --question_review_engine "${QUESTION_REVIEW_ENGINE}" \
+                --judge_engine "${ANSWER_GEN_ENGINE}" \
+                --answer_review_engine "${ANSWER_REVIEW_ENGINE}" \
+                --max_question_revisions "${MAX_QUESTION_REVISIONS}" \
+                --max_answer_revisions "${MAX_ANSWER_REVISIONS}" \
+                --Q_threshold "${Q_THRESHOLD}" \
+                --C_threshold "${C_THRESHOLD}" \
+                --E_threshold "${E_THRESHOLD}" \
+                --P_threshold "${P_THRESHOLD}" \
+                --photo_format "${PHOTO_FORMAT}" \
+                --jpeg_quality "${JPEG_QUALITY}" \
+                --auxiliary_root "${output_auxiliary_dir}" \
+                --output_file "${output_judge_and_select_file}" \
+                --workers "${ANSWER_WORKERS}" || exit 1
+        fi
+
+        # ---- 04 循环补图 ----
+        if [ "$STAGE" = "all" ] || [ "$STAGE" = "04" ]; then
+            if [ ! -f "${output_judge_and_select_file}" ]; then
+                echo "[skip] 缺少 04 输入：${output_judge_and_select_file}" >&2
+                continue
+            fi
+            python -m src.04_loop_generate_until_pass \
+                --input_file "${output_judge_and_select_file}" \
+                --input_image_dir "${input_image_dir}" \
+                --image_key "${image_key}" \
+                --output_file "${output_loop_generate_file}" \
+                --gen_pool_dir "${loop_image_dir}" \
+                --auxiliary_root "${loop_auxiliary_dir}" \
+                --models "${EDIT_MODELS}" \
+                --max_images "${MAX_IMAGES}" \
+                --num_gen_per_round "${LOOP_NUM_GEN}" \
+                --gen_concurrency "${LOOP_GEN_CONCURRENCY}" \
+                --min_short_side "${MIN_SHORT_SIDE}" \
+                --min_aesthetic_clip "${MIN_AESTHETIC_CLIP}" \
+                --min_aesthetic_portrait "${MIN_AESTHETIC_PORTRAIT}" \
+                --judge_engine "${ANSWER_GEN_ENGINE}" \
+                --answer_review_engine "${ANSWER_REVIEW_ENGINE}" \
+                --max_answer_revisions "${MAX_ANSWER_REVISIONS}" \
+                --Q_threshold "${Q_THRESHOLD}" \
+                --C_threshold "${C_THRESHOLD}" \
+                --E_threshold "${E_THRESHOLD}" \
+                --P_threshold "${P_THRESHOLD}" \
+                --photo_format "${PHOTO_FORMAT}" \
+                --jpeg_quality "${JPEG_QUALITY}" \
+                --workers "${LOOP_WORKERS}" || exit 1
+        fi
+
     done
 else
-    echo "Usage: $0 {pico|gie} {子集|all}"
-    echo "  pico: sft | preference | multi-turn | all"
-    echo "  gie : ultraedit | omniedit/complex | omniedit/original | omniedit/rewrite | all"
+    echo "Usage: $0 {pico|gie|imgedit|omniedit_original} <子集|all> [01|02|03|04|all]"
+    echo "  $0 pico {sft|preference|multi-turn|all} [01|02|03|04|all]"
+    echo "  $0 gie  {ultraedit|omniedit/original|omniedit/complex|omniedit/rewrite|all} [01|02|03|04|all]"
+    echo "  $0 imgedit {action|add|adjust_canny|background|content_memory|content_understanding|hybrid|remove|replace|style_transfer|version_backtracking|all} [01|02|03|04|all]"
+    echo "  $0 omniedit_original {original|rewrite|complex|all} [01|02|03|04|all]"
+    echo "  阶段参数省略时默认为 all，依序执行 01、02、03、04。"
     exit 1
 fi

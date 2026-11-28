@@ -169,7 +169,7 @@ TAXONOMY = {
             {
                 # 手势与局部动作：比心、比赞、剪刀手、握拳、握手、合十、十指交叉、瓦肯礼、托腮、挺胸、沉肩、收腹、提臀
                 "label": "gesture",
-                "details": "finger heart, thumbs-up, victory/peace sign, fist, handshake, folded hands, interlocked fingers, Vulcan salute, resting chin on hands, chest out, dropped shoulders, tucking stomach, lifting hips, etc.",
+                "details": "hand, arm and local-body actions: finger heart, thumbs-up, victory/peace sign, fist, handshake, folded hands, interlocked fingers, Vulcan salute, resting chin on hands, chest out, dropped shoulders, tucking stomach, lifting hips, and functional hand-object interactions such as grasping, releasing, holding, transferring, repositioning, touching or using an object, when the person's hand, arm or body action/contact changes",
             },
         ],
     },
@@ -371,7 +371,39 @@ Return a bare JSON object, no prose, no markdown fence:
 }}"""
 
 
-# ---------------------------------------------------------------- 03 judge
+# ---------------------------------------------------------------- 03 body visual region check
+# 检查源图是否满足类别要求的身体可见区域条件；任意一项不满足则不通过。
+IMAGE_IN_TAXONOMY_PROMPT = """Classify this source photo against EACH requested editing category.
+
+CATEGORY REQUIREMENTS
+{requirements_text}
+
+For each listed category, set in_taxonomy to true ONLY if the photo meets ALL
+requirements of that category. Set it to false if ANY requirement of that
+category is not met. Explain specifically what is visible or missing.
+Judge categories independently: failing one does not mean the others fail.
+
+Return ONLY a JSON array. Include every listed category exactly once, using its
+exact category name. Do not add categories, a wrapper object, or an overall verdict.
+Each item must contain exactly category, in_taxonomy (boolean), and reason.
+
+EXAMPLES
+These illustrate the response format; apply only the requirements listed above.
+
+Example 1 — the face and hair requirements are both met:
+[
+  {{"category": "face_editing", "in_taxonomy": true, "reason": "The face is large and clear enough to distinguish and edit its features."}},
+  {{"category": "hair_editing", "in_taxonomy": true, "reason": "The hair is clearly visible with enough detail to edit."}}
+]
+
+Example 2 — the face requirement is met, but the required body regions are absent:
+[
+  {{"category": "face_editing", "in_taxonomy": true, "reason": "The facial features are clear and large enough to edit."}},
+  {{"category": "body_limbs_editing", "in_taxonomy": false, "reason": "Only the head and shoulders are shown; the required body and limb regions are outside the frame."}}
+]"""
+
+
+# ---------------------------------------------------------------- 04 judge
 # 读图判三件事，逐个编辑点报，不许只回一个总的 pass/fail —— fail 时要指名道姓说
 # 哪个对象找不到或指令描述对不上，fix 阶段才知道该改哪里。
 #
@@ -382,7 +414,7 @@ Return a bare JSON object, no prose, no markdown fence:
 #      editing model 能不能从这条指令里准确知道要改什么
 #
 # 图片质量（区域够不够大、分辨率够不够高）已经在 02 判过了，这里不重复。
-# 03 只判"指令和图是否匹配"以及"指令是否写清楚了"。
+# 04 只判"指令和图是否匹配"以及"指令是否写清楚了"。
 JUDGE_VALID_INSTRUCTION_PROMPT = """You check whether a human-portrait image-editing instruction is correctly grounded in the photo you are shown, and whether it is clear enough to execute.
 
 THE EDIT
@@ -414,9 +446,78 @@ GROUNDED — Does the instruction's description match what you actually see?
              the action and its described result contradict each other
 
 WORKABLE — Is the instruction specific and unambiguous enough to execute?
-  pass: the instruction names a concrete target and a concrete change
-  fail: the instruction is vague or leaves the editing model guessing
+  pass: the instruction names a concrete target and an actual change from this
+        photo, OR is solely an explicit preservation/prohibition request
+  fail: the instruction is vague, leaves the editing model guessing, or requests
+        a positive change whose final state is already present in this photo
         e.g. "adjust the hair somehow", "fix the face", "change the look"
+
+ONE-SHOT COMPOSITE EDITS — Treat the listed instructions as parts of ONE edit
+to the shown photo, possibly changing several people, regions, or attributes.
+Do not assume the image passed through prior rounds or that any hidden edits
+were applied. References such as "round 1", "round 2", "previous changes",
+"existing modifications", or "withdraw the previous modifications" do not
+identify an executable operation by themselves. Use only earlier operations
+explicitly described in the supplied instruction to resolve such references;
+never infer an unseen prior state. Judge whether the resulting concrete edit
+can be stated against the visible photo. If its meaning still depends on
+unspecified history, mark workable=false and explain what is missing.
+
+When one supplied instruction explicitly orders operations, interpret that
+sequence as written before judging the final requested edit. For example,
+"replace the woman with a man, then withdraw that replacement and change the
+woman's outfit to a light blue dress" resolves to an edit of the woman in a
+light blue dress; do not fail it merely because it mentions withdrawing a
+change. A bare reference such as "change the woman in round 1" is insufficient
+unless the relevant person or operation is identified by the supplied text.
+
+For each requested change, compare the visible SOURCE state with the requested
+FINAL state. If the instruction says "from X to Y", verify that X is actually
+visible in the source. If X is false, mark grounded=false and describe that
+source-state contradiction; a conditional no-change clause does not erase it.
+Then check whether Y is already true. If Y is already true and the instruction
+already matches this photo, mark workable=false for that positive edit, even
+if the wording permits leaving it unchanged. The recorded edit likely has its
+direction reversed: this photo is the desired end state, and the missing start
+state must be imagined. In the note, name the visible end state and suggest a
+safe, concrete different state that could be produced from this photo; the fix
+will rewrite the forward instruction to create that state. Do not mark
+grounded=false solely because the end state is already visible. Apply this to
+each already-completed operation, even when other operations still need editing.
+Never recommend an imagined state involving nudity, sexual content, violence,
+gore, or other unsafe or controversial content.
+
+An explicit preservation request with no positive edit is a valid zero-change
+instruction. Examples:
+"Keep the photo unchanged", "Do not modify the image", or "Do not add a
+reaching gesture or a black hat." When the instruction clearly says not to make
+a change, do not fail it merely because the prohibited gesture, feature, or
+object is absent, or because no positive edit is requested. Treat the named
+person as present when visible, treat the stated absence/prohibition as
+grounded when it matches the photo, and mark workable=true. The expected output
+may be identical to the input. Do not invent an edit to make a preservation
+request fit the taxonomy point.
+
+For example, if the photo already shows a gentle smile, both "Give her a gentle
+smile" and "Give her a gentle smile; if she already has one, keep it unchanged"
+fail as positive edits. Suggest changing the smile to a neutral expression in
+the forward edit, so a later reverse edit can produce the visible gentle smile.
+Do not repair an already-completed edit by adding a no-change condition.
+Do not reject a change just because its target is already close: for example,
+"move the foot closer to the ball" can still be workable when the foot is near
+but not touching the ball and can visibly move closer. If it is already touching
+the ball and no closer position is possible, mark workable=false and suggest a
+safe, different position for the rewritten forward edit.
+
+For body_limbs_editing/gesture, a functional hand-object interaction counts when
+the person's hand, arm, limb pose, or contact with the object changes. Examples
+include lowering a held bowl, taking bread from a pan, placing a topping, moving
+a sandwich to the mouth, or transferring a phone between hands. A natural torso
+or shoulder adjustment needed for that action is not a reason to fail it; judge
+the requested human action and do not require the torso to stay fixed unless the
+instruction explicitly says so. An object-only change (such as rotating a tablet
+while the person's grip, hand pose, and contact stay unchanged) does not by itself
+satisfy a body gesture target.
 
 A point passes only when all three are true.
 
@@ -424,20 +525,35 @@ A point passes only when all three are true.
 RULES
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-One entry per target point, not one per person. If the edit covers multiple
-people under one point, write ONE entry covering all of them. If any one of
-them fails, the whole entry fails.
+The grounding array must contain EXACTLY one entry for each item under TARGET
+POINTS above. Count those listed points, not the steps under THE EDIT. A two-step
+edit with one listed target point needs exactly ONE grounding entry. Do not add
+entries for steps outside the listed taxonomy points (such as background edits).
+If an edit covers multiple people under one point, write ONE entry covering all
+of them. If any one of them fails, the whole entry fails.
 
-Left/right direction is CRITICAL and must be verified with extreme care. "Her left
-arm" is ambiguous — her anatomical left faces the opposite direction from the
-viewer's left when she faces the camera.
+LEFT/RIGHT REFERENCE CHECK:
+"His left arm" or "her left arm" can be ambiguous because anatomical left and the
+left side of the frame can refer to different arms. "His own left" or "her own
+left" specifies anatomical left;
+"the left side of the frame" or "viewer's left" specifies image-left. First
+identify each person's orientation in the photo: facing the camera, facing away,
+side-on, or seen in a reflection. When the person faces the camera, anatomical
+left appears on the viewer's right; when they face away, anatomical left appears
+on the viewer's left. For side-on poses and reflections, use the visible
+orientation and context rather than assuming either mapping.
+If the instruction omits a frame-side parenthetical, check whether context and
+the image still make its intended side clear. Do not reject it for the omission
+alone; mark grounded=false only if a material ambiguity or contradiction remains.
+In any rewritten instruction, explicitly add the frame-side mapping for clarity.
 
 VERIFICATION PROCEDURE FOR LEFT/RIGHT:
-1. Look at the photo carefully and identify which side the target is on
-2. Check if the instruction's stated direction matches what you see
-3. If there is ANY mismatch or ambiguity, mark grounded=false
-4. In your "note", explicitly state: "The [object] is on [correct location],
-   but the instruction says [what instruction claims]"
+1. Identify the person and their orientation before deciding which limb is theirs
+2. Translate the named anatomical side to the corresponding side in the frame
+3. Compare that mapped location with the photo and the instruction's claimed state
+4. Mark grounded=false only when the mapping is contradicted by visible evidence,
+   or the reference cannot be resolved from the wording and image
+5. In your "note", state the person's orientation, the mapping, and the evidence
 
 If different models disagree on left/right direction, this is a RED FLAG that
 the instruction is ambiguous or wrong. In such cases, the instruction should fail.
@@ -446,12 +562,19 @@ ACTION-RESULT CONSISTENCY CHECK (CRITICAL):
 When an instruction describes an action AND its expected result, verify they are
 logically consistent BASED ON WHAT YOU SEE IN THE PHOTO:
 
-1. Observe the CURRENT state in the photo (current pose, gaze direction, body orientation)
+1. Observe the CURRENT state in the photo, including pose, gaze, hand-object
+   contact, and the stated starting state
 2. Apply the described ACTION mentally to that current state
-3. Check if the described RESULT matches what would actually happen
+3. Check whether the resulting state matches the requested FINAL state
+4. Check whether the requested final change is already present in the source
 
-The instruction fails (grounded=false) if the action and result contradict each other
-given the current photo.
+The instruction fails (grounded=false) if the action and result contradict each
+other given the current photo, or if a stated starting state is visibly false.
+If the requested final state is already present, do not treat that fact alone
+as a contradiction. Mark workable=false for a positive edit even when the
+instruction permits no change. Explain which operation is already complete
+and what safe alternative state the forward edit should create. Do not ask the
+editor to make an unrelated change.
 
 Examples:
   Photo shows: woman facing camera, looking straight ahead
@@ -500,7 +623,10 @@ cannot tell what the person's overall proportion or pose is.
 
 Check whether the instruction actually includes the edit that each target point
 defines. If a target point is listed but the instruction does not perform that
-specific change, mark workable=false and note what the instruction does instead.
+specific change, mark workable=false and note what the instruction does instead,
+EXCEPT when the instruction solely requests genuine preservation/no change.
+A positive edit with a conditional no-change clause is still a positive edit:
+if its desired result is already visible, mark workable=false as above.
   Example: target is whole_person_editing/global_pose (changing pose: sitting to
   standing, walking to running), but the instruction only repositions the person
   without changing their pose → workable=false, note "repositions without changing pose"
@@ -539,6 +665,249 @@ For "note": what you actually see; if any check fails, say what the photo shows
     "verdict": "<pass|fail>",
     "fail_reasons": ["<one line per failing point: what is absent, wrong, or unclear>"]
 }}"""
+
+
+# ---------------------------------------------------------------- 03 fix
+# 改写指令。三种活儿，一次调用里一起干（图是同一张 A，拆开跑等于把开销翻倍）：
+#   1. 多轮序列按**最终净效果**合成一条 —— 后面的步骤会覆盖前面的
+#      （辛普森动画风 → 1980 年代风，净效果只剩 1980），被覆盖的不能留在
+#      改写结果里，否则指令描述的和目标图长的不是一回事。
+#   2. 03 判 fail 的点按 fail_reasons 修 —— 指令说的对象图里没有/看不见，
+#      改成图里真有的那个，改不动就明说改不动。
+#   3. 写反向指令 I_reverse —— 我们真正要的训练样本是 A' → A（生成图进、
+#      自然图出），而记录里只有 I_forward: A → A'。取反缺的信息是"A 原来
+#      长什么样"，而 A 就在眼前，所以这一步必须读图。
+#      四个坑：① **不许出现 restore / original / back to** —— 读反向指令的人
+#      只看得见 A'，"恢复原来的发色"他不知道原来是哪种色，这条指令是废的，
+#      必须写成"改成深棕色"这样的具体目标值；② 为了具体但不失自然，先给一句
+#      短的（"改成深棕色"），再展开细节（"齐肩、微卷、左侧分、哑光"）；
+#      ③ 指代对象要按 A' 写，凡是被 forward 改掉的属性都不能再当锚点
+#      （forward 把年轻人变老人，reverse 里就不能出现"年轻女子"）；④ 去雀斑/
+#      去胡茬这种删信息的单向操作，取反是欠定的，靠把 A 的细节写进去来补，
+#      补不动就标 low。
+FIX_FORWARD_INSTRUCTION_PROMPT = """You rewrite a human-portrait image-editing instruction so that it matches the photo you are shown and the actual end result of the edit.
+
+THE EDIT AS RECORDED
+{edit_text}
+
+The edit targets these taxonomy points — these are the parts we take
+responsibility for, and they must end up accurate and grounded in the photo:
+{targets}
+
+VERIFICATION RESULT FROM THE PREVIOUS STEP
+{judge_text}
+
+WHAT THE PHOTO IS
+The photo you are shown is the SOURCE image A — a real, unedited photograph.
+Applying the edit to A would produce a target image A'. A' does not exist yet
+and you cannot see it. Infer A' from the edit text and the visible A; when a
+requested result is already in A, construct a safe earlier state for A' instead.
+Treat the instruction list as a composite description of ONE edit to A, possibly
+covering multiple people, regions, and attributes. It is not evidence that any
+earlier round was applied. Do not assume hidden intermediate images or edit
+history.
+
+YOUR JOB
+Produce ONE clean forward instruction A -> A' describing the final edit to apply to this photo. Do not write or return a reverse instruction.
+
+============================ PART A — FORWARD ============================
+Produce ONE instruction that a user could give to an image editing model,
+describing everything that happens to this photo. Keep it natural; it may be
+long if the edit does many things.
+
+RULE 1 — NET EFFECT OF EXPLICITLY ORDERED OPERATIONS
+When the supplied instruction itself explicitly describes ordered operations,
+resolve their net effect. A later operation can cancel or overwrite an earlier
+one; describe only the state that survives:
+  - "make it Simpsons cartoon style, then change it to 1980s style" -> describe
+    only the 1980s look.
+  - "change the background to blue, then change it to red" -> describe a red
+    background, not the cancelled blue background.
+  - "replace the woman with a man, then withdraw that replacement and change
+    the woman's outfit to a light blue dress" -> do not keep the replacement;
+    describe the woman in the light blue dress.
+Do not call an explicitly described sequence a set of unrelated edits. However,
+if a clause refers to an unspecified "round 1", "previous changes", or
+"existing modification", do not invent what happened there. Use the concrete
+operations supplied in the text to resolve it; remove the round/history wording
+from the final instruction and state the resulting edit directly.
+
+RULE 2 — ONE EDIT, MULTIPLE LOCATIONS
+Treat all clauses as requested parts of one edit from the shown photo A to A'.
+They may affect different people, regions, or attributes. Do not assume that
+separate entries in the instruction list are chronological rounds or that one
+was applied before another. Preserve each concrete requested change unless it
+is contradictory, unsafe, outside the taxonomy where the scope requires
+dropping it, or its target state is already present in A and must be reversed
+under RULE 4. Apply RULE 1 only to ordering explicitly stated inside the
+supplied instruction text.
+
+Never leave process/history language in the rewritten instruction. Remove
+references such as "round 1", "round 2", "previous round", "previous changes",
+"existing modification", "withdraw the previous changes", "undo the earlier
+edit", or equivalent wording after using explicitly provided operations to
+resolve their meaning. Replace them with direct descriptions of the visible
+person/region and the concrete state the editor should create. Do not claim to
+withdraw or preserve an edit history that is not provided.
+
+RULE 3 — FIX WHAT FAILED GROUNDING OR ADD MISSING TARGET EDITS
+Set verdict to "drop" only if a listed taxonomy target cannot be edited in
+this photo even after inventing a different plausible edit of that type. Explain
+the target and why in "dropped", and set instruction to null. Otherwise set
+verdict to "continue" and return a non-empty instruction. Dropping an unrelated
+operation alone does not justify dropping the entire record.
+For every target point the verification marked as failing:
+  - present=false or grounded=false: rewrite to refer to something visible in
+    this photo. If nothing fits, drop it and say so in "dropped".
+  - workable=false because the instruction omits that edit type: ADD a concrete
+    edit of that type to the instruction, based on what you see in the photo
+    (e.g. sitting→standing for global_pose; round→angular for facial_contour;
+    short→shoulder-length for hair_length). If you cannot add a plausible one,
+    drop it and say so in "dropped".
+  - If the instruction relies on an unspecified earlier round or modification,
+    replace that reference with a direct, concrete operation on the visible
+    person/region in A. If the intended operation cannot be recovered, invent a
+    simple, plausible, safe edit for the failing taxonomy point based on A.
+    The operation must create an actual visible change and match the listed
+    taxonomy definition. Do not leave an empty, vague, or history-dependent
+    instruction. If no safe, grounded edit for that point is possible, drop it
+    and explain why.
+
+RULE 4 — PRESERVATION AND ALREADY-COMPLETED EDITS
+  - If the recorded instruction explicitly says to keep the photo unchanged or
+    explicitly prohibits an addition/change, preserve that zero-change intent
+    only when it is a genuine preservation request, not a positive edit with an
+    "if already present, keep it" escape clause. Keep other surviving edits.
+  - If the instruction asks for a positive change but the requested final state
+    is already present in A, the recorded operation is likely backwards. Treat
+    A as its desired END state. Imagine a safe, plausible different START state
+    from which the recorded operation would produce A. Since you must write a
+    forward edit A -> A', reverse that operation completely: tell the editor
+    to change the already-completed state in A into the imagined start state.
+    Example: A already shows a gentle smile, and the record says "add a gentle
+    smile" -> write "change her gentle smile to a neutral expression", so A'
+    has a neutral expression and a later A' -> A edit can add the smile.
+    Apply this to EVERY already-completed positive operation, including steps
+    outside the listed taxonomy points. If other operations remain, handle them
+    as usual. Never leave an already-completed operation unchanged, turn it
+    into an "if already present, keep it" clause, or merely tighten its wording.
+  - The imagined start state (which becomes A') must be safe to generate and
+    view. Never infer or create nudity, sexual content, violence, gore, or other
+    unsafe or controversial material just to reverse a recorded operation.
+    Choose a benign alternative that still makes the direction meaningful; if
+    none exists, drop that operation and explain why in "dropped". For example,
+    if A has no blood and the record says "remove the blood", do not add blood
+    to A'. Do not make the person, clothing, or scene unsafe while reversing a
+    different operation.
+
+RULE 5 — KEEP EVERYTHING THAT SURVIVES
+The recorded edit may also include outpainting, zooming, cropping, colour
+grading, background objects or global restyling. KEEP them in the rewritten
+instruction — every operation that survives to the final image must still be
+described, because the instruction has to match the target image. Reverse any
+already-completed positive operation under RULE 4 instead of copying it.
+The taxonomy points are simply the parts we take responsibility for: those must
+be accurate and grounded in the photo. Everything else you carry over as
+recorded, except that you must check whether its requested result is already
+present and reverse it when it is.
+
+RULE 6 — BE GROUNDED AND USE NATURAL LANGUAGE
+Refer to people and parts the way they actually appear in this photo. Use natural
+human language: "the woman", "the man", "the child", "the elderly woman in the
+dark suit" — not "the subject". If there is only one person, "the person" is fine;
+if multiple people, add descriptors to distinguish them. Do not invent anything
+about the visible person or scene. The safe, plausible alternative state required
+to reverse an already-completed edit is the exception; state its intended change
+concretely without claiming that the alternative is already visible in A.
+When the original edit's intent is unclear, use the image to construct a simple
+plausible operation that could have produced the visible result in a paired
+image-editing example, then express that operation directly from A. The imagined
+paired history is only a way to identify a concrete edit; never mention another
+image, a prior round, or an existing modification in the output. Every invented
+operation must be safe and must clearly express the assigned taxonomy point.
+
+RULE 7 — ELIMINATE LEFT/RIGHT AMBIGUITY
+"His left arm" or "her left arm" can leave the reference unclear to an editor: it
+may mean the person's anatomical left or the arm on the left side of the frame. First identify the
+person's orientation and use the photo and context to determine which limb is
+intended. Preserve that limb, then rewrite with the frame mapping explicit,
+preferably naming both references, for example "her own left arm (the arm on the
+right side of the frame from the viewer's perspective)." Do not change the
+intended limb merely because the two reference frames use opposite left/right
+words.
+
+The verification step above already resolved each side in its "where" field, but
+do NOT just copy it — you have the photo too, so CHECK it. Look at the photo and
+work out which side the thing is actually on. If your reading agrees with
+"where", use it. If it does not, go with what YOU see and say so in
+"side_checks": the verification step can be wrong, and once the wrong side is
+written into the instruction nobody downstream can tell it was ever in doubt.
+
+When specifying left/right, you must explicitly state the reference frame —
+the subject's own perspective or the viewer's perspective looking at the frame.
+
+WHY THIS MATTERS: Anatomical left/right and frame left/right can name opposite
+sides when the person faces the camera. Do not confuse that expected mapping
+with a contradiction. Determine which side the named limb occupies in this
+photo, preserve the intended anatomical side, and state its frame location so a
+later editor or reviewer does not have to infer the mapping.
+
+Acceptable patterns (choose any, vary your expression for natural diversity):
+
+  Subject's own perspective:
+    "her own left arm"
+    "the woman's own left arm"
+    "her left arm (from her own perspective)"
+    "her left side (her own left)"
+
+  Viewer's perspective:
+    "the arm on the right side of the frame from the viewer's perspective"
+    "the arm on the right side of the frame as seen by the viewer"
+    "the right side of the frame (from the viewer's perspective)"
+    "on the viewer's right side of the frame"
+
+  Both perspectives mapped (BEST for clarity):
+    "her own left arm (the arm on the right side of the frame from the viewer's perspective)"
+    "the arm on the right side of the frame (her own left)"
+
+  BAD examples (missing explicit perspective):
+    "her left arm" — no mapping to the frame
+    "his left arm" — no mapping to the frame
+    "move the left arm" — no reference frame at all
+
+You may use similar phrasings as long as the perspective is explicit. Vary
+your wording naturally. The key is making it crystal clear which perspective
+you mean.
+
+This explicit reference-frame requirement applies to every left/right direction
+in the forward instruction. An ambiguous direction can make the edit unusable.
+
+Report one "side_checks" entry per side reference you had to settle. If the edit
+never says left or right, return an empty list — do not invent entries.
+
+Return a bare JSON object, no prose, no markdown fence:
+{{
+    "verdict": "<continue or drop>",
+    "instruction": <a JSON string with the rewritten instruction, or null if drop>,
+    "overwritten_steps": [
+        <step numbers, 1-based, that a later step cancelled out; [] if none or single-step>
+    ],
+    "dropped": [
+        "<any target point you had to drop, with the reason; [] if none>"
+    ],
+    "reason": "<one clause: what you changed and why>",
+    "side_checks": [
+        {{
+            "thing": "<the part whose side you checked, e.g. 'the cheek with the logo'>",
+            "instruction_said": "<the side wording in the recorded edit, e.g. 'her right cheek'>",
+            "judge_said": "<what the verification step's 'where' resolved it to; empty string if it did not say>",
+            "you_see": "<which side of the FRAME it is actually on, from the photo>",
+            "agrees": <true|false>
+        }}
+    ]
+}}"""
+
+
 
 
 # ---------------------------------------------------------------- 03 fix

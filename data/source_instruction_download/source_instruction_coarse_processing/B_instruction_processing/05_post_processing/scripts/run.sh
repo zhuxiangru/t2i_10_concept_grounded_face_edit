@@ -13,11 +13,20 @@ cd "${module_dir}" || exit 1
 MODE=$1
 SUBSET=$2
 
+if [ "$MODE" = "imgedit" ]; then
+    if [ "$SUBSET" = "all" ]; then
+        exec bash scripts/run_imgedit.sh run
+    fi
+    exec bash scripts/run_imgedit.sh run "$SUBSET"
+fi
+
 if [ "$SUBSET" = "all" ]; then
     if [ "$MODE" = "pico" ]; then
         all_subsets=(sft preference multi-turn)
     elif [ "$MODE" = "gie" ]; then
         all_subsets=(ultraedit omniedit/original omniedit/complex omniedit/rewrite)
+    elif [ "$MODE" = "omniedit_original" ]; then
+        all_subsets=(original rewrite complex)
     fi
 else
     all_subsets=("$SUBSET")
@@ -33,7 +42,7 @@ if [ "$MODE" = "pico" ]; then
         # input file
         # Open Images 元数据 CSV：Flickr URL → ImageID，图片按 <ImageID>.jpg 落盘
         url_to_imageid_csv="${image_dir}/pico_download/data/train-images-boxable-with-rotation.csv"
-        input_file="${input_dir}/${source_name}/pico/${SUBSET}/hc_labeled.jsonl"
+        input_file="${input_dir}/${source_name}/pico/${sub}/hc_labeled.jsonl"
     
         # input images
         input_image_dir=${image_dir}"/pico_download/outputs/source_images"
@@ -98,11 +107,35 @@ elif [ "$MODE" = "gie" ]; then
 
         echo "output:"${output_file}
     done
+elif [ "$MODE" = "omniedit_original" ]; then
+    source_name="omniedit_original"
+    input_image_dir="${image_dir}/omniedit_original_download"
+    # Required official download-scope and image-reference index for B/05.
+    # This file determines which UIDs are included and each record's image paths/side.
+    links_file="${image_dir}/omniedit_original_download/outputs/manifests/omniedit_original/real_image_links.jsonl"
+    input_root="${input_dir}/omniedit_original"
+    output_root="${module_dir}/outputs/00_resolve_local_path/${source_name}"
+    echo "[omniedit_original] ===== original rewrite complex ====="
+    echo "input_root: "${input_root}
+    echo "required official links/scope file: "${links_file}
+    echo "output_root: "${output_root}
+    if [ ! -s "${links_file}" ]; then
+        echo "ERROR: required OmniEdit Original B/05 links/scope file is missing or empty: ${links_file}" >&2
+        echo "This file defines the official downloaded UID set and image references; restore/regenerate it before running B/05." >&2
+        exit 1
+    fi
+    python -B -u -m src.omniedit_original.resolve_local_path \
+      --input-root "${input_root}" \
+      --links-file "${links_file}" \
+      --image-root "${input_image_dir}" \
+      --output-root "${output_root}"
+
 else
     # imgedit / interedit 的源图还没下载，下好之后在这儿加分支
-    echo "Usage: $0 {pico|gie} ..."
+    echo "Usage: $0 {pico|gie|omniedit_original} ..."
     echo "  $0 pico {sft|preference|multi-turn|all}"
     echo "  $0 gie  {ultraedit|omniedit/original|omniedit/complex|omniedit/rewrite|all}"
+    echo "  $0 omniedit_original all"
     exit 1
 fi
 

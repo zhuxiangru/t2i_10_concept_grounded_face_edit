@@ -5,6 +5,10 @@ from datetime import datetime
 from html import escape
 from pathlib import Path
 
+if __name__ == "__main__":
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
 from src.reporting.prepare_report_data import sample_candidate_for_report
 from src.reporting.render_images_and_bboxes import render_judge_evidence, render_question_locations
 
@@ -23,16 +27,16 @@ body {
 h1 { color: #38BDF8; }
 h2 { color: #6EE7B7; }
 .meta, .timestamp { color: #9CA3AF; }
-.images-grid, .qhep-grid { display: grid; gap: 1rem; }
+.images-grid, .qcep-grid { display: grid; gap: 1rem; }
 .images-grid { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
-.qhep-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
-.image-card, .qhep-card, .question-item {
+.qcep-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.image-card, .qcep-card, .question-item {
     padding: 1rem; background: #0F131C; border: 1px solid #1E2636; border-radius: 8px;
 }
 .image-card img { display: block; max-width: 100%; height: auto; }
 .question-item { margin-bottom: 1rem; }
 .question-header { display: flex; justify-content: space-between; gap: 1rem; }
-.question-title, .qhep-layer { font-size: 1.2rem; font-weight: 600; }
+.question-title, .qcep-layer { font-size: 1.2rem; font-weight: 600; }
 .question-score { white-space: nowrap; }
 .pass, .high { border-color: #6EE7B7; }
 .fail, .low { border-color: #F87171; }
@@ -40,8 +44,7 @@ h2 { color: #6EE7B7; }
 .medium { color: #FBBF24; }
 .low { color: #F87171; }
 .badge { display: inline-block; margin: 0.5rem 0.3rem 0 0; padding: 0.1rem 0.5rem; border-radius: 4px; }
-.badge.modify { background: #713F12; }
-.badge.keep { background: #374151; }
+.badge.C { background: #6B21A8; }
 .badge.E { background: #1E40AF; }
 .badge.P { background: #065F46; }
 .annotation-form { display: grid; gap: 1rem; }
@@ -55,49 +58,49 @@ button { padding: 0.8rem; background: #38BDF8; border: none; border-radius: 6px;
 def _render_scores(data: dict) -> str:
     score = data["score"]
     cards = []
-    for layer, label in (("Q", "All questions"), ("H", "Hard gates")):
+    for layer, label in (("Q", "Hard gate: all questions"), ("C", "Correctness")):
         qualified = score[layer]
-        cards.append(f'''<div class="qhep-card {'pass' if qualified else 'fail'}">
-            <div class="qhep-layer">{layer}</div>
-            <div class="qhep-status">{'✅ PASS' if qualified else '❌ FAIL'}</div>
+        cards.append(f'''<div class="qcep-card {'pass' if qualified else 'fail'}">
+            <div class="qcep-layer">{layer}</div>
+            <div class="qcep-status">{'✅ PASS' if qualified else '❌ FAIL'}</div>
             <div>{label} &gt;= {data[f'{layer}_threshold']}</div></div>''')
     for layer, label in (("E", "Edit Quality"), ("P", "Preserve Quality")):
         value = score[layer]
         display = "Not applicable" if value is None else f"Score: {value:.3f}"
-        cards.append(f'''<div class="qhep-card"><div class="qhep-layer">{layer}</div>
-            <div class="qhep-status">{display}</div><div>{label}</div></div>''')
-    return '<div class="section"><h2>Q-H-E-P Layer Results</h2><div class="qhep-grid">' + ''.join(cards) + '</div></div>'
+        cards.append(f'''<div class="qcep-card"><div class="qcep-layer">{layer}</div>
+            <div class="qcep-status">{display}</div><div>{label}</div></div>''')
+    return '<div class="section"><h2>Q-C-E-P Layer Results</h2><div class="qcep-grid">' + ''.join(cards) + '</div></div>'
 
 
-def _render_question(question: dict, image_paths: list[str], Q_threshold: float) -> str:
+def _render_question(question: dict, image_paths: dict[str, str], Q_threshold: float | None) -> str:
     score = question["quality_score"]
-    score_class = 'high' if score >= 7 else 'medium' if score >= 5 else 'low'
+    score_class = ('high' if score >= 7 else 'medium' if score >= 5 else 'low') if Q_threshold is not None else ''
+    verdict_class = ('pass' if score >= Q_threshold else 'fail') if Q_threshold is not None else ''
     badges = ''.join(
         f'<span class="badge {layer}">{label}</span>'
         for field, layer, label in (
+            ("correctness", "C", "C"),
             ("edit_visual_quality", "E", "E"),
             ("preserve_quality", "P", "P"),
         )
-        if question["hep_usage"][field]
+        if question["cep_usage"][field]
     )
-    mode = question["requirement_mode"]
-    badges = f'<span class="badge {mode}">{"M (modify)" if mode == "modify" else "Keep"}</span>' + badges
-    hard_gate = str(question["hep_usage"]["correctness_hard_gate"]).lower()
-    return f'''<div class="question-item {'pass' if score >= Q_threshold else 'fail'}">
+    return f'''<div class="question-item {verdict_class}">
         <div class="question-header">
-            <div><div class="question-title">{escape(question['description'])}</div>{badges}</div>
+            <div><div>{question['question_index']} · {escape(question['question_subject'])}</div><div class="question-title">{escape(question['description'])}</div>{badges}</div>
             <div class="question-score {score_class}">{score:.1f}/10</div>
         </div>
-        <p>correctness_hard_gate: {hard_gate}</p>
         {render_question_locations(question, image_paths)}
         <p><strong>Visual Observation:</strong> {escape(question['visual_observation'])}</p>
         <p><strong>Reasoning:</strong> {escape(question['reasoning'])}</p>
-        <p><strong>Status:</strong> {escape(question['status'])} |
-           <strong>Confidence:</strong> {escape(question['confidence'])}</p>
+        <p><strong>Confidence:</strong> {escape(question['confidence'])}</p>
     </div>'''
 
 
 def _render_question_review(review: dict) -> str:
+    if "passed" in review:
+        status = "REUSED" if review["passed"] is None else ("PASSED" if review["passed"] else "NOT PASSED")
+        return f'<div class="section"><h2>Question Review: {status}</h2><p>{escape(review.get("reason", ""))}</p></div>'
     issues = ''.join(f'<li>{escape(issue)}</li>' for issue in review["issues"])
     return f'''<div class="section">
         <h2>Question Review: {escape(review['status'].upper())}</h2>
@@ -144,13 +147,27 @@ def generate_html_report(
     """Display one saved candidate; E/P=None means no applicable questions."""
     data = sample_candidate_for_report(sample, candidate_index)
     uid = data["uid"]
-    qualified = data["score"]["Q"] and data["score"]["H"]
-    verdict = "pass" if qualified else "fail"
+    has_scores = bool(data.get("score")) and not data.get("error")
+    qualified = data["score"]["Q"] and data["score"]["C"] if has_scores else None
+    verdict = ("pass" if qualified else "fail") if has_scores else "unavailable"
+    final_verdict = ""
+    if has_scores:
+        final_verdict = f'''<div class="final-verdict {verdict}">
+            <h2>{'✅ QUALIFIED' if qualified else '❌ NOT QUALIFIED'}</h2>
+            <p>{'This candidate passes Q and C layers.' if qualified else 'This candidate failed Q or C layer.'}</p>
+        </div>'''
+    if data.get("error"):
+        final_verdict = f'<div class="section"><h2>运行失败 / RUNTIME ERROR</h2><pre>{escape(json.dumps(data["error"], ensure_ascii=False))}</pre></div>'
+    answer_review = ""
+    if "passed" in data:
+        answer_review = f'''<div class="section"><h2>答案审查：{'通过' if data['passed'] else '未通过'}</h2>
+            <p>此状态表示答案审查是否通过，不代表图片编辑是否合格。</p>
+            <p style="white-space:pre-wrap">{escape(data.get('reason', ''))}</p></div>'''
     questions = ''.join(
-        _render_question(question, data["image_paths"], data["Q_threshold"])
+        _render_question(question, data["image_paths"], data.get("Q_threshold"))
         for question in data["results"]
     )
-    annotation = _render_annotation_form(uid, verdict) if annotate else ''
+    annotation = _render_annotation_form(uid, verdict) if annotate and has_scores else ''
     question_review = _render_question_review(sample["question_review"]) if "question_review" in sample else ''
     html = f'''<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
@@ -161,13 +178,11 @@ def generate_html_report(
         <div class="meta">UID: {escape(uid)}</div>
         <p>{escape(data['instruction'])}</p></div>
     {render_judge_evidence(data['image_paths'])}
-    {_render_scores(data)}
+    {_render_scores(data) if has_scores else ""}
+    {answer_review}
     {question_review}
     <div class="section"><h2>Atomic Question Details</h2>{questions}</div>
-    <div class="final-verdict {verdict}">
-        <h2>{'✅ QUALIFIED' if qualified else '❌ NOT QUALIFIED'}</h2>
-        <p>{'This candidate passes Q and H layers.' if qualified else 'This candidate failed Q or H layer.'}</p>
-    </div>
+    {final_verdict}
     {annotation}
     <div class="timestamp">Generated on {datetime.now():%Y-%m-%d %H:%M:%S}</div>
 </div></body></html>'''
@@ -176,7 +191,7 @@ def generate_html_report(
 
 def main(argv=None, *, annotate: bool = False) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--input', type=Path, required=True, help='Saved sample result JSON')
+    parser.add_argument('--input', type=Path, required=True, help='Saved sample or standalone answer result JSON')
     parser.add_argument('--candidate-index', type=int, default=0)
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args(argv)

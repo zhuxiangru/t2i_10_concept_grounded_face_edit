@@ -90,9 +90,14 @@ def main():
     parser.add_argument('--output', default='reports/all_sources_report.html', help='HTML 报告输出路径')
     parser.add_argument('--sample_size', type=int, default=100, help='每个数据源的采样数量')
     parser.add_argument('--force', action='store_true', help='即使文件不存在也继续')
+    parser.add_argument('--source', help='只检查指定数据源 key，例如 imgedit')
     args = parser.parse_args()
 
     sources = [s for s in sources_config.SOURCES if s.get("enabled", True)]
+    if args.source:
+        sources = [s for s in sources if s["key"] == args.source]
+        if not sources:
+            parser.error("未知或未启用的数据源: " + args.source)
     reports = []
 
     print("=" * 80)

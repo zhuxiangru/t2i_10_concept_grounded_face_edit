@@ -1,6 +1,43 @@
+> ImgEdit 统一入口：`bash scripts/run_imgedit.sh help`。见 [ImgEdit 流程](docs/IMGEDIT.md)。旧操作备忘不作为 ImgEdit 当前启动方式。
+
 # Phase 2: Unified Parser
 
 将 14 个异构数据源解析为统一的 Schema v3 格式。
+
+## ImgEdit 多轮补充（2026-10-27）
+
+复用 Pico 的 `BaseParser.build_sequence_records()`；按用户要求，ImgEdit 默认
+`emit=sequence`：每段完整对话对应一条记录，所有指令按原顺序放在 `instructions` 数组，
+`relation=sequential`。不会额外展开 Turn 级记录。Pico 自己的 `emit=both` 配置不变。
+
+| 子集 | 原始序列数 |
+|---|---:|
+| content_memory | 30,861 |
+| content_understanding | 42,139 |
+| version_backtracking | 42,023 |
+| 合计 | 115,023 |
+
+`src_image_ref` 取首个有图步骤的输入；`intermediate_images` 与指令数组等长，
+`final_image_ref` 为最后一步输出。content_memory 首条只有上下文要求、没有图片，
+仍保留该指令，其对应中间图为 `null`，源图取下一步的输入，避免丢失上下文或图文错位。
+原始每轮输入/输出都保存在 `source_info.raw.data`，版本回退指令也保留原文和顺序。
+
+统一入口现已整合单轮与多轮：以下命令重建全部 11 个适用子集，不再只补三个多轮子集：
+
+```bash
+bash scripts/run_imgedit.sh run
+```
+
+`run_parser.py` 新增 `--input-path`，可覆盖单个数据源的输入为具体 parquet，
+配合 `--strict --emit sequence` 只生成该分片对应的输出。
+新增输出位于 `outputs/imgedit/imgedit/<上述子集>/unified_train_dev.jsonl`。
+reference_extract / reference_replace 继续排除。
+
+B/03 和 B/04 也统一使用各自目录的 `scripts/run_imgedit.sh`，一次处理所有适用子集。
+B/03 已按完整数组匹配人物关键词；B/04 按原顺序拼接完整指令数组作为语义筛选输入，
+回填标签时保留原记录的 `instructions` 数组。A/02 的输出不等于已通过 B/04。
+
+下文原有全局数量是多轮补充之前的历史统计；新范围以各叶子的 stats.json 为准。
 
 ---
 
@@ -39,7 +76,7 @@ python run_parser.py --source pico_sft --out-dir ../outputs
 就精确拿到编辑对，不必维护「哪些是源图池」的排除名单。
 
 **执行粒度 = `sources_config.SOURCES` 的一行**，14 行 14 个执行单元。
-subset 内部是不是多类不影响执行 —— `imgedit` 的 8 类混在 37 个 parquet 里、
+subset 内部是不是多类不影响执行 —— `imgedit` 的 11 个适用子集分布在 37 个 parquet 中（含两个排除的 reference 子集）、
 `inter-edit-train` 的 4 类混在 275 个分片里，物理上无法只读其中一类，
 所以这两个数据集的重跑粒度是整个数据集。但重跑它不会拖累别的数据集，
 这已经是拆分要解决的核心问题。
@@ -55,7 +92,8 @@ outputs/
 ├── pico-banana-400k/pico/{sft,preference,multi-turn}/
 ├── inter-edit-train/interedit/{local,add,remove,texture}/
 ├── imgedit/imgedit/{add,remove,replace,action,adjust_canny,
-│                    style_transfer,background,hybrid}/
+│                    style_transfer,background,hybrid,content_memory,
+│                    content_understanding,version_backtracking}/
 ├── sfhq-t2i/sfhq/{FLUX1_schnell,SDXL,FLUX1_dev,FLUX1_pro,DALLE3}/
 ├── ffhq/ffhq/source-pool/
 └── celebamask-hq/celebamask-hq/source-pool/

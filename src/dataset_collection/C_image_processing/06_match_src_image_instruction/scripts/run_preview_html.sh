@@ -39,13 +39,17 @@ generate_preview() {
 
     if [ "$mode" = "pico" ]; then
         local source_name="pico-banana-400k"
-        local jsonl_path="${OUTPUT_BASE}/03_judge_and_fix_forward/${source_name}/pico/${subset}/hc_labeled.jsonl"
+        local jsonl_path="${OUTPUT_BASE}/04_judge_and_fix_forward/${source_name}/pico/${subset}/hc_labeled.jsonl"
         local image_base="/home/featurize/work/t2i_10_concept_grounded_face_edit/data/source_image_download/pico_download/outputs/source_images/"
         local output_path="${PREVIEW_DIR}/preview_annotation_pico_${subset//\//_}.html"
     elif [ "$mode" = "gie" ]; then
         local source_name="gpt-image-edit-1.5m"
-        local jsonl_path="${OUTPUT_BASE}/03_judge_and_fix_forward/${source_name}/${subset}/hc_labeled.jsonl"
-        local image_base="/home/featurize/work/t2i_10_concept_grounded_face_edit/data/source_image_download/gpt_image_1_5m_download/outputs/source_images/${subset%%/*}/"
+        local jsonl_path="${OUTPUT_BASE}/04_judge_and_fix_forward/${source_name}/${subset}/hc_labeled.jsonl"
+        if [[ "${subset%%/*}" == "omniedit" ]]; then
+            local image_base="/home/featurize/work/t2i_10_concept_grounded_face_edit/data/source_image_download/omniedit_original_download/"
+        else
+            local image_base="/home/featurize/work/t2i_10_concept_grounded_face_edit/data/source_image_download/gpt_image_1_5m_download/outputs/source_images/${subset%%/*}/"
+        fi
         local output_path="${PREVIEW_DIR}/preview_annotation_gie_${subset//\//_}.html"
     else
         echo "⚠ Unknown mode: ${mode}"

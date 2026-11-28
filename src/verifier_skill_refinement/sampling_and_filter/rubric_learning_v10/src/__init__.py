@@ -1,19 +1,27 @@
 #!/usr/bin/env python3
 """
-Rubric Learning V10 - Q-H-E-P Layered Selection Framework
+Rubric Learning V10 - Q-C-E-P Layered Selection Framework
 
 This package provides a comprehensive judgment system for image editing quality
-assessment based on the Q-H-E-P (Quality-High-priority-Elimination-Precision)
+assessment based on the Q-C-E-P (Quality gate-Correctness-Edit quality-Preservation)
 layered selection framework.
 
 Core API:
-    from src import JudgeOne
+    from src import FullJudgeOnePair
 
-    results, best_tgt_path, question_review = JudgeOne().judge_one_sample(
+    judge = FullJudgeOnePair()
+    question_infos, passed, reason = judge.generate_questions(
         instruction="Make the person smile",
         src_path="/path/to/source.jpg",
-        tgt_paths=["/path/to/target.jpg"],
-        auxiliary_image_dirs=["/path/to/auxiliary_images"],
+    )
+    if not passed:
+        raise RuntimeError(reason)
+    result, success, reason = judge.judge_one_pair(
+        instruction="Make the person smile",
+        src_path="/path/to/source.jpg",
+        tgt_path="/path/to/target.jpg",
+        auxiliary_image_dir="/path/to/auxiliary_images",
+        question_infos=question_infos,
     )
 
 Modules:
@@ -26,7 +34,7 @@ Modules:
 For detailed documentation, see docs/INDEX.md
 """
 
-from .orchestrator.judge_one_sample import JudgeOne
+from .orchestrator.judge_one_pair import FullJudgeOnePair, SimpleJudgeOnePair, JudgeOnePair
 
 __version__ = "10.0.0"
-__all__ = ['JudgeOne']
+__all__ = ['FullJudgeOnePair', 'SimpleJudgeOnePair', 'JudgeOnePair']

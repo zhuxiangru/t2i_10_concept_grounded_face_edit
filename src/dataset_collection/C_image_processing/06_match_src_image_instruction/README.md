@@ -1,12 +1,90 @@
 # 06 图文匹配（match_src_image_instruction）
 
+## 当前 04 Review 模型
+
+默认使用 `gpt-6-sol,MiniMax-M3.1-Flash,gemini-3.8-flash`，并按三模型 2/3 多数票通过。四模型校准结果和复现实验脚本见 [FORWARD_REVIEWER_MODEL_BENCHMARK_20261107.md](../../verifier_skill_refinement/sampling_and_filter/rubric_learning_v10/docs/FORWARD_REVIEWER_MODEL_BENCHMARK_20261107.md)。在 16 条计分题上：MiniMax `16/16`、DeepSeek `14/16`、Gemini-3.8 `16/16`、Qwen `16/16`；中位耗时分别为 `10.2s`、`9.2s`、`11.1s`、`22.0s`。
+
+### 2026-11-09：100 条定向复判对照
+
+从历史 Sonnet/MiniMax 分歧集中按临时脚本的确定性顺序取前 100 条，用相同原图、指令和 Judge prompt 复判。正式 MiniMax 结果保留，比较基线是这 100 条原有的 MiniMax 结果（通过 98、不通过 2）；下表列出其他模型与该基线的一致数及本轮通过/不通过数。
+
+| 模型 | 本轮通过 | 本轮不通过 | 与正式 MiniMax 一致 |
+|---|---:|---:|---:|
+| MiniMax-M3.1-Flash（正式结果） | 98 | 2 | 基线 |
+| DeepSeek V4.1 Flash 1017 | 94 | 6 | 94/100（94%） |
+| Qwen 3.8 Flash | 99 | 1 | 99/100（99%） |
+| Gemini 3.8 Flash | 97 | 3 | 97/100（97%） |
+| Gemini 4 Argon | 92 | 8 | 92/100（92%） |
+| GPT-6-sol | 94 | 6 | 94/100（94%） |
+
+这是从原始分歧集中抽取的定向样本；一致率不是人工标注准确率，也不能单独证明哪个模型更准确。正式 MiniMax 结果没有被这些复判替换。逐条证据、理由和图片见 [100 条对照 HTML](outputs/manual/sonnet_minimax_reaudit_20261109/rerun_disagreements_20261109/all_models_100_review.html)，汇总见同目录的模型 summary JSON。
+
 把上游筛出来的 `<自然图, 编辑指令>` 对，按本项目的四大类体系重标一遍，
 再读图判这张源图值不值得要、指令说的东西图里是不是真有，
 最后把指令改写成与图、与最终效果都对得上的样子。
 
-**上游**：`../05_filter_src_image/outputs/03_select/`（已过分辨率 + CLIP 美学筛）
+**上游**：`../05_filter_src_image/outputs/02_aesthetic_scoring/`（在本流程中按阈值筛选）
 **执行粒度**：一个 subset 一次
 **产出**：`outputs/<阶段号>_<阶段名>/<source_name>/<source_subset>/hc_labeled.jsonl`
+
+## 06/07/08 美学阈值数量统计（2026-11-17）
+
+为比较 07 的入口量，本统计从当前 `outputs/04_judge_and_fix_forward/**/hc_labeled.jsonl` 逐条复用 07/01 的筛选逻辑。除 CLIP 与人像美学分外，仍要求人体可见区域检查通过、人像、短边 ≥512、taxonomy 分类通过、forward verdict 为 pass。分数均按大于等于阈值计算。
+
+当前 06 的输入筛选已要求 CLIP ≥5，所以现有产物里的 `4/7` 与 `5/7` 条数相同；要纳入 CLIP 4～5 的记录，须放宽 06 上游阈值并重跑。每格为 CLIP/人像美学阈值的符合条数：
+
+### 数据集汇总矩阵：包含 gpt-image-edit-1.5m
+
+| 数据集 | 5.5/7 | 5/7 | 4/7 | 5/6 |
+|---|---:|---:|---:|---:|
+| Pico | 293 | 605 | 605 | 1,341 |
+| imgedit | 11,859 | 34,904 | 34,904 | 64,361 |
+| omniedit_original | 14,046 | 15,273 | 15,273 | 17,085 |
+| gpt-image-edit-1.5m | 15,342 | 15,342 | 15,342 | 15,386 |
+| **合计** | **41,540** | **66,124** | **66,124** | **98,173** |
+
+### 数据集汇总矩阵：不包含 gpt-image-edit-1.5m
+
+| 数据集 | 5.5/7 | 5/7 | 4/7 | 5/6 |
+|---|---:|---:|---:|---:|
+| Pico | 293 | 605 | 605 | 1,341 |
+| imgedit | 11,859 | 34,904 | 34,904 | 64,361 |
+| omniedit_original | 14,046 | 15,273 | 15,273 | 17,085 |
+| **合计** | **26,198** | **50,782** | **50,782** | **82,787** |
+
+### 各数据集子集明细
+
+| 数据集 / 子集 | 5.5/7 | 5/7 | 4/7 | 5/6 |
+|---|---:|---:|---:|---:|
+| gpt-image-edit-1.5m / omniedit/complex | 870 | 870 | 870 | 887 |
+| gpt-image-edit-1.5m / omniedit/original | 14,151 | 14,151 | 14,151 | 14,173 |
+| gpt-image-edit-1.5m / omniedit/rewrite | 311 | 311 | 311 | 315 |
+| gpt-image-edit-1.5m / ultraedit | 10 | 10 | 10 | 11 |
+| **gpt-image-edit-1.5m 小计** | **15,342** | **15,342** | **15,342** | **15,386** |
+| imgedit / action | 2,810 | 22,326 | 22,326 | 48,142 |
+| imgedit / add | 784 | 1,024 | 1,024 | 1,230 |
+| imgedit / adjust_canny | 5,487 | 7,751 | 7,751 | 10,363 |
+| imgedit / background | 0 | 0 | 0 | 0 |
+| imgedit / content_memory | 120 | 165 | 165 | 178 |
+| imgedit / content_understanding | 119 | 160 | 160 | 184 |
+| imgedit / hybrid | 202 | 279 | 279 | 358 |
+| imgedit / remove | 667 | 907 | 907 | 1,114 |
+| imgedit / replace | 1,212 | 1,709 | 1,709 | 2,118 |
+| imgedit / style_transfer | 0 | 0 | 0 | 0 |
+| imgedit / version_backtracking | 458 | 583 | 583 | 674 |
+| **imgedit 小计** | **11,859** | **34,904** | **34,904** | **64,361** |
+| omniedit_original / complex | 2,070 | 2,259 | 2,259 | 2,505 |
+| omniedit_original / original | 11,318 | 12,284 | 12,284 | 13,755 |
+| omniedit_original / rewrite | 658 | 730 | 730 | 825 |
+| **omniedit_original 小计** | **14,046** | **15,273** | **15,273** | **17,085** |
+| Pico / multi-turn | 103 | 207 | 207 | 428 |
+| Pico / preference | 23 | 66 | 66 | 176 |
+| Pico / sft | 167 | 332 | 332 | 737 |
+| **Pico 小计** | **293** | **605** | **605** | **1,341** |
+| **合计（含 gpt-image-edit-1.5m）** | **41,540** | **66,124** | **66,124** | **98,173** |
+| **合计（不含 gpt-image-edit-1.5m）** | **26,198** | **50,782** | **50,782** | **82,787** |
+
+这是符合 07/01 入口条件的记录数，不等于 07 最终生成或选出的目标图数，也不等于 08 反向审核通过数。07 和 08 README 同步记录此表及统计口径。
 
 ```bash
 bash scripts/run.sh pico sft
@@ -19,7 +97,7 @@ bash scripts/run.sh pico all
 
 | 步骤 | 做什么 | 读图 | 粒度 | 写入字段 |
 |---|---|---|---|---|
-| `01_classify_edit_taxonomy` | 按四大类体系重标，落不进体系的丢弃 | 否（纯文本） | 记录 | `classify_info` |
+| `01_classify_instruction_in_taxonomy` | 按四大类体系重标，落不进体系的丢弃 | 否（纯文本） | 记录 | `classify_info` |
 | `02_judge_image_quality` | 判源图：是不是人像、美感几分（1-10）。**不看指令** | 是 | **图** | `image_info` |
 | `03_judge_valid_instruction` | 指令点名的对象在不在图里、那块区域够不够编 | 是 | 记录 | `judge_info` |
 | `04_fix_invalid_instruction` | 按最终净效果 + grounding 结果改写指令；**并写出反向指令** | 是 | 记录 | `fix_info` / `reverse_info` |

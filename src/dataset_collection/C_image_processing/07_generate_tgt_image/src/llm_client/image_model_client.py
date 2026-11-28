@@ -2,7 +2,7 @@
 """图像模型 API 统一调用接口，模仿 call_llm_refine / call_mllm_refine 的设计。
 
 提供图像相关的 API 封装：
-  - call_image_edit_refine() - 图像编辑（OpenAI /images/edits 兼容）
+  - call_image_edit_refine() - 图像编辑（images/edits 表单或 chat/completions JSON）
   - 未来可扩展：call_text_to_image_refine(), call_image_caption_refine() 等
 
 封装功能：
@@ -55,6 +55,7 @@ import json
 import logging
 import os
 import random
+import re
 import time
 from pathlib import Path
 from typing import Optional, Callable, Tuple, Any
@@ -64,7 +65,8 @@ import requests
 from PIL import Image
 import io
 
-from .model_registry import resolve_endpoint
+from .model_registry import MODEL_REGISTRY, resolve_endpoint, resolve_model_name
+from .image_prompt_enhancement_client import enhance_image_edit_prompt
 
 logging.basicConfig(
     level=logging.INFO,
@@ -229,6 +231,7 @@ def call_image_edit_refine(
 
     # 从 model_registry 解析端点
     base_url, api_key = resolve_endpoint(engine)
+    endpoint = MODEL_REGISTRY[engine].get("endpoint", "images/edits")
 
     # 读取源图片
     with open(src_path, "rb") as f:
@@ -241,57 +244,116 @@ def call_image_edit_refine(
     t0 = time.time()
     current_instruction = instruction  # 当前使用的 instruction（验证失败时会加错误提示）
 
+    pre_process = MODEL_REGISTRY[engine].get("pre_process")
+    if pre_process:
+        try:
+            current_instruction = enhance_image_edit_prompt(
+                instruction, src_bytes, src_path.name, pre_process
+            )
+        except Exception as e:
+            log.warning("Context IR enhancement failed; using original instruction: %s", e)
+    generation_instruction = current_instruction
+
     # ========== 主循环 ==========
     while try_time < max_retries:
         try:
             try_time += 1
 
-            # ========== 构建请求 ==========
-            # OpenAI /images/edits 是 multipart/form-data
+            # ========== 按协议发送请求并提取图片 ==========
             headers = {"Authorization": f"Bearer {api_key}"}
-
-            files_payload = {
-                "image": (src_path.name, src_bytes, MIME.get(src_path.suffix.lower(), "image/jpeg")),
-                # "image": ("original.png", open("/path/to/original.png", "rb"), "image/png"),
-                # "mask": ("mask.png", open("/path/to/mask.png", "rb"), "image/png")
-            }
-            data_payload = {
-                "model": engine,
-                "prompt": current_instruction,  # 使用当前 instruction（可能包含错误提示）
-                "n": 1,  # 整数，不是字符串
-                "size": size,
-                "quality": quality,
-                "response_format": response_format,
-            }
-
-            # ========== 发送请求 ==========
+            url = base_url.rstrip("/") + "/" + endpoint.strip("/")
             log.info(f"[{try_time}/{max_retries}] Calling image edit API: {engine}")
-            response = requests.post(
-                base_url + "/images/edits",
-                headers=headers,
-                files=files_payload,
-                data=data_payload,
-                timeout=DEFAULT_TIMEOUT,
-            )
-            response.raise_for_status()
 
-            # ========== 处理成功响应 ==========
-            # 解析响应：OpenAI 返回 {"data": [{"b64_json": "..." or "url": "..."}]}
-            result = response.json()
-            data_list = result.get("data", [])
-            if not data_list:
-                raise ValueError("Empty data in API response")
-
-            entry = data_list[0]
-            if "b64_json" in entry:
-                image_bytes = base64.b64decode(entry["b64_json"])
-            elif "url" in entry:
-                img_resp = requests.get(entry["url"], timeout=DEFAULT_TIMEOUT)
-                if img_resp.status_code != 200:
-                    raise RuntimeError(f"Failed to fetch image URL: HTTP {img_resp.status_code}")
-                image_bytes = img_resp.content
+            if endpoint.strip("/") == "v3/images/generations":
+                # Seedream /api/v3/images/generations requires a JSON body.
+                # Sending these fields as multipart form data makes the API
+                # report the misleading error "model name ... cannot be empty".
+                mime = MIME.get(src_path.suffix.lower(), "image/jpeg")
+                payload = {
+                    "model": resolve_model_name(engine),
+                    "prompt": current_instruction,
+                    "image": f"data:{mime};base64,{base64.b64encode(src_bytes).decode('ascii')}",
+                    "size": size,
+                    "response_format": response_format,
+                }
+                response = requests.post(
+                    url, headers={**headers, "Content-Type": "application/json"},
+                    json=payload, timeout=DEFAULT_TIMEOUT,
+                )
+                response.raise_for_status()
+                data_list = response.json().get("data", [])
+                if not data_list:
+                    raise ValueError("Empty data in Seedream response")
+                entry = data_list[0]
+                if "b64_json" in entry:
+                    image_bytes = base64.b64decode(entry["b64_json"])
+                elif "url" in entry:
+                    img_resp = requests.get(entry["url"], timeout=DEFAULT_TIMEOUT)
+                    if img_resp.status_code != 200:
+                        raise RuntimeError(f"Failed to fetch image URL: HTTP {img_resp.status_code}")
+                    image_bytes = img_resp.content
+                else:
+                    raise ValueError(f"No b64_json or url in Seedream response: {entry}")
+            elif endpoint.strip("/") == "chat/completions":
+                # Chat 协议：JSON 输入，实测返回 Markdown 内嵌的 base64 图片。
+                mime = MIME.get(src_path.suffix.lower(), "image/jpeg")
+                image_url = f"data:{mime};base64,{base64.b64encode(src_bytes).decode('ascii')}"
+                payload = {
+                    "model": resolve_model_name(engine),
+                    "messages": [{
+                        "role": "user",
+                        "content": [
+                            {"type": "text", "text": current_instruction},
+                            {"type": "image_url", "image_url": {"url": image_url}},
+                        ],
+                    }],
+                    "stream": False,
+                }
+                response = requests.post(
+                    url, headers=headers, json=payload, timeout=DEFAULT_TIMEOUT,
+                )
+                response.raise_for_status()
+                choices = response.json().get("choices", [])
+                if not choices:
+                    raise ValueError("Empty choices in chat image response")
+                content = choices[0].get("message", {}).get("content")
+                if not isinstance(content, str):
+                    raise ValueError("Expected text content in chat image response")
+                match = re.search(r"data:image/[^;\s]+;base64,([A-Za-z0-9+/=]+)", content)
+                if not match:
+                    raise ValueError("No base64 image in chat response content")
+                image_bytes = base64.b64decode(match.group(1), validate=True)
             else:
-                raise ValueError(f"No b64_json or url in response: {entry}")
+                # Images 协议：multipart/form-data 输入，data 数组返回图片。
+                files_payload = {
+                    "image": (src_path.name, src_bytes, MIME.get(src_path.suffix.lower(), "image/jpeg")),
+                }
+                data_payload = {
+                    "model": resolve_model_name(engine),
+                    "prompt": current_instruction,
+                    "n": 1,
+                    "size": size,
+                    "quality": quality,
+                    "response_format": response_format,
+                }
+                response = requests.post(
+                    url, headers=headers, files=files_payload, data=data_payload,
+                    timeout=DEFAULT_TIMEOUT,
+                )
+                response.raise_for_status()
+                data_list = response.json().get("data", [])
+                if not data_list:
+                    raise ValueError("Empty data in API response")
+                entry = data_list[0]
+                if "b64_json" in entry:
+                    image_bytes = base64.b64decode(entry["b64_json"])
+                elif "url" in entry:
+                    img_resp = requests.get(entry["url"], timeout=DEFAULT_TIMEOUT)
+                    if img_resp.status_code != 200:
+                        raise RuntimeError(f"Failed to fetch image URL: HTTP {img_resp.status_code}")
+                    image_bytes = img_resp.content
+                else:
+                    raise ValueError(f"No b64_json or url in response: {entry}")
 
             elapsed = time.time() - t0
             log.info(f"✓ Image generated: {len(image_bytes)} bytes in {elapsed:.2f}s")
@@ -309,7 +371,7 @@ def call_image_edit_refine(
                         if enable_error_hint:
                             # 在 instruction 中加入错误提示
                             current_instruction = (
-                                f"{instruction}\n\n"
+                                f"{generation_instruction}\n\n"
                                 f"[RETRY {verification_retry_count}] Previous attempt failed: {error_msg}. "
                                 f"Please generate again with correct specifications."
                             )
@@ -348,7 +410,7 @@ def call_image_edit_refine(
 
         except requests.exceptions.HTTPError as e:
             # HTTP 错误（4xx, 5xx）
-            status_code = e.response.status_code if e.response else None
+            status_code = e.response.status_code if e.response is not None else None
 
             # 读取响应 body（可能包含详细错误信息）
             resp_body = ""

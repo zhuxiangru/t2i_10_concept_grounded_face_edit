@@ -12,14 +12,4 @@ while read -r f; do
   fi
 done < data/parquet_list.txt
 echo "done: $ok ok, $fail fail"
-python3 - <<'PYEOF'
-import glob, pyarrow.parquet as pq
-files = sorted(glob.glob('data/parquet/*.parquet'))
-total = 0; bad = []
-for p in files:
-    try:
-        total += pq.ParquetFile(p).metadata.num_rows
-    except Exception as e:
-        bad.append((p, str(e)))
-print('parquet files:', len(files), 'total rows:', total, 'bad:', bad[:5])
-PYEOF
+"${PYTHON_BIN:-python3}" -B src/check_parquet.py

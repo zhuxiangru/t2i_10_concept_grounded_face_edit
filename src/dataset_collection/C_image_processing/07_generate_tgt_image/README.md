@@ -1,385 +1,201 @@
-# 07 生成编辑图（generate_tgt_image）
+# 07：生成候选图、评估与循环补图
 
-拿 06 定稿的正向指令，在自然图 A 上生成多张候选编辑图 A'，判定后选出最优的一张。
+## 阅读顺序
 
-**上游**：`../06_match_src_image_instruction/outputs/03_judge_and_fix_forward/`
-**执行粒度**：一个 subset 一次
-**产出**：`outputs/<step>/<source_name>/<source_subset>/hc_labeled.jsonl`
-（图本身在 `data/generated_image_pool/` 里，记录保存路径、生成提示词溯源和判定结果）
+| 入口 | 处理内容 | 复用实现 |
+|---|---|---|
+| [01_generate_questions.py](src/01_generate_questions.py) | 只读 06 的原图与指令，独立生成、审查并持久化题目，无需 tgt | `JudgeOnePair.generate_questions()` |
+| [02_collect_and_generate_candidates.py](src/02_collect_and_generate_candidates.py) | 读取 01 出题结果，收集池中候选，补充生成 | [candidate_generator.py](src/candidate_generator.py) 的 `EditTargetImageGenerator` |
+| [03_judge_and_select_best.py](src/03_judge_and_select_best.py) | 读取独立题目和候选图，回答、验证并保存最佳图 | [candidate_evaluator.py](src/candidate_evaluator.py) 的 `SelectJudge` |
+| [04_loop_generate_until_pass.py](src/04_loop_generate_until_pass.py) | 评估已有候选，未选中时按轮补图再评估 | 文件内的 `GenerateAndSelectLoop`，调用上述生成器和评估器 |
+
+各入口分别管理 JSONL。01/03 保留与 07/02、07/04 及 06/03 一致的函数顺序、通用主干和分段注释，具体出题/回答业务位于 3.3 处理真-差集处。先看各入口 `main()` 的 load → merge → split → filter，再看 3.3 的任务提交与结果写入，最后阅读对应类的方法。
+
+01/02/03/04 都从 `forward_info.summary.instruction` 读取指令，原图字段默认是 `real_image_ref`。01 从 06 读取记录并写入 `question_generation_info`；02 使用 01 输出，因此题目字段随记录进入候选输出。复用、过滤和新处理的记录都会写入输出，延续“不删记录”的约定。出题不检查候选；回答阶段过滤空候选并保留题目字段；04 允许携带已保存题目从空候选开始补图。
+
+## 06/07/08 美学阈值数量统计（2026-11-17）
+
+以下统计从当前 06/04 `outputs/04_judge_and_fix_forward/**/hc_labeled.jsonl` 逐条应用 07/01 的筛选逻辑得到。除 CLIP 与人像美学分外，其余条件保持 07 当前设置：人体可见区域分类通过、人像、短边 ≥512、taxonomy 分类通过、forward verdict 为 pass。分数条件均为大于等于。
+
+每格格式为 `CLIP阈值/人像美学阈值`。当前 06 已使用 CLIP ≥5，因此现有 06/04 产物里 `4/7` 与 `5/7` 的计数相同；若要纳入 CLIP 介于 4 和 5 的记录，需放宽并重跑 06 上游筛选。
+
+### 数据集汇总矩阵：包含 gpt-image-edit-1.5m
+
+| 数据集 | 5.5/7 | 5/7 | 4/7 | 5/6 |
+|---|---:|---:|---:|---:|
+| Pico | 293 | 605 | 605 | 1,341 |
+| imgedit | 11,859 | 34,904 | 34,904 | 64,361 |
+| omniedit_original | 14,046 | 15,273 | 15,273 | 17,085 |
+| gpt-image-edit-1.5m | 15,342 | 15,342 | 15,342 | 15,386 |
+| **合计** | **41,540** | **66,124** | **66,124** | **98,173** |
+
+### 数据集汇总矩阵：不包含 gpt-image-edit-1.5m
+
+| 数据集 | 5.5/7 | 5/7 | 4/7 | 5/6 |
+|---|---:|---:|---:|---:|
+| Pico | 293 | 605 | 605 | 1,341 |
+| imgedit | 11,859 | 34,904 | 34,904 | 64,361 |
+| omniedit_original | 14,046 | 15,273 | 15,273 | 17,085 |
+| **合计** | **26,198** | **50,782** | **50,782** | **82,787** |
+
+### 各数据集子集明细
+
+| 数据集 / 子集 | 5.5/7 | 5/7 | 4/7 | 5/6 |
+|---|---:|---:|---:|---:|
+| gpt-image-edit-1.5m / omniedit/complex | 870 | 870 | 870 | 887 |
+| gpt-image-edit-1.5m / omniedit/original | 14,151 | 14,151 | 14,151 | 14,173 |
+| gpt-image-edit-1.5m / omniedit/rewrite | 311 | 311 | 311 | 315 |
+| gpt-image-edit-1.5m / ultraedit | 10 | 10 | 10 | 11 |
+| **gpt-image-edit-1.5m 小计** | **15,342** | **15,342** | **15,342** | **15,386** |
+| imgedit / action | 2,810 | 22,326 | 22,326 | 48,142 |
+| imgedit / add | 784 | 1,024 | 1,024 | 1,230 |
+| imgedit / adjust_canny | 5,487 | 7,751 | 7,751 | 10,363 |
+| imgedit / background | 0 | 0 | 0 | 0 |
+| imgedit / content_memory | 120 | 165 | 165 | 178 |
+| imgedit / content_understanding | 119 | 160 | 160 | 184 |
+| imgedit / hybrid | 202 | 279 | 279 | 358 |
+| imgedit / remove | 667 | 907 | 907 | 1,114 |
+| imgedit / replace | 1,212 | 1,709 | 1,709 | 2,118 |
+| imgedit / style_transfer | 0 | 0 | 0 | 0 |
+| imgedit / version_backtracking | 458 | 583 | 583 | 674 |
+| **imgedit 小计** | **11,859** | **34,904** | **34,904** | **64,361** |
+| omniedit_original / complex | 2,070 | 2,259 | 2,259 | 2,505 |
+| omniedit_original / original | 11,318 | 12,284 | 12,284 | 13,755 |
+| omniedit_original / rewrite | 658 | 730 | 730 | 825 |
+| **omniedit_original 小计** | **14,046** | **15,273** | **15,273** | **17,085** |
+| Pico / multi-turn | 103 | 207 | 207 | 428 |
+| Pico / preference | 23 | 66 | 66 | 176 |
+| Pico / sft | 167 | 332 | 332 | 737 |
+| **Pico 小计** | **293** | **605** | **605** | **1,341** |
+| **合计（含 gpt-image-edit-1.5m）** | **41,540** | **66,124** | **66,124** | **98,173** |
+| **合计（不含 gpt-image-edit-1.5m）** | **26,198** | **50,782** | **50,782** | **82,787** |
+
+以上是符合 07/01 条件的输入记录数，不是 07 最终生成/选中的目标图数，也不是 08 最终通过反向指令审核的数量。07/08 的实际输出还会受到候选图生成、评估和反向指令审核结果影响。完整统计口径和明细同步记录在 06 与 08 的 README。
+
+## 运行
+
+配置与命令集中在 [scripts/run.sh](scripts/run.sh)。先检查绝对路径、模型、阈值和并发参数，再运行：
 
 ```bash
-# 当前脚本默认启用 01；需要 02/03 时，取消对应命令块的注释。
-bash scripts/run.sh pico pico/sft
-
-# 启用 02/03 命令块后，运行判定和 loop 扩展
-bash scripts/run.sh pico pico/sft
-
-# 调试 rubric 场景：只跑 01，快速生成候选图（不判定）
-NUM_GEN=20 bash scripts/run.sh pico pico/sft
-# 产出：outputs/01_.../hc_labeled.jsonl（含 target_image_info）
-# 候选图：data/generated_image_pool/.../gen<N>.png
-# 等 rubric 调好后，注释掉 01 命令块、启用 02，再运行同一命令。
-
-# 跑所有 subset
-bash scripts/run.sh pico all
+bash /home/featurize/work/t2i_10_concept_grounded_face_edit/src/dataset_collection/C_image_processing/07_generate_tgt_image/scripts/run.sh pico sft
 ```
 
----
+也支持 `pico all`、`gie omniedit/original`、`gie all`。每个 subset 默认依序执行全部四步：01 生成问题，02 生成候选图，03 回答验证并选图，04 未选中时循环补图。01 读取 06 输出；之后每阶段使用前一阶段的输出。缺少必需的输入文件时会跳过该 subset。
 
-## 三步流程
+`run.sh` 第三个参数可指定 `01|02|03|04|all`，省略时默认为 `all`。第二个参数 `all` 表示全部子集，第三个参数 `all` 表示全部阶段，两个参数用空格分开：
 
-| 步骤 | 做什么 | 调不调外部 API | 产出字段 |
-|---|---|---|---|
-| `01_collect_and_generate_candidates` | 收集池子图 + 生成 N 张候选图 | gpt-image-2 | `target_image_info` |
-| `02_judge_and_select_best` | 判定所有候选图 + 选最高分 | 判定 API | `select_edited_image_info` |
-| `03_loop_generate_until_pass` | (可选) 循环生成直到 pass | gpt-image-2 + 判定 API | `loop_edited_image_info` |
+```bash
+bash scripts/run.sh pico sft 01   # sft 子集，仅出题
+bash scripts/run.sh pico all 02   # 全部 pico 子集，仅生成候选图
+bash scripts/run.sh pico sft 03   # sft 子集，仅回答验证并选图
+bash scripts/run.sh pico sft 04   # sft 子集，仅循环补图
+bash scripts/run.sh pico all     # 全部 pico 子集，默认执行 01 → 02 → 03 → 04
+bash scripts/run.sh pico all all # 与上一条等价
+```
 
-## 生成专用提示词（preserve_v1）
+单独运行阶段时使用已有的上游输出，不会自动补跑前置阶段；01 需要 06 输出，02 需要 01 输出，03 需要 01 题目及 02 候选，04 需要 03 输出。也可直接运行对应 Python 入口，参数见各入口的 `--help`。
+两步分别使用 QUESTION_WORKERS、ANSWER_WORKERS（默认继承 WORKERS）。题目保存在 outputs/<批次前缀>/01_generate_questions/<数据集>/<子集>/hc_labeled.jsonl，与回答输出分开。题目失败后可重跑 01；回答失败后只需重跑 03。
 
-01 首次生成和 03 循环扩充共用 `src/generation_prompts.py`。输入仍然是
-`forward_info.summary.instruction`，仅在调用图像模型前组装：
+题目保存在 01_generate_questions；候选 JSONL 沿用原有的 outputs/<批次前缀>/01_collect_and_generate_candidates 路径，以继续复用已有候选并兼容现有下游读取脚本。回答和补图分别写入 03_judge_and_select_best、04_loop_generate_until_pass；旧回答/补图输出目录不会自动搬动。
+
+[scripts/run_online.sh](scripts/run_online.sh) 当前留空。
+
+直接查看入口参数，不执行生成或评分：
+
+```bash
+cd /home/featurize/work/t2i_10_concept_grounded_face_edit/src/dataset_collection/C_image_processing/07_generate_tgt_image
+export PYTHONPATH="/home/featurize/work/t2i_10_concept_grounded_face_edit/src/verifier_skill_refinement/sampling_and_filter${PYTHONPATH:+:$PYTHONPATH}"
+python -m src.01_generate_questions --help
+python -m src.02_collect_and_generate_candidates --help
+python -m src.03_judge_and_select_best --help
+python -m src.04_loop_generate_until_pass --help
+```
+
+02 用 `--num_gen` 配置候选数量，04 用 `--max_images`、`--num_gen_per_round` 和 `--gen_concurrency` 配置图片总量及补图行为。样本并发由 `--workers` 控制，1 表示串行。
+
+### 多模型随机生成
+
+默认模型池以 `scripts/run.sh` 中的 `EDIT_MODELS` 为准，候选数量默认为 `NUM_GEN=10`。确认池中所有模型已注册后，直接运行 `bash scripts/run.sh pico all` 即可。02 和 04 每生成一张新图都会从池中独立、等概率、有放回地抽取一个模型；也可通过环境变量覆盖配置，例如在 07 目录运行：
+
+```bash
+EDIT_MODELS="gpt-image-2,gpt-image-2.5-flare" NUM_GEN=10 \
+  bash scripts/run.sh pico all
+```
+
+模型名称必须是本地 `src/llm_client/model_registry.py` 可解析、且兼容当前图像编辑客户端的模型。上例模型名来自现有代码配置，实际可用性取决于服务端。重复名称会去重；10 次抽样不保证每个模型都被抽到，也不保证各模型张数相同。单张请求的内部重试沿用抽中的模型；失败图片在重跑补齐时重新抽取。
+
+模型只用 `EDIT_MODELS` 一个变量配置：一个名称用单模型，例如 `EDIT_MODELS="gpt-image-2.5-flare" bash scripts/run.sh pico all`；多个名称用逗号分隔，每张新图随机抽一个。未设置或设为空字符串时使用脚本默认模型池。旧的 `EDIT_MODEL` 配置已移除。直接调用 Python 时，02/04 统一使用 `--models "模型A,模型B,模型C"`，单模型也通过 `--models "模型A"` 指定；不传时默认使用 `gpt-image-2.5-flare`。每张新图的 `gen<N>.prompt.json` 及 `target_image_info.candidates` 会记录实际的 `generation_model`；旧图没有模型记录时保持原样，不推测来源。
+
+模型池模式使用固定的 `generator/mixed_models/` 图片目录；相同目录中的已有图片和已完成记录仍会复用，只有缺失图片才会抽样生成。
+
+新样本的 02 会尝试生成 `gen1` 至 `gen10`；原有可复用池子图会额外加入候选，因此候选总数可能超过 10。生成失败时本次成功图片可能少于 10，失败会记录日志，延续原有断点恢复规则。
+
+01 用 --question_engine、--question_review_engine 和 --max_question_revisions 配置出题。03/04 用 --judge_engine、--answer_review_engine 和 --max_answer_revisions 配置回答，支持 Q/C 阈值、辅助图格式和 JPEG 质量。04 不接受出题参数。实际参数以入口 --help 和运行脚本为准。
+
+## 输出与恢复
+
+- `question_generation_info`：独立题目、审查状态、原图/指令、出题配置和交互记录；ready 才可用于回答。
+- `target_image_info.candidates`：有序候选列表，每项保留 `image_id` 和 `image_path`。
+- `select_edited_image_info`：完整题目 `question_infos`、候选评分 `results`、交互 `interactions`，以及 `judged_candidates` 和 `selected`。
+- `loop_edited_image_info`：04 的累计轮数、轮次记录及待补图片编号。
+
+`accepted` 表示选中；`exhausted` 表示正常未选中；`error` 表示运行失败。评估器返回 `(result, passed, reason)`，正常未选中时 `passed=True`。评估入口调用次数按样本统计，不等于模型 API 请求次数。
+
+题目生成每完成一条立即 flush/fsync，并用原子恢复备份保护重跑时的历史记录。已通过审查且原图、指令、出题配置一致的题目直接复用；失败或条件变化的题目重新生成，不依赖候选数量、图片或回答状态。01 直接调用 `JudgeOnePair.generate_questions()`。
+
+回答阶段通过 --questions_file 按 uid 读取题目，缺失、失败或原图/指令不匹配时记录 error，不会现场重新出题。旧调用不传该参数时，可复用输入或历史 select_edited_image_info 中已保存的有效题目。历史问题数据没有自动迁移到独立题目文件。
+
+回答阶段仅将状态为 `accepted` 或 `exhausted` 且当前候选路径全部已评估的记录视为完成；正常未选中的图片无需重复评分。`error` 会在续跑时进入处理，复用已有成功结果并重试失败候选。需要全新评估时使用不含旧评分的输入和独立输出/扫描目录。
+
+04 的 `--max_images` 是每条 case 的候选图片总数上限，包含 03 传入的已有候选，默认 20。每次补图只生成填满剩余额度的数量。达到上限仍未选中时，记录为 `loop_edited_image_info.final_status="exhausted"`，并写入 `pipeline_drop`（阶段、原因和上限）；带此标记的 exhausted 是终态，04 重跑会直接复用且不再补图。没有 `pipeline_drop` 的旧 exhausted 记录仍可续跑。`error` 会重试失败评估，并继续未完成的补图；08 识别 `pipeline_drop`，保留该记录但不生成反向指令。
+
+例如从 10 张候选增加到 20 张，answers 复用题目和前 10 张成功答案，只回答新增图片。问题生成阶段不需要重跑。单条回答过程被中断时，未落盘的答案需要重试，但独立题目文件不会丢失。
+
+图片复用按路径识别，不检查同一路径的文件内容变化。修改回答模型或阈值后需要全新评估时，应使用不含旧评分的输入、独立回答输出和扫描目录，可以继续指定原题目文件。不要让多个进程写同一个输出文件。
+
+## 图片与辅助图目录
+
+以 pico/sft、默认生成轮次为例：
 
 ```text
-原始 instruction（原文保留）
-+ 通用保留约束
-+ 能明确识别任务时的专项约束
+/home/featurize/work/t2i_10_concept_grounded_face_edit/data/generated_image_pool/pico-banana-400k/sft/attempts/generator/gpt-image-2/round0/png/<uid>/gen1.png
+/home/featurize/work/t2i_10_concept_grounded_face_edit/data/generated_auxiliary_pool/pico-banana-400k/sft/attempts/generator/gpt-image-2/round0/png/<uid>/00_gen1/
 ```
 
-通用约束要求：完整完成目标修改，同时保持不相关内容的原始颜色、肤色、色温、
-明暗、对比度、光影、纹理、细节、清晰度、构图和几何结构。避免额外全图调色、
-磨皮、美化、锐化、降噪和风格转换。任务明确要求改变的属性不受相应保留条款限制；
-允许完成任务必需的局部形变、遮挡补全、阴影调整和边界融合。
+`--auxiliary_root` 指定到 `png/`，评估器追加 `<uid>/`。逐候选 checkpoint 模式下，每个候选在其下的独立子目录中保存辅助图，避免分次评估时目录冲突；结果和交互统一写入 JSONL。
 
-第一版使用保守的中英文整句规则，仅识别明确的单项改发色、改衣服颜色、微笑、
-摘眼镜指令。不用关键词猜测任务：复杂句、多项编辑、否定句或不能确定意图的指令
-均使用通用模板。例如“将人物头发修改为粉色”追加发型、发丝和非目标色调保留条款；
-“将头发改成粉色并剪短”使用通用模板，不追加锁定头发长度的条款。
-不额外读取源图、不增加文本模型调用；图像生成模型照常接收源图。
+04 的补图及辅助图使用独立的 `loop/png/`。运行脚本始终使用固定的输出 JSONL、图片池及扫描目录。不要让多个进程同时写入相同的输出文件和样本辅助图目录。
 
-数据集原始 instruction、上游已有的顶层 `generation_prompt` 字段均不改写。
-02/03 判定继续使用原始 instruction。新图的 `target_image_info.candidates` 项增加：
+每条样本完成后由主线程写入正式 JSONL；样本未完成时，通过下面的候选 checkpoint 保存已完成评分，已生成图片也可在重跑时复用。
 
-```json
-{
-  "image_id": "gen1",
-  "image_path": ".../gen1.png",
-  "generation_prompt": "REQUESTED EDIT:\n...\n\nPRESERVATION REQUIREMENTS:\n...",
-  "generation_prompt_version": "preserve_v1",
-  "generation_prompt_profile": "hair_color"
-}
-```
+03/04 还会将每张已成功评估的候选立即追加到 `<output_file>.candidate_checkpoint.jsonl` 并同步到磁盘。重跑时会按 uid、候选路径、题目和评估配置复用这些结果，只重试没有成功保存的候选；整条记录写入正式 JSONL 后清理对应 checkpoint。checkpoint 是运行恢复文件，不是下游输入文件；运行期间不要手动编辑或让多个进程共用同一输出路径。
 
-`generation_prompt` 是传给图像客户端的基础提示词；客户端在尺寸/格式校验失败时
-仍可能追加技术重试提示。每张新图同时保存 `gen<N>.prompt.json`，供续跑恢复溯源。
-已有图若没有该文件，保持没有版本标记，不会被误记为使用新提示词生成。
+## 文档与验证
 
-修改提示词不会强制重新生成已有候选。验证新版本时可以使用独立试验目录：
+- [后处理实验方案](docs/pixel_level_editing_baseline.md)：尚未接入生成流程，不代表已有真实数据效果。
+- [历史文档与测试](_archive/documentation_and_tests/README.md)：旧 README、配置说明、问题清单、尺寸变更记录、数据统计及旧测试。
+- [_archive/pool_migration](_archive/pool_migration/)：旧图片池迁移工具。
+- [_archive/outputs](_archive/outputs/)：旧筛选输出及图片池迁移、校验和删除记录。
+- [_archive/simple_generate](_archive/simple_generate/)：旧独立生成脚本及说明。
 
-```bash
-GENERATION_RUN=preserve_v1 bash scripts/run.sh pico pico/sft
-```
+旧测试使用 mock 并依赖旧接口，已经归档，不作为当前测试入口。拆分阶段的离线回归位于 tests/test_question_answer_stages.py，可运行 python -m unittest discover -s tests -p test_question_answer_stages.py；测试使用临时文件和模拟模型，不发起真实请求。检查参数可运行上述 `--help`，检查运行脚本语法可用 `bash -n`，两者均不发起模型请求。
+# 07 目标图生成
 
-该标签同时隔离图片目录（模型目录下的 `runs/preserve_v1/{round0,loop}/png`）、
-JSONL 输出（`outputs/runs/preserve_v1/<step>/...`）及跨 subset 扫描目录。
-留空则沿用原有路径和复用行为；标签本身不选择提示词版本。01 仍会收集上游提供的
-池子候选，比较新提示词时请按候选上的 `generation_prompt_version` 区分来源。
-步骤开关以 `scripts/run.sh` 中实际注释/启用的命令块为准。
+## 06/04 Review 模型统计
 
-相关实验记录：[Pixel-Level Image Editing 后处理 baseline](docs/pixel_level_editing_baseline.md)，包含 GitHub 地址、四组对照设计、掩码条件、评估指标和已知局限；目前尚未接入生成流程。
+06/04 默认 review 组合已更新为 `gpt-6-sol,MiniMax-M3.1-Flash,deepseek-v4.1-flash`。校准集结果：MiniMax `16/16`、DeepSeek `14/16`、Gemini-3.8 `16/16`、Qwen `16/16`；中位耗时分别为 `10.2s`、`9.2s`、`11.1s`、`22.0s`。完整统计见 [FORWARD_REVIEWER_MODEL_BENCHMARK_20261107.md](../../verifier_skill_refinement/sampling_and_filter/rubric_learning_v10/docs/FORWARD_REVIEWER_MODEL_BENCHMARK_20261107.md)。
 
-## 候选收集与选择
+### 06 forward Judge：2026-11-09 定向 100 条复判
 
-**旧逻辑**（已废弃）：
-```
-池子一 → 判定 → 过了就赢 ✓
-  ↓ 没过
-池子二 → 判定 → 过了就赢 ✓
-  ↓ 没过
-生成1 → 判定 → 过了就赢 ✓
-  ↓ 没过
-生成2 → ...
-```
+从历史 Sonnet/MiniMax 分歧集中按临时脚本确定性顺序取前 100 条，以相同原图、指令和 Judge prompt 复判。正式 MiniMax 的原有结果为通过 98、不通过 2；各模型与该正式结果的一致数 / 本轮通过数 / 不通过数如下：
 
-**新逻辑**：
-```
-收集池子一 + 池子二 + 生成 N 张
-    ↓
-全部判完
-    ↓
-选 min_score 最高的那张
-```
-
-**好处**：
-- 不会因为"第一个刚好过线"就停下，能找到更好的图
-- 判定和选择分离，调试 rubric 时不用重新生成
-- 支持 loop 扩展（03），exhausted 的记录可以再生成几轮
-
----
-
-## 步骤详解
-
-### **01_collect_and_generate_candidates**
-
-收集两个池子里的现成图及生成目录中的候选，补齐缺少的生成编号（默认 N=10），写进 `target_image_info`。
-
-**两个池子**（找图方式完全不同）：
-
-| 池子 | 内容 | 怎么找 |
-|---|---|---|
-| `edited_ref` | 数据集自带的编辑图 | 上游 `reuse_info.pools.edited_ref.pool_path` |
-| `source_hash` | 之前生成并由上游匹配的图 | 上游 `reuse_info.pools.source_hash.pool_path` |
-
-**产出字段**：
-```json
-{
-  "target_image_info": {
-    "candidates": [
-      {"image_id": "edited_ref", "image_path": "..."},
-      {"image_id": "source_hash", "image_path": "..."},
-      {"image_id": "gen1", "image_path": "...", "generation_prompt": "...", "generation_prompt_version": "preserve_v1", "generation_prompt_profile": "generic"}
-    ]
-  }
-}
-```
-
-**不调判定 API**，只负责"有图"。
-
----
-
-### **02_judge_and_select_best**
-
-读 01 的 `target_image_info`，全部判完，选 `min_score` 最高的那张。
-
-**判定标准**：`min_score >= 7`（可通过 `MIN_SCORE` 参数调整）
-
-| min_score | verdict | 收不收 |
-|---|---|---|
-| ≥ 8 | pass / clean | 收 |
-| = 7 | pass / borderline | 收 |
-| 5~6 | border-pass（没抓到确定的违规） | **不收** |
-| ≤ 4 | fail | 不收 |
-
-**产出字段**：
-```json
-{
-  "select_edited_image_info": {
-    "status": "accepted",  // 或 "exhausted" / "no_candidates" / "all_judge_failed"
-    "judged_candidates": [
-      {"image_id": "edited_ref", "image_path": "...", "judge": {...}},
-      {"image_id": "gen1", "image_path": "...", "judge": {...}},
-      ...
-    ],
-    "selected": {
-      "image_id": "gen3",
-      "image_path": "...",
-      "min_score": 8.5,
-      "verdict": "pass",
-      "severity": null
-    }
-  }
-}
-```
-
-**status 说明**：
-- `accepted`：选中了一张（`min_score >= 阈值`）
-- `exhausted`：全部判完，但都低于阈值
-- `no_candidates`：01 没生成任何候选图
-- `all_judge_failed`：所有候选图的判定都报错（端点问题）
-
----
-
-### **03_loop_generate_until_pass**（可选）
-
-如果 02 的结果是 `exhausted`（有图但都低于阈值），03 可以循环生成直到 pass。
-
-**策略**（问题 B 选项 3）：
-- **不改任何参数**，只依赖模型的随机性
-- 每轮生成 M 张（默认 M=5），判定，追加到候选列表
-- 重新从所有候选图中选最高分
-- 最多 N 轮（默认 N=3）
-
-**产出字段**：
-```json
-{
-  "loop_edited_image_info": {
-    "final_status": "accepted",  // 或 "exhausted" / "skip"
-    "rounds": [
-      {"round": 1, "new_candidates": [...], "best_score": 6.5, "selected": null},
-      {"round": 2, "new_candidates": [...], "best_score": 7.2, "selected": {...}}
-    ],
-    "n_rounds_run": 2
-  }
-}
-```
-
-**何时启用**：
-```bash
-# 先在 run.sh 中启用 02 和 03 命令块
-bash scripts/run.sh pico pico/sft
-```
-
----
-
-## 参数配置
-
-### **阈值参数**（必须与 06 一致）
-
-```bash
-MIN_SHORT_SIDE=1024              # 图片短边最小值（像素）
-MIN_AESTHETIC_CLIP=5.5           # CLIP 美学分最小值（1-10）
-MIN_AESTHETIC_PORTRAIT=6         # VLM 人像美学分（1-10）
-```
-
-### **生成和判定参数**
-
-```bash
-NUM_GEN=10                       # 01：完成检查的候选数下限；生成时补齐 gen1..genN
-MIN_SCORE=7                      # 02：判定通过的最低分数（整数）
-EDIT_MODEL=gpt-image-2           # 生成用的模型
-GENERATION_RUN=preserve_v1       # 可选：隔离试验产出；留空沿用旧路径
-```
-
-### **loop 参数**（03 用）
-
-```bash
-MAX_LOOP_ROUNDS=3                # 最多循环几轮
-LOOP_NUM_GEN=5                   # 每轮生成几张
-```
-
-### **并发参数**
-
-```bash
-WORKERS=8                        # 01/02 的并发数
-LOOP_WORKERS=4                   # 03 的并发数（循环生成比较慢）
-```
-
-### **流程开关**（用于断点续传或调试）
-
-在 `scripts/run.sh` 对应数据集分支中，注释或取消注释 01/02/03 命令块。
-当前脚本默认仅启用 01；`RUN_01` / `RUN_02` / `RUN_03` 环境变量不控制这些步骤。
-
----
-
-## 输入
-
-从 06 的记录里只取三样：
-
-| 要的 | 从哪来 |
-|---|---|
-| `uid` | 记录自带，决定输出文件名 |
-| 自然图 A | `--input_image_dir` / 记录[`--image_key`]，**目录 + 文件名两段拼** |
-| 指令 | `forward_info.summary.instruction`（06 定稿的正向指令） |
-
-01/02/03 均从上述固定字段取正向指令，没有 `--instruction_key` 参数。
-生成调用使用组装后的提示词，判定使用正向指令原文。
-
----
-
-## 输出
-
-```
-outputs/
-├── 01_collect_and_generate_candidates/<source_name>/<source_subset>/
-│   └── hc_labeled.jsonl               原记录 + target_image_info
-├── 02_judge_and_select_best/<source_name>/<source_subset>/
-│   └── hc_labeled.jsonl               原记录 + target_image_info + select_edited_image_info
-└── 03_loop_generate_until_pass/<source_name>/<source_subset>/
-    └── hc_labeled.jsonl               原记录 + 所有字段 + loop_edited_image_info
-```
-
-**图本身不在 outputs/ 里** —— 生成的图直接落进：
-```
-data/generated_image_pool/<source_name>/<source_subset>/attempts/generator/gpt-image-2/round0/png/<uid>/gen<N>.png
-```
-
-池子图留在原池子里（`edited_ref_pool_dir` / `gen_pool_root`）。
-
-**为什么不复制**：
-- 判不过的图不该占盘（按 30 万条估，全复制是 400~600 GB）
-- 一张编辑图会被多条记录引用（实测 5 条记录里就有两条）
-- 池子和产出本来就同属这个项目，不存在只搬一半的场景
-
----
-
-## 断点续传
-
-所有三步都支持跨 subset 去重（`--output_scan_root`）：
-- 读取其他 subset 的已有产出，复用完整的记录
-- 只处理差集（`to_process_records`）
-- 与 06 的流程完全一致
-
-**判定报错 ≠ 判失败**：
-- 判定报错（端点挂、超时）**不消耗任何次数**
-- 报错的记录留着重跑，不会触发重新生成
-
----
-
-## 质量判定
-
-用的是 `rubric_learning_v6` 那套 ROI 级判定：
-
-```python
-judge_one(uid, op, instruction, src_path, tgt_path,
-          task_context="precision_edit")
-```
-
-| 参数 | 给的是 |
-|---|---|
-| `instruction` | `forward_info.summary.instruction` 原文（不追加生成保留约束）|
-| `src_path` | 自然图 A |
-| `tgt_path` | 候选图 A'（池子里的原路径，或生成的路径）|
-| `op` | 记录的 `hc_pre_operation_type` |
-
-**瓶颈是判定，不是生成**：
-- 一次判定：~184 s（p50），内部 ~16 次 MLLM 调用
-- 生成一张：~12 s
-
----
-
-## 方向：这一步合成的是**输入侧**那张图
-
-整条流水线一共四样东西，很容易拿混：
-
-| | 是什么 | 谁产的 | 干嘛用 |
-|---|---|---|---|
-| A | 自然摄影图 | 上游数据集 | 训练时的**目标图** |
-| A' | 编辑图 | **07（就是这一步）** | 训练时的**输入图** |
-| `forward_info.summary.instruction` | forward: A → A' | 06 的 03 | **生成前追加保留约束，判定使用原文** |
-| `verify_info.instruction` | reverse: A' → A | 06 的 04 | 训练时喂给模型的 prompt |
-
-我们要的训练对是 **A' 进、A 出** —— 这样输出侧是高质量自然摄影图，而不是
-生成图。数据集里原本只有 forward，所以 06 额外产了一条 reverse；07 负责把
-forward 真的执行出来，把 A' 这张图补齐。
-
----
-
-## 调用量和耗时
-
-| | 记录 | 判定次数 | gpt-image-2 次数 |
+| 模型 | 本轮通过 | 本轮不通过 | 与正式 MiniMax 一致 |
 |---|---:|---:|---:|
-| 一条最好情况 | 1 | 2（池子图就过） | 0 |
-| 一条平均情况 | 1 | 12（2 池 + 10 生成） | 10 |
-| 一条最坏情况（启用 03） | 1 | 32（2 池 + 10 生成 + 3 轮 × 5 张/轮） | 25 |
+| MiniMax-M3.1-Flash（正式结果） | 98 | 2 | 基线 |
+| DeepSeek V4.1 Flash 1017 | 94 | 6 | 94/100（94%） |
+| Qwen 3.8 Flash | 99 | 1 | 99/100（99%） |
+| Gemini 3.8 Flash | 97 | 3 | 97/100（97%） |
+| Gemini 4 Argon | 92 | 8 | 92/100（92%） |
+| GPT-6-sol | 94 | 6 | 94/100（94%） |
 
-单价没有可靠来源，所以不在这里估钱 —— 跑完看生成了多少张、判定了多少次。
-
----
-
-## 已知待办
-
-- **判定端点很不稳。** 实测那一轮 65% 是 `All Detector runs failed`。代码层面
-  已经处理成「不消耗次数、留着重跑」，但实操上意味着**一遍跑不完**，得反复跑
-  同一条命令直到所有记录都有 `select_edited_image_info`。
-- **A' 的生成器是混的。** `edited_ref` 那档是 nano-banana（Gemini-2.5-Flash-Image），
-  `source_hash` 和现生成的都是 gpt-image-2，三类图的风格 / 伪影分布不一样。
-  对训练来说输入侧多样多半是好事（防过拟合到单一生成器的伪影），但没验证过。
-- **multi-turn 的中间轮次图没下过。** `pico_download` 的 tgt 下载每条序列只下了最后
-  一轮，所以 multi-turn 子记录（只做第 1 步那种）在池子一一律找不到，直接掉到
-  自己生成那档。这些图 CDN 上是有的（URL 就在 `source_info.raw.files`里），
-  补下一遍比一张张调 gpt-image-2 便宜得多 —— 那是 `pico_download` 的活，不是 07 的。
-- **内容策略拒绝率未知。** 人像编辑（尤其涉及年龄、性别、五官增删的）会被
-  400 拒，占比要跑起来看日志才知道。被拒的那一档算永久失败、
-  接着试下一档，但没有降级重试或改写指令的逻辑。
-- **`geometry_changed` 的记录画幅会变。** 06 保留了扩边 / 裁剪 / 缩放这类操作，
-  这些记录的 A' 和 A 画幅不一致。`size=auto` 只保证跟随**原图**比例，
-  指令要求改画幅时实际出来什么比例没有验证过（判定那边怎么看这种也没验过）。
+这是定向抽取的分歧样本，一致率不是人工准确率，也没有直接评估 07 的出题或答案审查 prompt。MiniMax 正式结果保留。逐条图像、理由和数据见 06 的 [100 条对照页](../06_match_src_image_instruction/outputs/manual/sonnet_minimax_reaudit_20261109/rerun_disagreements_20261109/all_models_100_review.html)；完整限制见 06 README。

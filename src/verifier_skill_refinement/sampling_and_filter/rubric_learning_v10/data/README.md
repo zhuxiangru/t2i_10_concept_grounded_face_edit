@@ -30,7 +30,7 @@ python -m data.candidate_group_validator --train train.jsonl --test test.jsonl -
 构建时检查图片路径；独立校验可加 `--skip-path-check` 只检查结构。
 非法清单先输出错误并返回非零状态，校验通过后才打印统计。
 
-一组候选的评估由 `src/orchestrator/run_one_sample.py` 调用 `JudgeOne.judge_one_sample`。
+一组候选的评估由 `src/orchestrator/run_one_sample.py` 共用一次出题结果，逐对调用 `FullJudgeOnePair.judge_one_pair` 并选择最佳候选。
 Python 入口可接收 JSON（单条记录或记录列表）或一份/多份上游 JSONL。
 日常运行直接修改 `scripts/run_one_sample.sh` 里的输入文件、图片 root、输出目录等变量：
 

@@ -56,27 +56,27 @@ def build_annotation(manifest: Path, questions_path: Path, output: Path,
         for index, question in enumerate(questions):
             if not isinstance(question, dict):
                 raise ValueError(f"group {gid!r}: question[{index}] must be an object")
-            question_id = question.get("question_id")
-            if not isinstance(question_id, str) or not question_id.strip():
-                raise ValueError(f"group {gid!r}: question[{index}] needs a non-empty question_id")
-            if question_id in seen_ids:
-                raise ValueError(f"group {gid!r}: duplicate question_id {question_id!r}")
-            seen_ids.add(question_id)
+            question_index = question.get("question_index")
+            if type(question_index) is not int:
+                raise ValueError(f"group {gid!r}: question[{index}] needs an integer question_index")
+            if question_index in seen_ids:
+                raise ValueError(f"group {gid!r}: duplicate question_index {question_index!r}")
+            seen_ids.add(question_index)
+            question_subject = question.get("question_subject")
+            if not isinstance(question_subject, str) or not question_subject.strip():
+                raise ValueError(f"group {gid!r}: question[{index}] needs a question_subject")
             description = question.get("description")
             if not isinstance(description, str) or not description.strip():
                 raise ValueError(f"group {gid!r}: question[{index}] needs a description")
-            mode = question.get("requirement_mode")
-            if mode not in ("modify", "keep"):
-                raise ValueError(f"group {gid!r}: question[{index}] invalid requirement_mode")
-            hep = question.get("hep_usage")
-            hep_fields = ("correctness_hard_gate", "edit_visual_quality", "preserve_quality")
-            if not isinstance(hep, dict) or set(hep) != set(hep_fields) or any(
-                not isinstance(hep[field], bool) for field in hep_fields
+            cep = question.get("cep_usage")
+            cep_fields = ("correctness", "edit_visual_quality", "preserve_quality")
+            if not isinstance(cep, dict) or set(cep) != set(cep_fields) or any(
+                not isinstance(cep[field], bool) for field in cep_fields
             ):
-                raise ValueError(f"group {gid!r}: question[{index}] needs three boolean hep_usage flags")
+                raise ValueError(f"group {gid!r}: question[{index}] needs three boolean cep_usage flags")
             saved_questions.append({
-                "question_id": question_id, "description": description,
-                "requirement_mode": mode, "hep_usage": hep,
+                "question_index": question_index, "question_subject": question_subject, "description": description,
+                "cep_usage": cep,
             })
         questions_by_group[gid] = saved_questions
         original = group_map[gid]

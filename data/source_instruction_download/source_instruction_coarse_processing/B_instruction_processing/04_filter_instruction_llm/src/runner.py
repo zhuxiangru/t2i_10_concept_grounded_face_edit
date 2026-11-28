@@ -113,7 +113,6 @@ def label_batch(instructions, engine, max_web_retries=6, max_parse_retries=4):
     return call_llm_refine(
         prompt=text,
         engine=engine,
-        temperature=0.0,
         post_verification_func=validators.make_verifier(len(instructions)),
         max_web_retries=max_web_retries,
         max_parse_retries=max_parse_retries,

@@ -23,20 +23,14 @@ from .config import (
     REQUEST_TIMEOUT,
     get_safe_temperature,
 )
-from .model_registry import resolve_endpoint
+from .model_registry import resolve_endpoint, resolve_model_name
 
 
-# ---- Models that reject the `top_p` sampling param ----
-# 某些模型 (gpt-5.6-sol 系列) 对 top_p 返回
-# "Unsupported parameter: 'top_p' is not supported with this model" (伪装成 429),
-# 导致 client 反复重试硬撞、拖慢单 case (曾见 402s 异常值)。
-# 对这些模型直接从 payload 里省掉 top_p。用子串匹配以覆盖 -xhigh/-max 等变体。
-_TOP_P_UNSUPPORTED_SUBSTR = ("sol",)
-
-
-def _supports_top_p(engine):
-    e = (engine or "").lower()
-    return not any(s in e for s in _TOP_P_UNSUPPORTED_SUBSTR)
+def _join_endpoint(base_url, endpoint_path, default_path):
+    path = (endpoint_path or default_path).strip("/")
+    if not path:
+        raise ValueError("endpoint_path must not be empty")
+    return base_url.rstrip("/") + "/" + path
 
 
 # ---- Disk error log ----
@@ -133,8 +127,8 @@ def call_mllm_refine(
     prompt,
     image_paths,
     engine=ENGINE,
-    temperature=0.3,      # 适中温度，平衡确定性和创造性 temperature=0.3 — 适合提议、分解类任务
-    top_p=0.95,           # 提高 top_p，保留更多可能性
+    temperature=None,  # 未显式提供时不发送 temperature 参数
+    top_p=None,           # 未显式提供时不发送 top_p 参数
     repetition_penalty=1.05,
     max_tokens=32768,     # 提高 max_tokens，支持复杂任务（29步方法论+伪代码需要约20k tokens）
     mode=IMAGE_MODE,
@@ -147,6 +141,7 @@ def call_mllm_refine(
     interaction_logger=None,  # 交互记录器（可选）
     logger_stage="",          # 记录器阶段标识
     logger_round_info=None,   # 记录器轮次信息
+    endpoint_path="chat/completions",
 ):
     """
     增强版MLLM调用器，支持：
@@ -167,10 +162,13 @@ def call_mllm_refine(
     """
     kwargs = kwargs or {}
     # 调用点可能显式传 engine=None（覆盖默认值）→ 回退到 config.ENGINE。
-    # 统一在此规范化，确保 _pick_endpoint 与 payload 的 "model" 字段用同一个非空值。
+    # engine 用于查找端点；请求模型名优先使用注册项的 model 字段。
     if not engine:
         engine = ENGINE
-    temperature = get_safe_temperature(temperature, engine)
+    model_name = resolve_model_name(engine)
+    if temperature is not None:
+        temperature = get_safe_temperature(temperature, model_name)
+    base_url, api_key = _pick_endpoint(engine)
 
     try_time = 0
     parse_retry_count = 0
@@ -187,7 +185,6 @@ def call_mllm_refine(
     while try_time < max_web_retries:
         try:
             try_time += 1
-            base_url, api_key = _pick_endpoint(engine)
 
             headers = {
                 "Content-Type": "application/json",
@@ -228,12 +225,14 @@ def call_mllm_refine(
             messages.append({"role": "user", "content": user_content})
 
             payload = {
-                "model": engine,
+                "model": model_name,
                 "messages": messages,
-                "temperature": temperature,
-                "top_p": top_p,
                 "max_tokens": max_tokens,
             }
+            if temperature is not None:
+                payload["temperature"] = temperature
+            if top_p is not None:
+                payload["top_p"] = top_p
             if response_format is not None:
                 payload["response_format"] = response_format
 
@@ -253,10 +252,10 @@ def call_mllm_refine(
                         elif part.get("type") == "image_url":
                             _dm["content"].append({"type": "image_url", "url": "...(truncated)"})
                 _debug_msgs.append(_dm)
-            logging.info(f"[PAYLOAD] model={payload['model']}, messages_structure={json.dumps(_debug_msgs, ensure_ascii=False, indent=2)}")
+            logging.debug(f"[PAYLOAD] model={payload['model']}, messages_structure={json.dumps(_debug_msgs, ensure_ascii=False, indent=2)}")
 
             response = requests.post(
-                base_url + "/chat/completions",
+                _join_endpoint(base_url, endpoint_path, "chat/completions"),
                 headers=headers,
                 json=payload,
                 timeout=REQUEST_TIMEOUT,
@@ -285,7 +284,7 @@ def call_mllm_refine(
 
                 if success:
                     logging.debug(f"call fun {print_func_location(post_verification_func)}: successful!")
-                    logging.info(f"try_time={try_time}, parse_retry_count={parse_retry_count}")
+                    logging.debug(f"try_time={try_time}, parse_retry_count={parse_retry_count}")
 
                     # 记录成功的交互
                     # BUG FIX: 不能用 `if interaction_logger and ...`，因为 InteractionLogger
@@ -357,12 +356,12 @@ def call_mllm_refine(
                         continue
             else:
                 # 无验证函数，直接返回
-                logging.info(f"try_time={try_time}")
+                logging.debug(f"try_time={try_time}")
                 return content_obj
 
         # ========== 网络/解析异常处理（保持不变）==========
         except KeyError as e:
-            logging.error(f"KeyError: {e}, api_key={api_key}")
+            logging.error(f"KeyError: {e}, model={engine}")
             _log_api_error(engine, base_url, "KeyError", str(e), prompt[:200], {"stage": logger_stage, "retry": try_time})
             time.sleep(2)
 
@@ -399,6 +398,14 @@ def call_mllm_refine(
             logging.error(f"requests.exceptions.SSLError: {e}")
             _log_api_error(engine, base_url, "SSLError", str(e), prompt[:200], {"stage": logger_stage, "retry": try_time})
             time.sleep(2)
+
+        except requests.exceptions.ChunkedEncodingError as e:
+            logging.error(f"requests.exceptions.ChunkedEncodingError: {e}")
+            _log_api_error(engine, base_url, "ChunkedEncodingError", str(e), prompt[:200], {"stage": logger_stage, "retry": try_time})
+            last_error_msg = f"ChunkedEncodingError: {e}"
+            wait_time = min(2 * try_time, 30)
+            logging.info(f"Incomplete response, retry {try_time}/{max_web_retries} after {wait_time}s")
+            time.sleep(wait_time)
 
         except requests.exceptions.ConnectionError as e:
             logging.error(f"requests.exceptions.ConnectionError: {e}")
@@ -491,8 +498,8 @@ def call_mllm_refine(
 def call_llm_refine(
     prompt,
     engine=ENGINE,
-    temperature=0.0,  # greedy decoding：适合验证、分类等需要确定性输出的任务（Qwen 系列由 get_safe_temperature 自动修正）
-    top_p=0.95,       # 提高 top_p
+    temperature=None,  # 未显式提供时不发送 temperature 参数
+    top_p=None,       # 未显式提供时不发送 top_p 参数
     repetition_penalty=1.05,
     max_tokens=32768,  # 提高到32k，支持复杂任务（29步方法论+伪代码约需20k tokens）
     mode=IMAGE_MODE,
@@ -505,6 +512,7 @@ def call_llm_refine(
     interaction_logger=None,  # 交互记录器（可选）
     logger_stage="",          # 记录器阶段标识
     logger_round_info=None,   # 记录器轮次信息
+    endpoint_path="chat/completions",
 ):
     """
     增强版LLM调用器，支持：
@@ -525,10 +533,13 @@ def call_llm_refine(
     """
     kwargs = kwargs or {}
     # 调用点可能显式传 engine=None（覆盖默认值）→ 回退到 config.ENGINE。
-    # 统一在此规范化，确保 _pick_endpoint 与 payload 的 "model" 字段用同一个非空值。
+    # engine 用于查找端点；请求模型名优先使用注册项的 model 字段。
     if not engine:
         engine = ENGINE
-    temperature = get_safe_temperature(temperature, engine)
+    model_name = resolve_model_name(engine)
+    if temperature is not None:
+        temperature = get_safe_temperature(temperature, model_name)
+    base_url, api_key = _pick_endpoint(engine)
 
     try_time = 0
     parse_retry_count = 0
@@ -545,7 +556,6 @@ def call_llm_refine(
     while try_time < max_web_retries:
         try:
             try_time += 1
-            base_url, api_key = _pick_endpoint(engine)
 
             headers = {
                 "Content-Type": "application/json",
@@ -562,12 +572,14 @@ def call_llm_refine(
             })
 
             payload = {
-                "model": engine,
+                "model": model_name,
                 "messages": messages,
-                "temperature": temperature,
-                "top_p": top_p,
                 "max_tokens": max_tokens,
             }
+            if temperature is not None:
+                payload["temperature"] = temperature
+            if top_p is not None:
+                payload["top_p"] = top_p
             if response_format is not None:
                 payload["response_format"] = response_format
 
@@ -587,10 +599,10 @@ def call_llm_refine(
                         elif part.get("type") == "image_url":
                             _dm["content"].append({"type": "image_url", "url": "...(truncated)"})
                 _debug_msgs.append(_dm)
-            logging.info(f"[PAYLOAD] model={payload['model']}, messages_structure={json.dumps(_debug_msgs, ensure_ascii=False, indent=2)}")
+            logging.debug(f"[PAYLOAD] model={payload['model']}, messages_structure={json.dumps(_debug_msgs, ensure_ascii=False, indent=2)}")
 
             response = requests.post(
-                base_url + "/chat/completions",
+                _join_endpoint(base_url, endpoint_path, "chat/completions"),
                 headers=headers,
                 json=payload,
                 timeout=REQUEST_TIMEOUT,
@@ -619,7 +631,7 @@ def call_llm_refine(
 
                 if success:
                     logging.debug(f"call fun {print_func_location(post_verification_func)}: successful!")
-                    logging.info(f"try_time={try_time}, parse_retry_count={parse_retry_count}")
+                    logging.debug(f"try_time={try_time}, parse_retry_count={parse_retry_count}")
 
                     # 记录成功的交互
                     if interaction_logger is not None and interaction_logger.is_enabled():
@@ -685,12 +697,12 @@ def call_llm_refine(
                         continue
             else:
                 # 无验证函数，直接返回
-                logging.info(f"try_time={try_time}")
+                logging.debug(f"try_time={try_time}")
                 return content_obj
 
         # ========== 网络/解析异常处理（保持不变）==========
         except KeyError as e:
-            logging.error(f"KeyError: {e}, api_key={api_key}")
+            logging.error(f"KeyError: {e}, model={engine}")
             _log_api_error(engine, base_url, "KeyError", str(e), prompt[:200], {"stage": logger_stage, "retry": try_time})
             time.sleep(2)
 
@@ -727,6 +739,14 @@ def call_llm_refine(
             logging.error(f"requests.exceptions.SSLError: {e}")
             _log_api_error(engine, base_url, "SSLError", str(e), prompt[:200], {"stage": logger_stage, "retry": try_time})
             time.sleep(2)
+
+        except requests.exceptions.ChunkedEncodingError as e:
+            logging.error(f"requests.exceptions.ChunkedEncodingError: {e}")
+            _log_api_error(engine, base_url, "ChunkedEncodingError", str(e), prompt[:200], {"stage": logger_stage, "retry": try_time})
+            last_error_msg = f"ChunkedEncodingError: {e}"
+            wait_time = min(2 * try_time, 30)
+            logging.info(f"Incomplete response, retry {try_time}/{max_web_retries} after {wait_time}s")
+            time.sleep(wait_time)
 
         except requests.exceptions.ConnectionError as e:
             logging.error(f"requests.exceptions.ConnectionError: {e}")
@@ -919,5 +939,3 @@ def _safe_json_loads(text: str) -> Optional[Any]:
         except:
             logging.error(f"JSON解析失败: {text[:200]}...")
             return None
-
-

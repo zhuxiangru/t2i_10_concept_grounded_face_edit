@@ -74,7 +74,7 @@ write_jsonl_file(out_path, has_complete_results, mode="w")  # "w" 覆盖，filte
 
 - **05/measure_resolution.py**：`r["real_image_ref_info"]["size"]`
 - **05/score_images.py**：`r["real_image_ref_info"]["aesthetic_score"]`
-- **06/01_classify_edit_taxonomy.py**：`r["classify_info"]`
+- **06/01_classify_instruction_in_taxonomy.py**：`r["classify_info"]`
 - **06/02_judge_image_quality.py**：`r["image_info"]`
 - **06/03_judge_valid_instruction.py**：`r["judge_info"]`
 - **06/04_fix_invalid_instruction.py**：`r["fix_info"]` + `r["reverse_info"]`（待确认）
@@ -113,7 +113,7 @@ write_jsonl_file(out_path, has_complete_results, mode="w")  # "w" 覆盖，filte
 
 ### 06_match_src_image_instruction/
 
-- ✅ `01_classify_edit_taxonomy.py` —— 全部原则落地，`process_batch_classify` 纯内存，`filter_records` 四条件，`passed_records`/`filtered_out_records`/`filter_stats` 命名
+- ✅ `01_classify_instruction_in_taxonomy.py` —— 全部原则落地，`process_batch_classify` 纯内存，`filter_records` 四条件，`passed_records`/`filtered_out_records`/`filter_stats` 命名
 - ✅ `02_judge_image_quality.py` —— 删除 `by_image.jsonl` 缓存机制，改用 `build_imageid2image_info` 从所有 subset 输出读盘构建，`process_batch_judge` 纯内存
 - ✅ `03_judge_valid_instruction.py` —— 删除 `--reuse_scan_root`，统一工具函数，实现交集/差集，变量命名规范化（`realimg_instruct_pair_to_info_map` / `img_instruct_to_info_map`）
 - ✅ `04_fix_invalid_instruction.py` —— 添加 `--output_scan_root` 机制，统一工具函数，交集/差集逻辑已正确实现，写入顺序正确，`load_seen_fix_info` 从所有 subset 读盘构建 (图,指令) → {fix_info, reverse_info} 映射
@@ -238,7 +238,7 @@ with open(output_file, "a") as f:
 ### 各步骤新增字段：
 - **05/measure_resolution.py**：`r["real_image_ref_info"]["size"]`
 - **05/score_images.py**：`r["real_image_ref_info"]["aesthetic_score"]`
-- **06/01_classify_edit_taxonomy.py**：`r["classify_info"]`
+- **06/01_classify_instruction_in_taxonomy.py**：`r["classify_info"]`
 - **06/02_judge_image_quality.py**：`r["image_info"]`
 - **06/03_judge_valid_instruction.py**：`r["judge_info"]`
 - **06/04_fix_invalid_instruction.py**：`r["fix_info"]` + `r["reverse_info"]`

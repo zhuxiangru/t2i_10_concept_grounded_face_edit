@@ -1,3 +1,4 @@
+# ImgEdit 请从本阶段目录使用 bash scripts/run_imgedit.sh；以下为旧操作备忘。
 # Phase 03 操作备忘 —— 逐段拷进终端跑，不是一键脚本。
 # 目录：03_filter_instruction_rule/scripts/
 

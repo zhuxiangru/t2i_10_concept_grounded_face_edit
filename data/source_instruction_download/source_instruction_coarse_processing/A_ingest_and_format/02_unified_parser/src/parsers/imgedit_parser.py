@@ -22,7 +22,7 @@ from .registry import register
 
 @register
 class ImgEditParser(BaseParser):
-    """ImgEdit 数据集（单步编辑）。"""
+    """ImgEdit 单步编辑及多轮序列；复用 Pico 的序列构造器。"""
 
     key = "imgedit"
     source_name = "imgedit"
@@ -38,12 +38,11 @@ class ImgEditParser(BaseParser):
     # - reference_extract: 抠图任务（输入完整图 -> 输出白底单品图），不是编辑对。
     #   与 reference_replace 共用同一批目录，方向相反。11,702 条。
     SKIP_EDIT_TYPES = frozenset(("reference_replace", "reference_extract"))
+    MULTITURN_EDIT_TYPES = frozenset((
+        "content_memory", "content_understanding", "version_backtracking",
+    ))
 
     def parse(self, record, index=None):
-        instruction = record.get("prompt", "").strip()
-        if not instruction:
-            return []
-
         # 从注入的文件名提取 edit_type（action_part1.parquet -> "action"）
         fname = record.get("_parquet_file", "")
         etype = re.sub(r"\.parquet$", "", fname)
@@ -51,6 +50,15 @@ class ImgEditParser(BaseParser):
 
         # 跳过不适用的子集（见 SKIP_EDIT_TYPES 注释）
         if etype in self.SKIP_EDIT_TYPES:
+            return []
+
+        if "data" in record:
+            if etype not in self.MULTITURN_EDIT_TYPES:
+                raise ValueError("Unknown ImgEdit multi-turn edit type: " + etype)
+            return self._parse_multiturn(record, etype, index)
+
+        instruction = record.get("prompt", "").strip()
+        if not instruction:
             return []
 
         subset = "imgedit/{0}".format(etype)
@@ -110,3 +118,55 @@ class ImgEditParser(BaseParser):
                 extra=extra,
             )
         ]
+
+    def _parse_multiturn(self, record, etype, index):
+        """保留整段对话，使用与 PicoMultiTurnParser 相同的字段和 UID 机制。
+
+        content_memory 的第一项是无图的上下文要求：不能因为它没图就丢弃，
+        也不能将后续输出图错位到这一项。instructions 完整保留原有顺序，
+        step_images 对齐到每条指令，无输出图的位置为 None。
+        """
+        steps = record.get("data")
+        if not isinstance(steps, list) or not steps:
+            raise ValueError("ImgEdit multi-turn data must be a nonempty list")
+
+        instructions, step_images = [], []
+        src_ref = None
+        for turn, step in enumerate(steps):
+            if not isinstance(step, dict):
+                raise ValueError("Invalid ImgEdit step at turn {0}".format(turn))
+            prompt = step.get("prompt")
+            if not isinstance(prompt, str) or not prompt.strip():
+                raise ValueError("Missing ImgEdit prompt at turn {0}".format(turn))
+            instructions.append(prompt.strip())
+            inputs = step.get("input_images") or []
+            outputs = step.get("output_images") or []
+            if src_ref is None and inputs:
+                src_ref = inputs[0]
+            step_images.append(outputs[-1] if outputs else None)
+        if not src_ref:
+            raise ValueError("ImgEdit multi-turn sequence has no source image")
+
+        # 同 Pico：同一原图的不同序列用 version 区分，避免 UID 碰撞。
+        src_short = re.sub(r"\.[^./]+$", "", src_ref).replace("/", "_")
+        original_id = "{0}_{1}".format(etype, src_short)
+        seen = getattr(self, "_seen_ids", None)
+        if seen is None:
+            seen = self._seen_ids = {}
+        version = seen.get(original_id, 0)
+        seen[original_id] = version + 1
+        records = self.build_sequence_records(
+            seq_uid=self.make_uid(original_id, version=version),
+            original_id=original_id,
+            instructions=instructions,
+            src_image_ref=src_ref,
+            step_images=step_images,
+            source_info=record,
+            source_edit_type=etype,
+            version=version,
+            # 用户要求各轮指令放一个数组；默认只产出序列级，不额外展开 Turn。
+            emit=self.options.get("emit", "sequence"),
+        )
+        for rec in records:
+            rec["source_subset"] = "imgedit/{0}".format(etype)
+        return records

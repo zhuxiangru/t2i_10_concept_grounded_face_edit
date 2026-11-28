@@ -14,24 +14,24 @@
 | `generate_annotation_report.py` | 读取已保存的 v10 评估结果，人工确认模型判断 |
 
 数据加载、候选清单的构建和校验统一在 `data/`。单个候选的评估
-由 `src/orchestrator/judge_one_sample.py` 负责。
+由 `src/orchestrator/judge_one_pair.py` 负责。
 
 ## 原子问题标注
 
 先根据指令和 source 得到 Q，再对所有候选使用同一份 Q。`questions.json` 按
-`group_id` 保存 `AtomicQuestionGenerator.determine_atomic_questions()` 返回的 `question_infos` 列表：
-该方法返回 `(question_infos, question_review)`，标注入口使用其中的问题定义。
+`group_id` 保存 `AtomicQuestionsDeterminer.determine_atomic_questions()` 返回的 `question_infos` 列表：
+该方法返回 `(question_infos, passed, reason)`，标注入口使用其中的问题定义。
 
 ```json
 {
   "example_group": {
     "atomic_questions": [
       {
-        "question_id": "aq_01_smile",
+        "question_index": 1,
+        "question_subject": "smile",
         "description": "人物是否呈现轻微微笑？允许自然的面颊和眼角联动，但不要求出现这些变化。",
-        "requirement_mode": "modify",
-        "hep_usage": {
-          "correctness_hard_gate": true,
+        "cep_usage": {
+          "correctness": true,
           "edit_visual_quality": true,
           "preserve_quality": false
         }
@@ -41,12 +41,10 @@
 }
 ```
 
-示例中的硬门槛与 E/P 用途是该题的显式配置，不是所有问题的默认值。模型生成时先提交
-`question_index` 和 `question_subject`，生成器校验通过后在返回前拼成 `question_id`；
-此处可以保存生成器返回的四字段结果，也可以使用人工命名的问题 ID。标注入口只要求
-每组内的 `question_id` 非空且唯一，不要求 `aq_...` 前缀或列表编号；还要求非空描述、
-`modify`（M）/ `keep` 类型和三个布尔设置，以保证页面可以显示和保存记录。
-`correctness_hard_gate=true/false` 与修改/保持类型、E/P 用途分别显示，不使用逐题 H 标志。
+每题保留整数 `question_index` 和非空 `question_subject`，不再拼接额外 ID。
+每组内的 `question_index` 必须唯一，可以有间隔；跨组用组标识和编号共同关联。
+标注入口还要求非空描述和 C/E/P 三个布尔设置。
+`correctness=true/false` 与 E/P 用途分别显示，Q 硬门槛由聚合程序统一应用于全部题目。
 未使用的额外问题元数据不会进入标注结果。
 
 ```bash
@@ -64,7 +62,7 @@ python -m annotation.pairwise_annotation_server \
 
 页面支持浏览器暂存、导出 JSONL、备份和恢复。问题描述、mode、硬门槛、E/P 或样本改变后，
 旧进度不会直接导入。导出的人工状态、理由和备注属于标注记录，不添加到 Q 定义；
-此页不计算模型分数或 H/E/P 汇总，也不把未标、无法判断等状态转换成 Judge 结果。
+此页不计算模型分数或 C/E/P 汇总，也不把未标、无法判断等状态转换成 Judge 结果。
 
 原四组样本的人工措辞保存在 [历史草稿](../archive/annotation/atomic_question_pilot_drafts.md)，供后续 review。
 `flexible` mode 及缺失的硬门槛/E/P 布尔值不被当前入口接受。

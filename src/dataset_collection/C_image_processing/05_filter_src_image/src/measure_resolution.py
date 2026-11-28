@@ -120,7 +120,16 @@ def split_has_complete_and_todo(input_records, completed_uid2info_dict, uid_key=
 # ---------------------------------------------------------------------------
 
 def process_record_resolution(r, images_dir, image_key, imagepath2size):
-    """纯粹的处理函数：为记录测量并添加分辨率字段，返回修改后的 r"""
+    """测量一条记录的原图尺寸，原地填充 real_image_ref_info.size。
+
+    参数：r 为输入记录，images_dir 为图片目录，image_key 为图片文件名字段，
+    imagepath2size 为本次运行内的图片尺寸缓存。
+    返回：同一条 r；图片无法读取时抛异常。
+
+    新增字段：r["real_image_ref_info"]["size"] =
+      {"width": 像素宽, "height": 像素高, "short_side": 较短边像素数}
+    同一图片只打开一次，后续记录从缓存取尺寸。
+    """
     image_file = r[image_key]
 
     # 读取尺寸并缓存
@@ -188,7 +197,8 @@ def main():
 
     # 2. 读取输出文件已有的记录（如果存在）
     log.info("读取输出文件已有记录...")
-    existing_records, existing_uids = load_jsonl_file_uid2info_map(args.output_file, args.uid_key)
+    existing_uids = load_jsonl_file_uid2info_map(args.output_file, args.uid_key)
+    existing_records = list(existing_uids.values())
     log.info("输出文件已有 %d 条记录", len(existing_records))
 
     # 3. 分类处理：交集（已有且完整）vs 差集（需要处理）

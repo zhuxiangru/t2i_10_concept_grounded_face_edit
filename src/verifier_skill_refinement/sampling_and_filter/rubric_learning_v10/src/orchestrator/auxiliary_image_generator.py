@@ -1,15 +1,22 @@
 """生成或复用六张辅助图；原图和目标图由调用方单独传给 Judge。"""
+import logging
 from pathlib import Path
 
-import cv2
-import numpy as np
+if __name__ == "__main__" and not __package__:
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+    __package__ = "src.orchestrator"
 
-from src.orchestrator.tools.blend import create_blend
-from src.orchestrator.tools.canny_black import create_canny_black
-from src.orchestrator.tools.canny_overlay import create_canny_overlay
-from src.orchestrator.tools.chroma_change import create_chroma_change
-from src.orchestrator.tools.difference_heatmap import create_difference_heatmap
-from src.orchestrator.tools.lightness_change import create_lightness_change
+import cv2
+
+from ..utils import logging_config  # noqa: F401  导入即完成日志配置
+from .image_inputs import normalize_auxiliary_tools
+from .tools.blend import create_blend
+from .tools.canny_black import create_canny_black
+from .tools.canny_overlay import create_canny_overlay
+from .tools.chroma_change import create_chroma_change
+from .tools.difference_heatmap import create_difference_heatmap
+from .tools.lightness_change import create_lightness_change
 
 
 class AuxiliaryImageGenerator:
@@ -29,29 +36,74 @@ class AuxiliaryImageGenerator:
     def __init__(self, src_path: str, tgt_path: str, auxiliary_image_dir: Path,
                  image_format: str = "jpeg", jpeg_quality: int = 90):
         """保存输入路径和辅助图目录；本类不复制 source/target。"""
+        if image_format not in ("jpeg", "png"):
+            raise ValueError("image_format must be jpeg or png")
         self.src_path = src_path
         self.tgt_path = tgt_path
         self.auxiliary_image_dir = Path(auxiliary_image_dir)
         self.extension = ".jpg" if image_format == "jpeg" else ".png"
         self.jpeg_quality = jpeg_quality
 
-    def generate_six_auxiliary_images(self) -> list[str]:
-        """仅生成缺失的视图，并返回六张本地图片路径。"""
-        self.auxiliary_image_dir.mkdir(parents=True, exist_ok=True)
-        paths = []
-        for name in self._TOOLS:
-            path = self.auxiliary_image_dir / (name + self.extension)
-            # 已存在的文件直接复用；图片生成函数只为缺失文件运行。
-            if not path.is_file():
-                image = self._generate_auxiliary_image(name, self.src_path, self.tgt_path)
-                params = [cv2.IMWRITE_JPEG_QUALITY, self.jpeg_quality] if self.extension == ".jpg" else []
-                if not cv2.imwrite(str(path), image, params):
-                    raise RuntimeError(f"could not save auxiliary image: {name}")
-            # 包括复用的文件，始终返回完整且顺序稳定的六条路径。
-            paths.append(str(path))
-        return paths
+    def generate_six_auxiliary_images(self) -> dict[str, str]:
+        """生成缺失的辅助图，返回“工具名 → 本地图片路径”字典。
 
-    @classmethod
-    def _generate_auxiliary_image(cls, name: str, src_path: str, tgt_path: str) -> np.ndarray:
-        """按图像角色分派到对应的可视化工具。"""
-        return cls._TOOLS[name](src_path, tgt_path)
+        返回顺序：chroma_change、overlay_brightness、canny_overlay、
+        overlay_color、diff_heatmap、canny_black，对应 Judge 的第 3–8 张输入图。
+        """
+        return self.generate_auxiliary_images()
+
+    def generate_auxiliary_images(self, auxiliary_tools=None) -> dict[str, str]:
+        """Generate only selected tools; None means all and [] means none."""
+        selected_tools = normalize_auxiliary_tools(auxiliary_tools)
+        if not selected_tools:
+            return {}
+        logging.info("[generate_six_auxiliary_images] start. 源图=%s；目标图=%s；输出目录=%s",
+                     self.src_path, self.tgt_path, self.auxiliary_image_dir)
+
+        # 【1. 准备目录】
+        self.auxiliary_image_dir.mkdir(parents=True, exist_ok=True)
+        auxiliary_image_paths = {}
+
+        # 【2. 生成辅助图】
+        # 已存在的文件直接复用，不检查输入图片、工具参数或文件内容是否变化。
+        # 同一输出目录只能用于同一组输入及生成配置；更换输入或配置需使用新目录。
+        for tool_name in selected_tools:
+            create_auxiliary_image = self._TOOLS[tool_name]
+            auxiliary_image_path = self.auxiliary_image_dir / (tool_name + self.extension)
+            if auxiliary_image_path.is_file():
+                logging.debug("[generate_six_auxiliary_images] 复用 %s：%s", tool_name, auxiliary_image_path)
+            else:
+                auxiliary_image = create_auxiliary_image(self.src_path, self.tgt_path)
+                image_write_params = [cv2.IMWRITE_JPEG_QUALITY, self.jpeg_quality] if self.extension == ".jpg" else []
+                if not cv2.imwrite(str(auxiliary_image_path), auxiliary_image, image_write_params):
+                    raise RuntimeError(f"could not save auxiliary image: {auxiliary_image_path}")
+                logging.debug("[generate_six_auxiliary_images] 生成 %s：%s", tool_name, auxiliary_image_path)
+            auxiliary_image_paths[tool_name] = str(auxiliary_image_path)
+
+        # 【3. 返回路径】
+        # 包括复用的文件，始终返回包含六个工具名及其路径的字典。
+        logging.debug("[generate_six_auxiliary_images] finished. 辅助图共 %d 张", len(auxiliary_image_paths))
+        return auxiliary_image_paths
+
+
+def test() -> None:
+    import json
+    source_image_path = "/home/featurize/work/t2i_10_concept_grounded_face_edit/data/source_image_download/pico_download/outputs/source_images/006236fa3fea76e3.jpg"
+    target_image_path = "/home/featurize/work/t2i_10_concept_grounded_face_edit/data/generated_image_pool/pico-banana-400k/sft/attempts/generator/gpt-image-2/round0/png/pico_sft_229964_v0/gen1.png"
+    output_auxiliary_image_dir = "/home/featurize/work/t2i_10_concept_grounded_face_edit/src/verifier_skill_refinement/sampling_and_filter/rubric_learning_v10/outputs/manual/auxiliary_image_generator"
+    
+    auxiliary_toolname2image_paths_dict = AuxiliaryImageGenerator(source_image_path, target_image_path, output_auxiliary_image_dir).generate_six_auxiliary_images()
+    print (json.dumps(auxiliary_toolname2image_paths_dict, indent=4, ensure_ascii=False))
+    
+    # {
+    #     "chroma_change": "/home/featurize/work/t2i_10_concept_grounded_face_edit/src/verifier_skill_refinement/sampling_and_filter/rubric_learning_v10/outputs/manual/auxiliary_image_generator/chroma_change.jpg",
+    #     "overlay_brightness": "/home/featurize/work/t2i_10_concept_grounded_face_edit/src/verifier_skill_refinement/sampling_and_filter/rubric_learning_v10/outputs/manual/auxiliary_image_generator/overlay_brightness.jpg",
+    #     "canny_overlay": "/home/featurize/work/t2i_10_concept_grounded_face_edit/src/verifier_skill_refinement/sampling_and_filter/rubric_learning_v10/outputs/manual/auxiliary_image_generator/canny_overlay.jpg",
+    #     "overlay_color": "/home/featurize/work/t2i_10_concept_grounded_face_edit/src/verifier_skill_refinement/sampling_and_filter/rubric_learning_v10/outputs/manual/auxiliary_image_generator/overlay_color.jpg",
+    #     "diff_heatmap": "/home/featurize/work/t2i_10_concept_grounded_face_edit/src/verifier_skill_refinement/sampling_and_filter/rubric_learning_v10/outputs/manual/auxiliary_image_generator/diff_heatmap.jpg",
+    #     "canny_black": "/home/featurize/work/t2i_10_concept_grounded_face_edit/src/verifier_skill_refinement/sampling_and_filter/rubric_learning_v10/outputs/manual/auxiliary_image_generator/canny_black.jpg"
+    # }
+
+
+if __name__ == "__main__":
+    test()

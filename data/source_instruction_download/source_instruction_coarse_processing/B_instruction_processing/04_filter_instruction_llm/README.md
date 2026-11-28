@@ -1,4 +1,27 @@
+> ImgEdit 统一入口：`bash scripts/run_imgedit.sh help`。见 [ImgEdit 流程](docs/IMGEDIT.md)。旧操作备忘不作为 ImgEdit 当前启动方式。
+
 # Phase 04: LLM 二筛 + Taxonomy v2 回标
+
+## 2026-10-27 ImgEdit 多轮补充
+
+已通过原 B/04 入口完成三个多轮子集，结果写入 `outputs/imgedit/imgedit/<subset>/hc_labeled.jsonl`。每段对话保留为一条记录，`instructions` 中三轮指令及顺序保持完整。
+
+| 子集 | B/04 输入与标注 | 人物编辑通过 | 非人物未通过 | 漏标 |
+|---|---:|---:|---:|---:|
+| content_memory | 10,780 | 8,737 | 2,043 | 0 |
+| content_understanding | 14,317 | 8,567 | 5,750 | 0 |
+| version_backtracking | 16,477 | 8,911 | 7,566 | 0 |
+| **合计** | **41,574** | **26,215** | **15,359** | **0** |
+
+模型使用项目已有 `gpt-6-luna` 配置（原 Gemini 接口返回 405），沿用原 B/04 提示词、taxonomy、校验与共享缓存；prompt 指纹 `8b980e84c32d`。批大小 20，续跑并发 40，全程前台。
+
+按用户要求，已移除标注调用处的 `temperature=0`，当前 `gpt-6-luna` 请求不传 temperature 参数，使用接口默认值；更改前已成功的标注保留。
+
+加上原单轮 348,651 条，ImgEdit 的 B/04 已标注总数为 **390,225**，其中人物编辑通过 **316,459**。这些为 B/04 候选，尚未表示图片已下载或通过 C/05。
+
+本次逐条核对 B/03 与 B/04 原字段、UID、标注键及三轮数组；原有 50 个结果文件 SHA-256 未变。运行统计与核验见 `outputs/imgedit/multiturn_run_20261027.json`，前台日志见 `logs/imgedit_multiturn_20261027.log`。Reference 数据和 B/03 的 1 条 bypass 不进入本次 B/04。
+
+以下统计为 2026-08-21 历史批次快照，不含本节新增多轮记录。
 
 **状态**: ✅ 全部跑完（2026-08-21 按数据集分目录重跑）
 
