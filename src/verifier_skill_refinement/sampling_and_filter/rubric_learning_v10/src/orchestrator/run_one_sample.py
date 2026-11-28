@@ -66,7 +66,7 @@ def run_one_sample(
     题目流程返回 passed=False 时记录原因并停止候选评分。
     答案审查和单图聚合由 FullJudgeOnePair 完成，不在此处重复校验。
     best/best_qualified 为并列最优的候选索引列表，不代表内部排名。
-    Q/C 不通过的候选参与 best，不参与 best_qualified。
+    Q/C/E/P 任一门槛不通过的候选参与 best，不参与 best_qualified。
     best_tgt_path/index 是 best_qualified 首项的兼容展示字段。
     增量调用传入 existing_question_infos=上次结果["question_infos"] 和 existing_results=上次结果["results"]；
     按 image_paths.target 匹配，存在条目即复用，包括 error 条目，不依赖 best/score。
@@ -183,17 +183,11 @@ def run_one_sample(
 
     # 【4. 独立评分 → 共用偏好 → 全体最优/合格最优】
     # 历史结果只有原子答案时也可离线计算，不需重新调用视觉模型。
-    aggregator = RubricAggregator(
-        Q_threshold, C_threshold, effective_E_threshold, effective_P_threshold)
-    ratings = {}
-    for index, entry in enumerate(results):
-        if not entry.get("error") and entry.get("results"):
-            cep = aggregator.cep_aggregate(entry["results"])
-            score = aggregator.score(cep)
-            if (score["Q"] and score["C"]
-                    and cep["E"]["qualified"] and cep["P"]["qualified"]):
-                ratings[index] = aggregator.rating(entry["results"])
-    selection = select_candidates(ratings)
+    selection = select_candidates(
+        dict(enumerate(results)),
+        Q_threshold=Q_threshold, C_threshold=C_threshold,
+        E_threshold=effective_E_threshold, P_threshold=effective_P_threshold,
+    )
     # 旧报告/调用方仍使用单值字段；仅取合格并列集合的第一个作为展示代表。
     best_tgt_index = next(iter(selection["best_qualified"]), None)
     best_tgt_path = (sample["tgt_paths"][best_tgt_index]

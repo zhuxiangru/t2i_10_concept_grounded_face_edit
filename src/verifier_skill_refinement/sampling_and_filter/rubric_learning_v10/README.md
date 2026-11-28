@@ -169,3 +169,148 @@ print("全部门槛通过：", qualified)
 ```
 
 这里直接调用 `SimpleJudgeOnePair`，阈值就是传入值。`run_one_sample()` 是另一层候选评估入口，其单候选 E/P=8 规则不适用于上述直接调用示例。
+
+## 数据筛选与 reward / 偏好比较：两种不同用法
+
+两种用途都可以用上面的 `SimpleJudgeOnePair` 得到逐题答案，但后续处理不同：
+
+| 用途 | 候选范围 | 使用的结果 | 是否允许最终无候选 |
+| --- | --- | --- | --- |
+| 数据筛选 | 先剔除运行失败，再要求 Q/C/E/P 全部达标 | `best_qualified`：合格集合中的并列最优索引 | 是，`[]` 表示没有可接收的候选 |
+| reward / 偏好比较 | 保留所有评分成功、答案非空的候选，包括不合格候选 | `rating` + `preferred_indices()`：当前集合的并列最优索引 | 没有有效评分时为 `[]`；全部不合格也可以比较 |
+
+比较的前提是**同一原图、同一指令、同一套题目、同一评分配置**。不把不同任务的分数直接混成候选集合；不同任务的题目数量和约束不同，缺口之和也不一定可比。运行/API 失败应重试或剔除，不应当成图片质量低而赋零分。
+
+### A. 数据筛选：怎样得到 best_qualified
+
+`run_one_sample()` 是带出题、候选评分和筛选的完整入口，可使用 Simple 模式：
+
+```python
+from rubric_learning_v10.src.orchestrator.run_one_sample import run_one_sample
+
+sample_result, success, reason = run_one_sample(
+    sample={
+        "uid": "example_001",
+        "instruction": instruction,
+        "src_path": source,
+        "tgt_paths": ["/absolute/path/target_a.png", "/absolute/path/target_b.png"],
+    },
+    auxiliary_root=Path("evaluation_cache") / uuid4().hex,
+    mode="simple",
+    question_engine="my-question-model",
+    question_review_engine="my-review-model",
+    judge_engine="my-answer-model",
+    Q_threshold=6.0, C_threshold=7.0,
+    E_threshold=7.0, P_threshold=7.0,
+)
+if not success:
+    raise RuntimeError(reason)
+best_qualified = sample_result["best_qualified"]
+if not best_qualified:
+    print("无合格目标图：丢弃或继续生成候选")
+else:
+    for index in best_qualified:
+        print("合格并列最优：", sample_result["tgt_paths"][index])
+```
+
+规则按以下顺序执行：
+
+1. 排除有 `error` 或没有逐题答案的候选。
+2. Q：每一道题的分数都必须 ≥ `Q_threshold`。
+3. C：每一道 `correctness=True` 的题都必须 ≥ `C_threshold`。没有 C 题时当前代码的 `all()` 判定为通过。
+4. E/P：各自对应的**每一道题**都必须达到相应阈值，不能只检查均分；没有对应 E 或 P 题时，该层不通过。
+5. 在全部达标的集合中，按下文 E 容差 → P 的偏好规则选优，返回全部平局索引。
+
+**单候选特例**：`run_one_sample()` 在 `len(tgt_paths)==1` 时将 E/P 门槛设为 **8.0**，覆盖传入的 E/P 值；两个及以上候选使用传入值。直接调用 `SimpleJudgeOnePair` 没有这个覆盖规则。Q/C 不受该特例影响。
+
+`best_qualified` 是原 `tgt_paths` 的索引列表，不是分数，不是完整排名，也不是全部合格候选列表。并列项保留输入顺序，排在前面不代表质量更好。`best_tgt_index` / `best_tgt_path` 只是第一项的便捷展示；无合格项时为 `None`。正常完成但无人达标时，`success` 仍为 `True`。
+
+**统一筛选入口**：`dataset_selector.select_candidates(candidate_results, ...)` 接收「原候选索引 → 单候选评估结果」，内部从逐题答案计算 rating 并检查全部 Q/C/E/P 门槛。`run_one_sample()` 把所有候选结果与有效阈值传给它，不再预先丢弃不合格候选。因此 `best` 表示全体评分成功候选中的最优，`best_qualified` 表示全部门槛通过者中的最优，两者可能不同；`best` 非空不能作为接收数据的依据。
+
+旧版 `select_candidates(ratings)` 只检查 Q/C，是遗留接口缺陷。仅有 rating 的 E/P 均分无法恢复各题最低分，因此新接口不再接受四元组输入。已有调用方应改传完整单候选结果；只做 reward 比较时继续使用 `preferred_indices(ratings)`。已有答案可直接离线重算筛选，无须再次请求模型：
+
+```python
+from rubric_learning_v10.src.orchestrator.dataset_selector import select_candidates
+
+# pair_results 与原候选索引对齐，例如 sample_result["results"]。
+# 运行失败的元素可用 None 或含 error 的结果表示。
+single = len(pair_results) == 1
+selection = select_candidates(
+    dict(enumerate(pair_results)),
+    Q_threshold=6.0, C_threshold=7.0,
+    E_threshold=8.0 if single else 7.0,
+    P_threshold=8.0 if single else 7.0,
+)
+best = selection["best"]
+best_qualified = selection["best_qualified"]
+```
+
+`select_candidates()` 本身始终使用显式传入的阈值；示例主动复现 `run_one_sample()` 的单候选规则。如果项目不需要这个特例，直接为 E/P 传固定阈值即可。
+
+### B. reward：保留未达标样本，比较结构化 rating
+
+当前实现提供的是**结构化 reward / 偏好信号**，没有实现 PPO/GRPO 等训练框架，也没有定义一个可直接用于训练的标量 reward。`result["score"]` 不是总分，`result["rating"]` 也不能直接 `sum()` 或直接当作 Python 元组排序；直接元组排序与这里的偏好规则不同。
+
+`RubricAggregator.rating(answers)` 返回：
+
+```text
+((Q_max_gap, Q_sum_gap), C_sum_gap, E, P)
+Q_max_gap = max(max(0, Q_threshold - 每题分数))
+Q_sum_gap = sum(max(0, Q_threshold - 每题分数))
+C_sum_gap = sum(max(0, C_threshold - C题分数))
+E、P = 对应题目均分 / 10；缺少对应题目时为 None
+```
+
+Q/C 缺口越小越好；达到门槛后缺口归零，不因超过 Q/C 门槛继续奖励。E/P 越大越好，比较时按以下层级处理：
+
+1. 按 `(Q_max_gap, Q_sum_gap)` 字典序取最小值：先比较最严重缺口，再比较总缺口。
+2. 若最优候选仍有 Q 缺口（`Q_max_gap > 0`），**立即返回这一层全部平局**，不再比较 C/E/P。
+3. Q 全部通过后，保留 `C_sum_gap` 最小的候选；即使最小 C 缺口仍大于零，当前实现也继续比较 E/P。
+4. 在剩余候选的有效 E 上计算 `epsilon_E = clip(IQR(E), 0.02, 0.10)`，保留 `E >= max(E) - epsilon_E` 的候选。如果存在有效 E，缺失 E 的候选淘汰；全部缺失 E 时跳过该层。
+5. 在 E 近优集合中取 P 最大者；P 缺失按 0 处理，保留全部平局。
+
+因此 E 略低但仍在容差内的候选，可以凭更高 P 胜出。E 容差取决于**经过 Q/C 层之后的当前候选集合**；增加或移除候选可能改变结果。该函数是组内选优器，不是与候选集合无关的两两比较器，也不返回完整排名。
+
+第三方可以复用一次逐题评分，分别生成数据筛选与 reward 结果：
+
+```python
+from rubric_learning_v10.src.orchestrator.preference import preferred_indices
+from rubric_learning_v10.src.orchestrator.rubric_aggregator import RubricAggregator
+
+# pair_results 来自多次 judge.judge_one_pair()，或 sample_result["results"]。
+# 这里不使用 best_qualified 限制候选，不检查图片是否达标。
+agg = RubricAggregator(Q_threshold=6.0, C_threshold=7.0)
+ratings = {
+    index: agg.rating(entry["results"])
+    for index, entry in enumerate(pair_results)
+    if entry and not entry.get("error") and entry.get("results")
+}
+winners = preferred_indices(ratings)
+print("结构化 reward：", ratings)
+print("当前组的并列最优：", winners)
+
+# 仅比较 A/B 时，用只包含这两项的集合；结果只适用于这个二元集合。
+if 0 in ratings and 1 in ratings:
+    pair_winners = preferred_indices({0: ratings[0], 1: ratings[1]})
+    # [0]：A 优；[1]：B 优；[0, 1]：平局。
+    print("A/B 偏好：", pair_winners)
+```
+
+例如，ratings 为 `{0: ((0, 0), 0, 0.90, 0.70), 1: ((0, 0), 0, 0.89, 0.95)}` 时，两项 E 差距在 0.02 的最小容差内，P 更高的候选 1 胜出。若两项都具有相同的正 Q 缺口，则它们会在 Q 层平局，即使 E/P 不同。
+
+需要训练框架的单值 reward 时，应在第三方新增明确的标量映射函数（例如 `reward_adapter.py`），自行约定值域、缺失值、运行失败、平局与组内归一化；这是额外设计，不能宣称等价于当前分层偏好。若将 `winners` 转为 chosen/rejected，记录生成偏好的候选集合及配置；不要把并列最优彼此标成输赢，也不要据此推导未比较候选的完整排序。
+
+### C. 修改/扩展应该改哪里
+
+| 要改的行为 | 文件 / 函数 | 影响范围 |
+| --- | --- | --- |
+| 检查哪些编辑要求、题目文本及其 C/E/P 标记 | `src/orchestrator/atomic_questions_generator.py`、`atomic_questions_type_classifier.py`；由 `atomic_questions_determiner.py` 调度 | 评分依据改变，需要重新出题及评分 |
+| Simple 回答提示词、逐题答案格式或评分描述 | `src/orchestrator/atomic_answers_generator.py` 的 `SimpleAtomicAnswersGenerator` 及所用提示词 | 改变模型输出；Full 也在同文件，注意区分 |
+| Q/C 门槛聚合、E/P 均分、E/P 逐题通过、缺口定义 | `src/orchestrator/rubric_aggregator.py` 的 `cep_aggregate()`、`score()`、`rating()` | 数据筛选和 reward 共用；通常可用已有完整答案重新聚合 |
+| E 的 IQR 容差、Q/C/E/P 比较顺序、缺失值和平局 | `src/orchestrator/preference.py` 的 `compute_epsilon_E()`、`preferred_indices()` | 数据选优和 reward 比较共用；只改一个用途时应另建策略函数 |
+| `best` / `best_qualified` 的候选集合划分与四项门槛应用 | `src/orchestrator/dataset_selector.py` 的 `select_candidates()` | 统一从逐题评分检查 Q/C/E/P，独立调用也不会漏筛 E/P |
+| 完整入口的阈值配置、单候选 E/P=8、候选结果传递 | `src/orchestrator/run_one_sample.py` 的有效阈值及第 4 步 | 直接影响数据入口 `best_qualified`；不改变直接调用 Simple 的阈值 |
+| 对外单对图片接口、返回字段 | `src/orchestrator/judge_one_pair.py` 的 `SimpleJudgeOnePair` | 第三方 import 接口；兼顾已有调用方 |
+| 标量 reward、PPO/GRPO/DPO 对接 | 第三方新增 `reward_adapter.py` / 训练适配层 | 明确定义与现有结构化评分的转换；本仓库没有现成训练适配器 |
+
+改门槛时优先传参数；改比较策略时新增单独策略并显式选择，避免无意改变数据筛选。为规则修改添加离线测试，至少覆盖 Q 未通过、C 未通过、E/P 单题不达标但均分达标、缺失 E/P、平局、单候选及候选集合变化。比较时记录题目、阈值、模型配置、候选集合和代码版本，以便重算和复核。
