@@ -197,6 +197,10 @@ class SplitStagesTest(unittest.TestCase):
             self.assertFalse(passed)
             self.assertEqual(evaluate.call_args.kwargs["existing_question_infos"], self.info["question_infos"])
             self.assertEqual(evaluate.call_args.kwargs["existing_results"], [success])
+            self.assertEqual(evaluate.call_args.kwargs["auxiliary_tools"], [
+                "chroma_change", "overlay_brightness", "canny_overlay",
+                "overlay_color", "diff_heatmap", "canny_black",
+            ])
             self.assertEqual(result["question_review"], self.info["question_review"])
 
     def test_candidate_checkpoint_saves_each_completed_candidate_and_resumes(self):
@@ -211,6 +215,10 @@ class SplitStagesTest(unittest.TestCase):
 
         def evaluate(**kwargs):
             targets = kwargs["sample"]["tgt_paths"]
+            self.assertEqual(kwargs["auxiliary_tools"], [
+                "chroma_change", "overlay_brightness", "canny_overlay",
+                "overlay_color", "diff_heatmap", "canny_black",
+            ])
             calls.append(list(targets))
             if len(targets) == 1 and targets[0].endswith("gen2.png"):
                 attempts["gen2"] += 1

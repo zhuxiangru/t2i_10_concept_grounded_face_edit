@@ -264,7 +264,37 @@ def call_image_edit_refine(
             url = base_url.rstrip("/") + "/" + endpoint.strip("/")
             log.info(f"[{try_time}/{max_retries}] Calling image edit API: {engine}")
 
-            if endpoint.strip("/") == "chat/completions":
+            if endpoint.strip("/") == "v3/images/generations":
+                # Seedream /api/v3/images/generations requires a JSON body.
+                # Sending these fields as multipart form data makes the API
+                # report the misleading error "model name ... cannot be empty".
+                mime = MIME.get(src_path.suffix.lower(), "image/jpeg")
+                payload = {
+                    "model": resolve_model_name(engine),
+                    "prompt": current_instruction,
+                    "image": f"data:{mime};base64,{base64.b64encode(src_bytes).decode('ascii')}",
+                    "size": size,
+                    "response_format": response_format,
+                }
+                response = requests.post(
+                    url, headers={**headers, "Content-Type": "application/json"},
+                    json=payload, timeout=DEFAULT_TIMEOUT,
+                )
+                response.raise_for_status()
+                data_list = response.json().get("data", [])
+                if not data_list:
+                    raise ValueError("Empty data in Seedream response")
+                entry = data_list[0]
+                if "b64_json" in entry:
+                    image_bytes = base64.b64decode(entry["b64_json"])
+                elif "url" in entry:
+                    img_resp = requests.get(entry["url"], timeout=DEFAULT_TIMEOUT)
+                    if img_resp.status_code != 200:
+                        raise RuntimeError(f"Failed to fetch image URL: HTTP {img_resp.status_code}")
+                    image_bytes = img_resp.content
+                else:
+                    raise ValueError(f"No b64_json or url in Seedream response: {entry}")
+            elif endpoint.strip("/") == "chat/completions":
                 # Chat 协议：JSON 输入，实测返回 Markdown 内嵌的 base64 图片。
                 mime = MIME.get(src_path.suffix.lower(), "image/jpeg")
                 image_url = f"data:{mime};base64,{base64.b64encode(src_bytes).decode('ascii')}"

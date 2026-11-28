@@ -179,6 +179,11 @@ class SelectJudge:
             "P_threshold": getattr(args, "P_threshold", 7.0),
             "photo_format": args.photo_format,
             "jpeg_quality": args.jpeg_quality,
+            # 03/04 选图固定使用六张辅助图，不依赖第三方评估接口的默认值。
+            "auxiliary_tools": [
+                "chroma_change", "overlay_brightness", "canny_overlay",
+                "overlay_color", "diff_heatmap", "canny_black",
+            ],
         }
 
         self.auxiliary_root = Path(args.auxiliary_root)

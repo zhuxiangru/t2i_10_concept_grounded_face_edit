@@ -18,8 +18,8 @@ input_dir="${project_dir}/src/dataset_collection/C_image_processing/07_generate_
 cd "${module_dir}" || exit 1
 
 # 调用的模型，在本目录 src/llm_client/model_registry.py 中配置。
-# GENERATOR_ENGINE="${GENERATOR_ENGINE:-gpt-6.1-terra}"
-GENERATOR_ENGINE="${GENERATOR_ENGINE:-qwen3.8-flash}"
+GENERATOR_ENGINE="${GENERATOR_ENGINE:-gpt-6.1-terra}"
+# GENERATOR_ENGINE="${GENERATOR_ENGINE:-qwen3.8-flash}"
 # GENERATOR_ENGINE="${GENERATOR_ENGINE:-deepseek-v4.1-flash}"
 # GENERATOR_ENGINE="${GENERATOR_ENGINE:-deepseek-v4.1-flash-1017}"
 # 可将第三个模型替换为 gemini-3.8-flash：REVIEW_MODELS="gpt-6-sol,MiniMax-M3.1-Flash,gemini-3.8-flash"
