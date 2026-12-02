@@ -22,9 +22,11 @@ bash scripts/generate_report.sh \
 | --- | --- |
 | [运行说明](docs/RUNNING.md) | pico 29 组数据、输入路径和保存结果 |
 | [Forward reviewer 模型对比](docs/FORWARD_REVIEWER_MODEL_BENCHMARK_20261107.md) | 16 条人工标签校准集，以及 2026-11-09 从 06 历史分歧集中抽取的 100 条定向复判对照表 |
-| [Full/Simple 评分错判复核](docs/SCORING_PROMPT_MODEL_COMPARISON_20261201.md) | 以人工 review 为依据，结合 GPT-6-Astra 对 gen1 同一图像候选的逐题复核，检查 Full/Simple 的具体漏判 |
+| [Full/Simple 评分错判复核](docs/SCORING_PROMPT_MODEL_COMPARISON_20261201.md) | 人工缺陷依据、六模型 Simple＋8 图全题表、四种条件提示词修改前后对照与边界 |
 | [提示词更新前人工复核](docs/manual_review.html) | 更新前的四种设置、评审模型票数及逐题回答 |
-| [提示词更新后评分结果](docs/manual_review_latest.html) | 新评分规则下 20 个模型×条件单元格、440 个分数及 Full 原始回答 |
+| [共享指南加强前评分基线](docs/summary.html) | 五模型旧规则，19/20 条件成功，418 个分数；区别于更早的 manual_review |
+| [提示词修改前后逐题对照](docs/comparison.html) | 五模型旧→新分数及本轮回答 |
+| [提示词更新后评分结果](docs/manual_review_latest.html) | 来自 summary_2.html：六模型、24 个条件、528 个分数及 Full 初次回答，未运行语义复审 |
 | [GPT-6-Astra 与人工逐题复核](docs/gpt6_vs_manual_visual_review.html) | gen1 的逐题人工目视判断，以及 GPT-6 对原模型分数的接受/反对理由 |
 | [架构与评分](docs/ARCHITECTURE.md) | 类职责、输入输出契约、Q/C/E/P 与 IQR |
 | [辅助图](docs/AUXILIARY_IMAGES.md) | 六图的含义、边界和 CLI |
@@ -172,7 +174,7 @@ print("相对最优:", reward_paths)
 
 这是推荐用途，不是强制限制。Simple 的分数也能交给 `select_candidates()` 筛数据，Full 的分数也能用于 reward 比较。**Full/Simple 决定是否审查答案；best_qualified/best 决定是否先要求图片合格。** 这两件事分别配置。
 
-Full 和 Simple 的答案提示词现在共用逐题评分指南：先识别题目检查的是要求的变化、明确要求保留的属性，还是画质约束，再按 0-10 分锚点判断。对题目明确要求保留的属性，若确认存在可见且未经允许的变化，最高给 6 分；缺陷应记录在对应题目中，不能用其他方面的成功编辑抵消。两种模式的输出格式及答案审查流程仍按上表区分。提示词位于 `src/orchestrator/atomic_answers_generator.py`，单样本模型分数对比见上方文档链接。
+Full 和 Simple 的答案提示词现在共用逐题评分指南：先识别题目检查的是要求的变化、明确要求保留的属性，还是画质约束，再按 0-10 分锚点判断。对题目明确要求保留的属性，若确认存在可见且未经允许的变化，最高给 6 分；缺陷应记录在对应题目中，不能用其他方面的成功编辑抵消。两种模式的输出格式及答案审查流程仍按上表区分。提示词位于 `src/orchestrator/atomic_answers_generator.py`，单样本逐题对比见上方文档链接；以人工指出的缺陷检查惩罚是否到位，不以均分升降判断准确率。归档重跑仅含初次评分，不能等同完整 Full 审查流程的效果。
 
 两种用途都可以先只生成一次问题，保存后交给回答程序：
 
