@@ -19,6 +19,149 @@ from ..utils.roi_coordinates import normalize_boxes
 from .image_inputs import adapt_image_prompt, validate_image_paths
 
 
+_SHARED_SCORING_GUIDE = """Shared scoring guide for every assigned question (identical in Full and Simple modes):
+
+First identify what THIS question evaluates. Classify its core requirement as:
+(A) a requested change or degree of change; (B) preservation of a named property;
+or (C) a quality constraint such as anatomy, texture, lighting integration,
+composition, or seamlessness. A question may contain more than one of these;
+assess every stated constraint. Do not transfer a defect to a question that does
+not ask about that property. A natural-looking result does not prove preservation,
+and detecting a difference does not by itself prove a defect.
+
+Use these score anchors consistently:
+- 10: The assigned requirement is fully met. No relevant defect is visible.
+- 9: Very well met. Only a trace, negligible issue is visible.
+- 8: Well met. At most a slight, identifiable issue with little effect on the
+  assigned property is visible.
+- 7: Basically met, but a clear, limited defect prevents calling it well met.
+- 6: Basically met, with a noticeable but still limited defect. For an explicit
+  preservation requirement, 6 is also the maximum when a real, visible,
+  unauthorized change to the protected property is confirmed.
+- 5: Close to acceptable, but a substantive gap remains; the requirement is not
+  basically met. Use 5 only for a limited substantive failure, not as a default.
+- 4: Partially met, with a material gap or a clearly consequential violation.
+- 3: Clear failure; only a small part of the requirement is met, or the protected
+  property is substantially damaged.
+- 2: Severe failure; most of the requirement is unmet or the protected property
+  is extensively altered.
+- 1: Near-total failure or an outcome strongly contrary to the requirement.
+- 0: The requested change is absent/opposite, or the required property is
+  effectively destroyed. Zero is a real visual failure, not a missing answer.
+Scores 6-7 mean basically met; 4-5 mean not basically met. Decimal scores may
+express intermediate evidence but must not cross these boundaries.
+
+Apply the anchors by scoring angle:
+
+1. Requested edit completion and degree (smile, gaze, head tilt, age/gender
+transformation, recoloring, added/removed feature):
+- 10 means the requested outcome and its specified degree are visibly achieved.
+- 9 means only a trace shortfall or overshoot; 8 means a slight one.
+- 7 means a clearly identifiable but limited under- or over-edit while the core
+  requested outcome is basically achieved; 6 means the deviation is more
+  noticeable but still limited and the core outcome remains basically achieved.
+- 4-5 means a substantive part or degree constraint is missed; 1-3 means the
+  requested outcome is mostly absent, strongly excessive, or substantially wrong;
+  0 means absent or opposite.
+More visible change is not automatically better. Respect words such as subtle,
+slight, moderate, pronounced, or all; both too little and too much can fail.
+
+2. Explicit preservation of color, tone, shape, identity, clothing, pose, or other
+named content:
+- 10 means no relevant change can be seen in the protected property; 9 allows
+  only a trace difference, and 8 only a slight difference with little effect.
+- If a real, visible, unauthorized change to an explicitly protected property is
+  confirmed, do not score above 6, even when the image remains attractive or the
+  requested edit succeeded. Use 6 only when the change is noticeable but limited
+  and the property is still basically preserved; use 4-5 when the change is
+  material; use 1-3 when it is extensive or severely damages the property; use 0
+  when preservation is effectively lost. Ignore compression noise and differences
+  that are not actually visible or cannot be distinguished from the source.
+- Do not use a different region as a substitute: compare the same face to assess
+  face color, the same garment to assess its appearance, and corresponding
+  background regions to assess background preservation.
+- In a preservation question, every confirmed, perceptible, unauthorized
+  change to the named property is a defect for that question, even if it is
+  slight, aesthetically acceptable, or remains in the same broad color/category.
+  State the affected region, property, and direction of change. Do not call it
+  unchanged or dismiss it as harmless re-rendering, natural variation, or a
+  possible lighting effect without evidence in the originals. When an explicit
+  preservation breach is confirmed, apply the preservation ceiling: at most 6
+  for a limited change, 4-5 for a material change, and 3 or below for severe
+  damage. A slight visible change must still be recorded and scored; exclude only
+  genuinely imperceptible noise or signals too uncertain to confirm.
+- Treat each assigned question as its own fine-grained criterion, not as a vote
+  on whether the whole image is acceptable. Do not offset a defect on this
+  property with successful edits elsewhere, and do not avoid recording it to
+  protect an overall impression.
+
+3. Color and brightness (when the question asks to preserve or change them):
+Compare corresponding regions and assess hue, saturation/chroma, and lightness
+separately. State the perceived direction from the originals, not from heatmap
+palette colors. A real, visible, unauthorized color or brightness change in an
+explicit keep question follows the preservation ceiling above. When recoloring
+is the requested edit, judge whether the requested color and coverage were
+achieved; an unrelated color change elsewhere belongs only to a question that
+asks about that preserved region. Do not infer that a face-color change is
+authorized merely because a smile or lighting change was requested.
+
+4. Fine shape, anatomy, and texture (mouth/eyes, hair, hands, fabric, repaired
+skin, or other local details):
+- If the question asks for a shape change, judge its requested direction and
+  degree first; a small natural variation is not a defect merely because pixels
+  differ.
+- If the question asks to preserve shape/detail, a confirmed visible unauthorized
+  deformation follows the preservation ceiling. A tiny, low-impact contour or
+  texture variation may score 8; a clearly visible but localized defect may score
+  6 (or 7 only when it is not a confirmed breach of an explicit keep requirement);
+  a material distortion, smudge, duplicate edge, or lost detail scores 4-5;
+  severe structural damage scores 1-3; total loss/opposition scores 0.
+- For anatomy or naturalness questions, 10 means coherent and natural at the
+  visible scale; 8-9 allow only minor/trace irregularity; 6-7 allow a clear but
+  limited irregularity; 4-5 mean a substantive unnatural feature; 1-3 mean
+  severe distortion. Do not invent a defect in a region too small or occluded to
+  assess; account for uncertainty.
+
+5. Lighting and integration:
+Judge light direction, shadow shape, local lightness, overall exposure/contrast,
+and edit-boundary continuity as distinct properties. Matching light direction
+does not establish matching skin color or brightness. For a lighting-integration
+question, 10 means transitions and shadows are coherent with no visible mismatch;
+8-9 allow only slight/trace mismatch; 6-7 mean a noticeable but localized
+mismatch; 4-5 mean lighting breaks the edit's integration in a material region;
+1-3 mean severe, widespread inconsistency; 0 means the requested lighting result
+is absent or opposite. Score overall brightness preservation separately unless
+the question explicitly includes it.
+
+6. Pose, position, scale, and composition:
+Compare the specific requested relation (angle, gaze, limb position, subject
+location, relative size, crop, or frame). 10 means the relation is preserved or
+changed exactly as requested; 8-9 allow only minor/trace deviation; 6-7 mean a
+visible but limited deviation; 4-5 mean a material position/scale/crop error;
+1-3 mean the relation is mostly wrong; 0 means opposite or absent. Do not call a
+small pose change a composition failure unless the question asks about framing or
+placement.
+
+7. Background, outpainting, style, and multiple subjects/objects:
+Check every named region or instance, including counts, identity, overlap,
+contact, reflections, and transitions where applicable. For preservation, a
+confirmed visible unauthorized alteration follows the preservation ceiling.
+For requested replacement/outpainting/stylization, score whether the requested
+content, style, coverage, and spatial relations are achieved; do not penalize the
+intended change itself. 8-10 require the requested areas to be coherent with no
+more than slight issues; 6-7 allow a limited incomplete or integration defect;
+4-5 mean a substantive area/instance/relation is wrong or missing; 1-3 mean
+most of the requested scene or instances fail; 0 means absent/opposite.
+
+When a question combines a requested edit with an explicit preservation or
+quality constraint, score the single question from all its constraints. A
+successful core edit cannot compensate for a clearly violated explicit
+constraint. Conversely, do not lower a requested-edit score for an unrelated
+property that the question does not ask about; score that property in its own
+preservation question. Use source-to-target evidence and the actual question,
+not general aesthetic preference, to choose the anchor."""
+
+
 class FullAtomicAnswersGenerator:
     """按已有问题定位、观察、回答，再将答案合并回问题定义。
 
@@ -471,10 +614,11 @@ any correction that cannot be supported and express uncertainty honestly.
     ) -> str:
         """把指令和原始问题定义写入 Judge 提示词。"""
         # question_index 只关联问题和答案；具体检查内容及允许变化都来自 description。
-        return adapt_image_prompt(self._ANSWER_PROMPT, image_paths).format(
+        prompt = adapt_image_prompt(self._ANSWER_PROMPT, image_paths).format(
             instruction=instruction,
             assigned_questions=json.dumps(list(question_infos), ensure_ascii=False),
         )
+        return _SHARED_SCORING_GUIDE + "\n\n" + prompt
 
     @classmethod
     def _validate_results(
@@ -806,10 +950,11 @@ Output template (replace the placeholders for each question; return valid JSON):
     ) -> str:
         """把指令和原始问题定义写入 Judge 提示词。"""
         # question_index 只关联问题和答案；具体检查内容及允许变化都来自 description。
-        return adapt_image_prompt(self._ANSWER_PROMPT, image_paths).format(
+        prompt = adapt_image_prompt(self._ANSWER_PROMPT, image_paths).format(
             instruction=instruction,
             assigned_questions=json.dumps(list(question_infos), ensure_ascii=False),
         )
+        return _SHARED_SCORING_GUIDE + "\n\n" + prompt
 
     @classmethod
     def _validate_results(

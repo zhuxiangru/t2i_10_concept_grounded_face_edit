@@ -71,7 +71,7 @@ import json
 import logging
 import os
 import threading
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import sys as _image_path_sys
 _image_path_sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -81,8 +81,10 @@ import time
 
 try:
     from .candidate_generator import DEFAULT_EDIT_MODELS, EditTargetImageGenerator, extract_instruction, parse_model_pool
+    from .streaming_records import JsonlOffsetIndex, bounded_completed, iter_jsonl
 except ImportError:
     from candidate_generator import DEFAULT_EDIT_MODELS, EditTargetImageGenerator, extract_instruction, parse_model_pool
+    from streaming_records import JsonlOffsetIndex, bounded_completed, iter_jsonl
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s",
                     datefmt="%H:%M:%S")
@@ -274,7 +276,7 @@ def merge_and_deduplicate_uid_dicts(first_class_dict, second_class_dict):
 # 筛选工具函数
 # ---------------------------------------------------------------------------
 
-def filter_records(input_records, min_short_side, min_aesthetic_clip, min_aesthetic_portrait):
+def filter_records(input_records, min_short_side, min_aesthetic_clip, min_aesthetic_portrait, log_stats=True):
     """筛选满足条件的记录
     必须 image_in_taxonomy.in_taxonomy is True；缺失、待检查、错误、失败均筛除。
 
@@ -339,11 +341,12 @@ def filter_records(input_records, min_short_side, min_aesthetic_clip, min_aesthe
             stats["passed"] += 1
             passed_records.append(r)
 
-    log.info("身体可见区域检查未通过/缺失：%d 条", stats["fail_body_visual_region"])
-    log.info("阈值筛选：%d 条通过，%d 条筛掉（人像检测 %d，短边 %d，CLIP美学 %d，分类 %d，肖像判断 %d，VLM美感 %d，forward 判定 %d）",
-             stats["passed"], len(filtered_out_records), stats["fail_human_centric"],
-             stats["fail_short_side"], stats["fail_aesthetic_clip"], stats["fail_in_taxonomy"],
-             stats["fail_is_portrait"], stats["fail_aesthetic_portrait"], stats["fail_forward_verdict"])
+    if log_stats:
+        log.info("身体可见区域检查未通过/缺失：%d 条", stats["fail_body_visual_region"])
+        log.info("阈值筛选：%d 条通过，%d 条筛掉（人像检测 %d，短边 %d，CLIP美学 %d，分类 %d，肖像判断 %d，VLM美感 %d，forward 判定 %d）",
+                 stats["passed"], len(filtered_out_records), stats["fail_human_centric"],
+                 stats["fail_short_side"], stats["fail_aesthetic_clip"], stats["fail_in_taxonomy"],
+                 stats["fail_is_portrait"], stats["fail_aesthetic_portrait"], stats["fail_forward_verdict"])
 
     return passed_records, filtered_out_records, stats
 
@@ -405,8 +408,8 @@ def main():
 
     # 1. 只读取一份正式输出历史；输入逐行处理。
     log.info("读取输出文件已有记录...")
-    merged_output_uid2info_dict = load_jsonl_file_uid2info_map(args.output_file)
-    log.info("输出文件已有 %d 条记录", len(merged_output_uid2info_dict.keys()))
+    history = JsonlOffsetIndex(args.output_file)
+    log.info("输出文件已有 %d 条记录", len(history))
     # 2.2 不再扫描跨 subset 已有记录
     # 07/08 按 uid 处理指令及其生成结果；同一数据集内 uid 不跨 subset 重复，
     # 因此跨 subset 扫描无法复用结果，还会重复加载当前输出和其他 subset 的整条记录，浪费内存。
@@ -414,46 +417,39 @@ def main():
     # 那里的图像复用机制仍有用，不应随 07 一起取消。
     # subset_seen_uid2info_dict = load_subset_seen_uid2info_map(args.output_file, args.output_scan_root)
     # 2.3 逐行拆分交集/差集，避免整体加载输入文件。
-    to_process_records = []
+    pending_path = Path(f"{args.output_file}.pending_{timestamp}.jsonl")
     input_count = complete_count = 0
-    with open(args.input_file, encoding="utf-8") as source, open(out_path_tmp, "w", encoding="utf-8") as target:
-        for line in source:
-            if not line.strip():
-                continue
-            record = json.loads(line)
+    filtered_count = passed_count = 0
+    filter_stats = {}
+    with open(out_path_tmp, "w", encoding="utf-8") as target, pending_path.open("w", encoding="utf-8") as pending:
+        for record in iter_jsonl(args.input_file):
             input_count += 1
             complete, todo = split_has_complete_and_todo(
-                [record], merged_output_uid2info_dict, args.num_gen)
+                [record], history, args.num_gen)
             complete_count += len(complete)
             for item in complete:
                 target.write(json.dumps(item, ensure_ascii=False) + "\n")
-            to_process_records.extend(todo)
+            passed, filtered, stats = filter_records(
+                todo, args.min_short_side, args.min_aesthetic_clip,
+                args.min_aesthetic_portrait, log_stats=False)
+            for key, value in stats.items():
+                filter_stats[key] = filter_stats.get(key, 0) + value
+            filtered_count += len(filtered)
+            passed_count += len(passed)
+            for item in filtered:
+                target.write(json.dumps(item, ensure_ascii=False) + "\n")
+            for item in passed:
+                pending.write(json.dumps(item, ensure_ascii=False) + "\n")
+            if input_count % 10000 == 0:
+                log.info("已扫描 %d 条：复用 %d，筛掉 %d，待生成 %d",
+                         input_count, complete_count, filtered_count, passed_count)
         target.flush()
         os.fsync(target.fileno())
-    log.info("读入 %d 条记录，需要处理 %d 条，复用 %d 条",
-             input_count, len(to_process_records), complete_count)
-
-    # 交集已写出，后续生成不读取历史字典；必须删除两个别名才解除历史引用。
-    del merged_output_uid2info_dict
-
-    # 3. 处理没有见过的数据
-    # 3.1 阈值筛选 —— 不满足的原样写出
-    passed_records, filtered_out_records, filter_stats = filter_records(
-        to_process_records,
-        args.min_short_side,
-        args.min_aesthetic_clip,
-        args.min_aesthetic_portrait,
-    )
-    filtered_count = len(filtered_out_records)
-    passed_count = len(passed_records)
-    # 3.2 【写文件】筛掉的原样写出
-    log.info("写入没有通过筛选的记录 ...")
-    append_new_jsonl_file(out_path_tmp, filtered_out_records)
-    log.info("已写入没有通过筛选的记录 %d 条", len(filtered_out_records))
-
-    # 筛选结果已经写入临时文件；后续只需要保留 passed_records 进行图片生成。
-    del filtered_out_records
-    del to_process_records
+        pending.flush()
+        os.fsync(pending.fileno())
+    log.info("读入 %d 条记录：复用 %d，筛掉 %d，待生成 %d",
+             input_count, complete_count, filtered_count, passed_count)
+    log.info("筛选统计：%s", filter_stats)
 
     # =====================================================================
     # 原子写入：rename 临时文件到最终文件
@@ -475,20 +471,21 @@ def main():
     output_image_dir = Path(args.output_image_dir)
     editor = EditTargetImageGenerator(output_image_dir, args.num_gen, args.models,
                                       args.concurrent_per_worker)
-    log.info("开始处理 %d 条记录...", len(passed_records))
+    log.info("开始处理 %d 条记录...", passed_count)
     # 并发处理差集并逐条追加写入（防止中断丢数据）
     with open(args.output_file, "a", encoding="utf-8") as fout:
         with ThreadPoolExecutor(max_workers=args.workers) as pool:
-            futures = {pool.submit(
-                            editor.process_one_record,
-                            r.get("uid"),
-                            str(resolve_image_path(images_dir, r[args.image_key])),
-                            extract_instruction(r),
-                            r.get("reuse_info", {}).get("pools", {}),
-                        ): r
-                      for r in passed_records}
-            for i, fut in enumerate(as_completed(futures), 1):
-                original_r = futures[fut]
+            def submit_record(r):
+                return pool.submit(
+                    editor.process_one_record,
+                    r.get("uid"),
+                    str(resolve_image_path(images_dir, r[args.image_key])),
+                    extract_instruction(r),
+                    r.get("reuse_info", {}).get("pools", {}),
+                )
+
+            tasks = bounded_completed(iter_jsonl(pending_path), submit_record, args.workers)
+            for i, (fut, original_r) in enumerate(tasks, 1):
                 try:
                     target_image_info = fut.result()
 
@@ -505,14 +502,14 @@ def main():
                             candidate_status = "未达到候选数下限"
 
                         log.info("[%d/%d] %s: %s（%d/%d 张）",
-                                 i, len(passed_records), original_r.get("uid"),
+                                 i, passed_count, original_r.get("uid"),
                                  candidate_status, n_candidates, args.num_gen)
 
                 except Exception as e:
                     with lock:
                         counters["error"] += 1
                         log.error("[%d/%d] %s 处理失败：%s",
-                                  i, len(passed_records), original_r.get("uid"), e)
+                                  i, passed_count, original_r.get("uid"), e)
 
                 with lock:
                     # 【写文件】不论成功失败都写，保证「不删记录」；
@@ -531,6 +528,7 @@ def main():
              complete_count, filtered_count, passed_count)
     if input_count == complete_count + filtered_count + passed_count:
         log.info("输入输出数目匹配")
+        pending_path.unlink()
     else:
         log.info("输入输出数目不匹配！！！")
 

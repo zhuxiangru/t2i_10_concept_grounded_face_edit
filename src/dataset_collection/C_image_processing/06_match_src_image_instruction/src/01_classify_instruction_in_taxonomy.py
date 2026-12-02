@@ -33,7 +33,8 @@ import argparse
 import json
 import logging
 import threading
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
+from .streaming_records import JsonlOffsetIndex, bounded_completed, iter_jsonl
 from pathlib import Path
 import os
 import time
@@ -121,8 +122,9 @@ def split_has_complete_and_todo(input_records, completed_uid2info_dict):
     to_process_records = []
     for r in input_records:
         uid = r["uid"]
-        if uid in completed_uid2info_dict and has_complete_field(completed_uid2info_dict[uid]):
-            has_complete_results.append(completed_uid2info_dict[uid])
+        existing = completed_uid2info_dict.get(uid)
+        if existing is not None and has_complete_field(existing):
+            has_complete_results.append(existing)
         else:
             to_process_records.append(r)
     return has_complete_results, to_process_records
@@ -133,7 +135,7 @@ def split_has_complete_and_todo(input_records, completed_uid2info_dict):
 # ---------------------------------------------------------------------------
 
 
-def filter_records(input_records, min_short_side, min_aesthetic_clip):
+def filter_records(input_records, min_short_side, min_aesthetic_clip, log_stats=True):
     """按阈值筛选记录，返回 (满足条件的列表, 不满足条件的列表, 各类筛除统计)。
     不满足条件的记录原样保留，由调用方直接写出——输入多少条，输出就多少条。
     """
@@ -153,11 +155,12 @@ def filter_records(input_records, min_short_side, min_aesthetic_clip):
         else:
             passed_records.append(r)
 
-    log.info("阈值筛选：读入 %d 条", len(input_records))
-    log.info("  非人像               砍 %6d", filter_stats["non_human"])
-    log.info("  短边 < %-5d         砍 %6d", min_short_side, filter_stats["short_side"])
-    log.info("  CLIP美学 < %-5.2f     砍 %6d", min_aesthetic_clip, filter_stats["aesthetic_clip"])
-    log.info("  保留                 %6d (%.2f%%)", len(passed_records), len(passed_records) / max(len(input_records), 1) * 100)
+    if log_stats:
+        log.info("阈值筛选：读入 %d 条", len(input_records))
+        log.info("  非人像               砍 %6d", filter_stats["non_human"])
+        log.info("  短边 < %-5d         砍 %6d", min_short_side, filter_stats["short_side"])
+        log.info("  CLIP美学 < %-5.2f     砍 %6d", min_aesthetic_clip, filter_stats["aesthetic_clip"])
+        log.info("  保留                 %6d (%.2f%%)", len(passed_records), len(passed_records) / max(len(input_records), 1) * 100)
 
     return passed_records, filtered_out_records, filter_stats
 
@@ -367,6 +370,8 @@ def main():
                     help="扫描根：递归找所有 subset 的 hc_labeled.jsonl，"
                          "按 (图,指令) 跨 subset 去重。不传则不去重")
     args = ap.parse_args()
+    if args.worker < 1 or args.batch_size < 1:
+        ap.error("--worker 和 --batch_size 必须 >= 1")
 
     # =====================================================================
     # 原子写入：先写到临时文件，最后 rename
@@ -388,62 +393,42 @@ def main():
                     needed_uids.add(uid)
     log.info("输入文件包含 %d 个 UID", len(needed_uids))
 
-    # 2. 查找已有的结果，避免多次重复处理
-    # 2.1 读取输出文件已有的记录
-    log.info("读取输出文件已有记录...")
-    existing_output_uid2info_dict = load_jsonl_file_uid2info_map(args.output_file)
-    log.info("输出文件已有 %d 条记录", len(existing_output_uid2info_dict.keys()))
-    # 2.2 读取输出文件跨 subset 去重
-    log.info("读取输出文件跨 subset 已有记录...")
-    # 当前任务不会复用输入之外的 UID，避免跨 subset 的无关完整记录驻留内存。
-    subset_seen_uid2info_dict = load_subset_seen_uid2info_map(
-        args.output_file, args.output_scan_root, needed_uids=needed_uids)
+    # 仅保存当前输入需要的跨 subset UID 位置；扫描顺序和当前输出优先级保持不变。
+    from .streaming_records import MultiFileOffsetIndex
+    history = MultiFileOffsetIndex()
+    if args.output_scan_root:
+        for path in sorted(Path(args.output_scan_root).rglob(Path(args.output_file).name)):
+            history.add(path, needed_uids=needed_uids, accept=lambda r: bool((r.get("classify_info") or {}).get("in_taxonomy")))
+    history.add(args.output_file, needed_uids=needed_uids)
+    log.info("历史索引已有 %d 个 UID", len(history))
     del needed_uids
-    log.info("输出文件跨 subset 已有 %d 条记录", len(subset_seen_uid2info_dict.keys()))
-    # 2.3 合并已有output结果 
-    # 参照 07/03 原地合并；当前输出仍优先于跨 subset 的同 UID 记录。
-    merged_output_uid2info_dict = subset_seen_uid2info_dict
-    merged_output_uid2info_dict.update(existing_output_uid2info_dict)
-    # 2.4 第二遍逐行拆分输入内容和已有结果的交集/差集
-    to_process_records = []
-    input_count = complete_count = 0
-    with open(args.input_file, encoding="utf-8") as source, open(out_path_tmp, "w", encoding="utf-8") as target:
-        for line in source:
-            if not line.strip():
-                continue
-            record = json.loads(line)
+
+    pending_path = Path(f"{args.output_file}.pending_{timestamp}.jsonl")
+    input_count = complete_count = filtered_count = passed_count = 0
+    filter_totals = {}
+    with open(out_path_tmp, "w", encoding="utf-8") as target, pending_path.open("w", encoding="utf-8") as pending:
+        for record in iter_jsonl(args.input_file):
             input_count += 1
-            complete, todo = split_has_complete_and_todo(
-                [record], merged_output_uid2info_dict)
+            complete, todo = split_has_complete_and_todo([record], history)
             complete_count += len(complete)
             for item in complete:
                 target.write(json.dumps(item, ensure_ascii=False) + "\n")
-            to_process_records.extend(todo)
+            passed, filtered, stats = filter_records(todo, args.min_short_side, args.min_aesthetic_clip, log_stats=False)
+            for key, value in stats.items():
+                filter_totals[key] = filter_totals.get(key, 0) + value
+            for item in filtered:
+                target.write(json.dumps(item, ensure_ascii=False) + "\n")
+                filtered_count += 1
+            for item in passed:
+                pending.write(json.dumps(item, ensure_ascii=False) + "\n")
+                passed_count += 1
         target.flush()
         os.fsync(target.fileno())
-    log.info("读入 %d 条记录，需要分类 %d 条，复用 %d 条",
-             input_count, len(to_process_records), complete_count)
-    # 参照 07/03：交集已写入临时文件；后续只使用当前输入的待处理记录。
-    # 此阶段不读取未完成历史进度，无需新增恢复备份；解除全部历史字典别名。
-    del existing_output_uid2info_dict
-    del merged_output_uid2info_dict
-    del subset_seen_uid2info_dict
-
-    # 3. 处理没有见过的数据
-    # 3.1 阈值筛选 —— 不满足条件的原样写出，满足条件的才进入分类流程
-    passed_records, filtered_out_records, filter_stats = filter_records(
-        to_process_records, args.min_short_side,
-        args.min_aesthetic_clip)
-    log.info("阈值筛选：保留 %d 条，筛掉 %d 条", len(passed_records), len(filtered_out_records))
-    # 3.2 【写文件】不满足条件的原样写出
-    log.info("写入没有通过筛选的记录 ... ")
-    append_new_jsonl_file(out_path_tmp, filtered_out_records)
-    log.info("已写入没有通过筛选的记录 %d 条", len(filtered_out_records))
-
-    filtered_count = len(filtered_out_records)
-    # 已筛掉的记录写盘后释放；passed_records 保留后续模型调用需要的记录。
-    del filtered_out_records
-    del to_process_records
+        pending.flush()
+        os.fsync(pending.fileno())
+    log.info("读入 %d 条：复用 %d，筛掉 %d，待分类 %d；筛选统计 %s",
+             input_count, complete_count, filtered_count, passed_count, filter_totals)
+    del history
 
     # =====================================================================
     # 原子写入：rename 临时文件到最终文件
@@ -453,41 +438,40 @@ def main():
     log.info("✓ 完成：%s", args.output_file)
     
     # 3.3 处理 真-差集（边分类边追加写入，防止中途中断丢失数据）
-    batches = [passed_records[i:i + args.batch_size]
-               for i in range(0, len(passed_records), args.batch_size)]
     lock = threading.Lock()
-    log.info("开始处理 %d 条记录...", len(passed_records))
+    log.info("开始处理 %d 条记录...", passed_count)
+    def batches():
+        batch = []
+        for record in iter_jsonl(pending_path):
+            batch.append(record)
+            if len(batch) == args.batch_size:
+                yield batch
+                batch = []
+        if batch:
+            yield batch
+
     with open(args.output_file, "a", encoding="utf-8") as fout:
         with ThreadPoolExecutor(max_workers=args.worker) as pool:
-            futures = {pool.submit(classify_batch, batch, args.engine): batch for batch in batches}
-            for fut in as_completed(futures):
-                original_batch = futures[fut]
+            tasks = bounded_completed(batches(), lambda batch: pool.submit(classify_batch, batch, args.engine), args.worker)
+            for fut, original_batch in tasks:
                 try:
                     processed_chunk = fut.result()
                 except Exception as e:
-                    with lock:
-                        log.error("一批失败（%d 个编辑，本次按原样未分类写入，重跑会重判）：%s: %s", len(original_batch), type(e).__name__, e)
-                        # 【写文件】补救措施-模型崩了时，把这一批原始记录直接原样写进文件，保住总数不丢
-                        for r in original_batch:
-                            fout.write(json.dumps(r, ensure_ascii=False) + "\n")
-                        fout.flush()
-                    continue
-
-                with lock:
-                    # 【写文件】处理完的数据写入
-                    # 新增字段：r["classify_info"]
-                    for r in processed_chunk:
-                        fout.write(json.dumps(r, ensure_ascii=False) + "\n")
-                    fout.flush()
+                    log.error("一批失败（%d 个编辑，原样写入供重跑）：%s: %s", len(original_batch), type(e).__name__, e)
+                    processed_chunk = original_batch
+                for record in processed_chunk:
+                    fout.write(json.dumps(record, ensure_ascii=False) + "\n")
+                fout.flush()
 
     log.info("→ %s", args.output_file)
-    log.info("差集处理完成：%d 条", len(passed_records))
+    log.info("差集处理完成：%d 条", passed_count)
     log.info("总计输入：%d 条", input_count)
     log.info("总计输出：%d 条（交集）+ %d 条（筛掉）+ %d 条（差集）= %d 条",
-             complete_count, filtered_count, len(passed_records),
-             complete_count + filtered_count + len(passed_records))
-    if input_count == complete_count + filtered_count + len(passed_records):
+             complete_count, filtered_count, passed_count,
+             complete_count + filtered_count + passed_count)
+    if input_count == complete_count + filtered_count + passed_count:
         log.info("输入输出数目匹配")
+        pending_path.unlink()
     else:
         log.info("输入输出数目不匹配！！！")
 

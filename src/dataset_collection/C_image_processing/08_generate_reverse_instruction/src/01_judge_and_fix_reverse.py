@@ -77,10 +77,9 @@ reverse_info 结构：
 import argparse
 import json
 import logging
-import threading
 import os
 import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 from pathlib import Path
 import sys as _image_path_sys
 _image_path_sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -1059,42 +1058,66 @@ def main():
     log.info("Fix 模型: %s", args.fix_model)
     log.info("Fix 最大次数: %d", args.max_fix_retries)
 
-    # 1. 读取已有结果；本阶段没有恢复备份文件。
-    log.info("读取输出文件已有记录...")
-    existing_output_uid2info_dict = load_jsonl_file_uid2info_map(args.output_file)
-    log.info("输出文件已有 %d 条记录", len(existing_output_uid2info_dict.keys()))
-    # 2.2 不再扫描跨 subset 已有记录
-    # 08 使用具体指令和图片生成、审查反向指令，并非纯图片判断。
-    # 同一数据集内 uid 不跨 subset 重复，跨 subset UID 扫描无复用收益，且重复加载整条记录浪费内存。
-    # 05 和 06/02 的纯图片判断仍保留按图片引用跨 subset 复用，避免相同图像重复判断。
-    # subset_seen_uid2info_dict = load_subset_seen_uid2info_map(args.output_file, args.output_scan_root)
-    # 2.3 只使用当前 subset 已有输出，不复制额外的合并字典
-    merged_output_uid2info_dict = existing_output_uid2info_dict
-    # 2. 加载输入并按原流程筛选、拆分交集/差集。
-    input_records = load_jsonl_records(args.input_file)
-    log.info("读入 %d 条记录", len(input_records))
-    eligible_records, filtered_out_records, filter_stats = filter_records(
-        input_records, args.min_short_side, args.min_aesthetic_clip,
-        args.min_aesthetic_portrait)
-    input_count = len(input_records)
-    del input_records
-    has_complete_results, to_process_records = split_has_complete_and_todo(
-        eligible_records, merged_output_uid2info_dict)
-    log.info("需要处理 %d 条记录", len(to_process_records))
-    write_new_jsonl_file(out_path_tmp, has_complete_results)
-    complete_count = len(has_complete_results)
-    filtered_count = len(filtered_out_records)
-    # 已完成记录已写入临时文件；后续反向生成只使用当前输入，不再读取历史输出。
-    # 两个历史字典变量引用同一对象，必须同时删除；不新增恢复备份机制。
-    del existing_output_uid2info_dict
-    del merged_output_uid2info_dict
-    del has_complete_results
-    del eligible_records
-    # 3. 处理没有见过的数据
-    passed_records = to_process_records
-    append_new_jsonl_file(out_path_tmp, filtered_out_records)
-    del filtered_out_records
-    del to_process_records
+    # Index only byte offsets: full records and model interactions are too large
+    # to retain in memory for action-sized JSONL files.
+    existing_offsets = {}
+    existing_file = None
+    if Path(args.output_file).exists():
+        existing_file = open(args.output_file, "rb")
+        while True:
+            offset = existing_file.tell()
+            line = existing_file.readline()
+            if not line:
+                break
+            if line.strip():
+                record = json.loads(line)
+                if "uid" in record:
+                    existing_offsets[record["uid"]] = offset
+    log.info("输出文件已有 %d 条记录", len(existing_offsets))
+
+    input_count = complete_count = filtered_count = 0
+    todo_offsets = []
+    filter_stats = None
+    with open(args.input_file, "rb") as fin, open(out_path_tmp, "w", encoding="utf-8") as fout:
+        while True:
+            offset = fin.tell()
+            line = fin.readline()
+            if not line:
+                break
+            if not line.strip():
+                continue
+            record = json.loads(line)
+            input_count += 1
+            eligible, filtered, stats = filter_records(
+                [record], args.min_short_side, args.min_aesthetic_clip,
+                args.min_aesthetic_portrait, log_stats=False)
+            if filter_stats is None:
+                filter_stats = stats
+            else:
+                for key, value in stats.items():
+                    filter_stats[key] += value
+            if filtered:
+                filtered_count += 1
+                fout.write(json.dumps(record, ensure_ascii=False) + "\n")
+                continue
+            previous_offset = existing_offsets.get(record["uid"])
+            if previous_offset is not None:
+                existing_file.seek(previous_offset)
+                previous = json.loads(existing_file.readline())
+                complete, _ = split_has_complete_and_todo([record], {record["uid"]: previous})
+                if complete:
+                    complete_count += 1
+                    fout.write(json.dumps(complete[0], ensure_ascii=False) + "\n")
+                    continue
+            todo_offsets.append(offset)
+        fout.flush()
+    if existing_file is not None:
+        existing_file.close()
+    del existing_offsets
+    log.info("读入 %d 条记录；筛掉 %d，复用 %d，需要处理 %d",
+             input_count, filtered_count, complete_count, len(todo_offsets))
+    if filter_stats:
+        log.info("筛选统计: %s", filter_stats)
 
     # =====================================================================
     # 原子写入：rename 临时文件到最终文件
@@ -1116,14 +1139,42 @@ def main():
         "error": 0,
     }
 
-    lock = threading.Lock()
-
     images_dir = Path(args.input_image_dir)
-    log.info("开始处理 %d 条记录...", len(passed_records))
-    with open(args.output_file, "a", encoding="utf-8") as fout:
+    log.info("开始处理 %d 条记录...", len(todo_offsets))
+    with open(args.input_file, "rb") as fin, open(args.output_file, "a", encoding="utf-8") as fout:
         with ThreadPoolExecutor(max_workers=args.workers) as pool:
             futures = {}
-            for r in passed_records:
+            completed = 0
+
+            def collect_done(done):
+                nonlocal completed
+                for fut in done:
+                    original_r = futures.pop(fut)
+                    completed += 1
+                    try:
+                        reverse_info = fut.result()
+                        original_r["reverse_info"] = reverse_info
+                        summary = reverse_info["summary"]
+                        if summary["reverse_verdict"] == "pass":
+                            if summary["fix_attempts"] == 0:
+                                counters["reverse_pass"] += 1
+                            else:
+                                counters["reverse_fixed"] += 1
+                        else:
+                            counters["reverse_fail"] += 1
+                        log.info("[%d/%d] %s: reverse %s（fix %d 次）",
+                                 completed, len(todo_offsets), original_r.get("uid"),
+                                 summary["reverse_verdict"], summary["fix_attempts"])
+                    except Exception as e:
+                        counters["error"] += 1
+                        log.error("[%d/%d] %s 处理失败：%s",
+                                  completed, len(todo_offsets), original_r.get("uid"), e)
+                    fout.write(json.dumps(original_r, ensure_ascii=False) + "\n")
+                    fout.flush()
+
+            for offset in todo_offsets:
+                fin.seek(offset)
+                r = json.loads(fin.readline())
                 fut = pool.submit(
                     process_one_record,
                     uid=r["uid"],
@@ -1136,50 +1187,21 @@ def main():
                     max_fix_retries=args.max_fix_retries,
                 )
                 futures[fut] = r
-
-            for i, fut in enumerate(as_completed(futures), 1):
-                original_r = futures[fut]
-                try:
-                    reverse_info = fut.result()
-
-                    # 新增字段：r["reverse_info"]
-                    original_r["reverse_info"] = reverse_info
-
-                    # 统计
-                    with lock:
-                        summary = reverse_info["summary"]
-                        if summary["reverse_verdict"] == "pass":
-                            if summary["fix_attempts"] == 0:
-                                counters["reverse_pass"] += 1
-                            else:
-                                counters["reverse_fixed"] += 1
-                        else:
-                            counters["reverse_fail"] += 1
-
-                        log.info("[%d/%d] %s: reverse %s（fix %d 次）",
-                                 i, len(passed_records), original_r.get("uid"),
-                                 summary["reverse_verdict"], summary["fix_attempts"])
-
-                except Exception as e:
-                    with lock:
-                        counters["error"] += 1
-                        log.error("[%d/%d] %s 处理失败：%s",
-                                  i, len(passed_records), original_r.get("uid"), e)
-
-                with lock:
-                    # 【写文件】不论成功失败都写，保证「不删记录」。
-                    # fail 是正常结算；未返回 reverse_info 的记录，续跑时重新处理。
-                    fout.write(json.dumps(original_r, ensure_ascii=False) + "\n")
-                    fout.flush()
+                if len(futures) >= 2 * args.workers:
+                    done, _ = wait(futures, return_when=FIRST_COMPLETED)
+                    collect_done(done)
+            while futures:
+                done, _ = wait(futures, return_when=FIRST_COMPLETED)
+                collect_done(done)
 
     log.info("→ %s", args.output_file)
     log.info("处理完成：reverse 初稿 pass %d，fix 后 pass %d，fix 后仍 fail %d，错误 %d",
              counters["reverse_pass"], counters["reverse_fixed"], counters["reverse_fail"],
              counters["error"])
     log.info("总计写出 %d 条：交集 %d + 筛掉 %d + 差集 %d",
-             complete_count + filtered_count + len(passed_records),
-             complete_count, filtered_count, len(passed_records))
-    if input_count == complete_count + filtered_count + len(passed_records):
+             complete_count + filtered_count + len(todo_offsets),
+             complete_count, filtered_count, len(todo_offsets))
+    if input_count == complete_count + filtered_count + len(todo_offsets):
         log.info("输入输出数目匹配")
     else:
         log.info("输入输出数目不匹配！！！")

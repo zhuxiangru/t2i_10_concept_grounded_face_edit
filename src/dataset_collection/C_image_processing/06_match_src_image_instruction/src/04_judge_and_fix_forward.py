@@ -57,7 +57,8 @@ import copy
 import json
 import logging
 import threading
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
+from .streaming_records import JsonlOffsetIndex, bounded_completed, iter_jsonl
 from pathlib import Path
 import sys as _image_path_sys
 _image_path_sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -278,9 +279,10 @@ def split_has_complete_and_todo(input_records, completed_uid2info_dict, uid_key=
     to_process_records = []
     for r in input_records:
         uid = r[uid_key]
-        if uid in completed_uid2info_dict and has_complete_field(completed_uid2info_dict[uid]):
+        existing = completed_uid2info_dict.get(uid)
+        if existing is not None and has_complete_field(existing):
             # 已有且完整，直接复用输出中的整条记录，不重复 review/fix。
-            has_complete_results.append(completed_uid2info_dict[uid])
+            has_complete_results.append(existing)
         else:
             # 需要处理（输出中不存在，或 forward_info 尚未完整），使用输入记录。
             to_process_records.append(r)
@@ -952,6 +954,8 @@ def main():
     ap.add_argument("--workers", type=int, default=4,
                     help="并发线程数。IO 密集型，4-8 合适；太高容易触发 429")
     args = ap.parse_args()
+    if args.workers < 1:
+        ap.error("--workers 必须 >= 1")
 
     # =====================================================================
     # 原子写入：先写到临时文件，最后 rename
@@ -972,53 +976,34 @@ def main():
     log.info("Fix 模型: %s", args.fix_model)
     log.info("Fix 最大次数: %d", args.max_fix_retries)
 
-    # 1. 读取已有结果；输入文件逐行处理。
-    log.info("读取输出文件已有记录...")
-    merged_output_uid2info_dict = load_jsonl_file_uid2info_map(args.output_file)
-    log.info("输出文件已有 %d 条记录", len(merged_output_uid2info_dict.keys()))
-    # 2.2 不再扫描跨 subset 已有记录
-    # 本阶段审查和修正具体指令，并非只判断图片；同图不同指令不能直接复用。
-    # 同一数据集内 uid 不跨 subset 重复，跨 subset UID 扫描没有复用收益，还会浪费内存。
-    # 05 和 06/02 的纯图片判断仍保留按图片引用跨 subset 复用，避免相同图像重复判断。
-    # subset_seen_uid2info_dict = load_subset_seen_uid2info_map(args.output_file, args.output_scan_root)
-    # 2. 逐行拆分交集和差集，避免整体加载输入文件。
-    to_process_records = []
-    input_count = complete_count = 0
-    with open(args.input_file, encoding="utf-8") as source, open(out_path_tmp, "w", encoding="utf-8") as target:
-        for line in source:
-            if not line.strip():
-                continue
-            record = json.loads(line)
+    history = JsonlOffsetIndex(args.output_file) if Path(args.output_file).exists() else {}
+    log.info("输出文件已有 %d 条记录", len(history))
+    pending_path = Path(f"{args.output_file}.pending_{timestamp}.jsonl")
+    input_count = complete_count = filtered_count = passed_count = 0
+    filter_totals = {}
+    with open(out_path_tmp, "w", encoding="utf-8") as target, pending_path.open("w", encoding="utf-8") as pending:
+        for record in iter_jsonl(args.input_file):
             input_count += 1
-            complete, todo = split_has_complete_and_todo(
-                [record], merged_output_uid2info_dict)
+            complete, todo = split_has_complete_and_todo([record], history)
             complete_count += len(complete)
             for item in complete:
                 target.write(json.dumps(item, ensure_ascii=False) + "\n")
-            to_process_records.extend(todo)
+            passed, filtered, stats = filter_records(todo, args.min_short_side, args.min_aesthetic_clip, args.min_aesthetic_portrait, log_stats=False)
+            for key, value in stats.items():
+                filter_totals[key] = filter_totals.get(key, 0) + value
+            for item in filtered:
+                target.write(json.dumps(item, ensure_ascii=False) + "\n")
+                filtered_count += 1
+            for item in passed:
+                pending.write(json.dumps(item, ensure_ascii=False) + "\n")
+                passed_count += 1
         target.flush()
         os.fsync(target.fileno())
-    log.info("读入 %d 条记录，需要处理 %d 条，复用 %d 条",
-             input_count, len(to_process_records), complete_count)
-    del merged_output_uid2info_dict
-
-    # 3. 处理没有见过的数据
-    # 3.1 阈值筛选 —— 不满足条件的原样写出，满足条件的进入 review/fix 流程
-    passed_records, filtered_out_records, filter_stats = filter_records(
-        to_process_records,
-        args.min_short_side,
-        args.min_aesthetic_clip,
-        args.min_aesthetic_portrait,
-    )
-    # 3.2 【写文件】不满足筛选条件的原样写出
-    log.info("写入没有通过筛选的记录 ...")
-    append_new_jsonl_file(out_path_tmp, filtered_out_records)
-    log.info("已写入没有通过筛选的记录 %d 条", len(filtered_out_records))
-
-    filtered_count = len(filtered_out_records)
-    # 已筛掉的记录写盘后释放；passed_records 保留后续模型调用需要的记录。
-    del filtered_out_records
-    del to_process_records
+        pending.flush()
+        os.fsync(pending.fileno())
+    log.info("读入 %d 条：复用 %d，筛掉 %d，待处理 %d；筛选统计 %s",
+             input_count, complete_count, filtered_count, passed_count, filter_totals)
+    del history
 
     # =====================================================================
     # 原子写入：rename 临时文件到最终文件
@@ -1038,64 +1023,49 @@ def main():
     lock = threading.Lock()
 
     images_dir = Path(args.input_image_dir)
-    log.info("开始处理 %d 条记录...", len(passed_records))
+    log.info("开始处理 %d 条记录...", passed_count)
     with open(args.output_file, "a", encoding="utf-8") as fout:
         with ThreadPoolExecutor(max_workers=args.workers) as pool:
-            futures = {pool.submit(
-                            process_one_record,
-                            r.get("uid"),
-                            r["instructions"],
-                            r["classify_info"]["categories"],
-                            resolve_image_path(images_dir, r[args.image_key]),
-                            review_models, args.fix_model,
-                            args.max_fix_retries): r
-                      for r in passed_records}
-            for i, fut in enumerate(as_completed(futures), 1):
-                original_r = futures[fut]
+            def submit_record(record):
+                return pool.submit(
+                    process_one_record, record.get("uid"), record["instructions"],
+                    record["classify_info"]["categories"],
+                    resolve_image_path(images_dir, record[args.image_key]),
+                    review_models, args.fix_model, args.max_fix_retries)
+            tasks = bounded_completed(iter_jsonl(pending_path), submit_record, args.workers)
+            for i, (fut, original_r) in enumerate(tasks, 1):
                 try:
                     forward_info = fut.result()
-
-                    # 新增字段：r["forward_info"]
                     original_r["forward_info"] = forward_info
-
-                    # 统计
-                    with lock:
-                        summary = forward_info["summary"]
-                        if summary["forward_verdict"] == "pass":
-                            if summary["fix_attempts"] == 0:
-                                counters["forward_pass"] += 1
-                            else:
-                                counters["forward_fixed"] += 1
-                        elif summary["forward_verdict"] == "drop":
-                            counters["forward_drop"] += 1
+                    summary = forward_info["summary"]
+                    if summary["forward_verdict"] == "pass":
+                        if summary["fix_attempts"] == 0:
+                            counters["forward_pass"] += 1
                         else:
-                            counters["forward_fail"] += 1
-
-                        log.info("[%d/%d] %s: forward %s（fix %d 次）",
-                                 i, len(passed_records), original_r.get("uid"),
-                                 summary["forward_verdict"], summary["fix_attempts"])
-
+                            counters["forward_fixed"] += 1
+                    elif summary["forward_verdict"] == "drop":
+                        counters["forward_drop"] += 1
+                    else:
+                        counters["forward_fail"] += 1
+                    log.info("[%d/%d] %s: forward %s（fix %d 次）",
+                             i, passed_count, original_r.get("uid"),
+                             summary["forward_verdict"], summary["fix_attempts"])
                 except Exception as e:
-                    with lock:
-                        counters["error"] += 1
-                        log.error("[%d/%d] %s 处理失败：%s",
-                                  i, len(passed_records), original_r.get("uid"), e)
-
-                with lock:
-                    # 【写文件】不论成功失败都写，保证「不删记录」；
-                    # 失败的记录没有 forward_info，续跑时 has_complete_field 会把它打回差集重新处理
-                    fout.write(json.dumps(original_r, ensure_ascii=False) + "\n")
-                    fout.flush()
+                    counters["error"] += 1
+                    log.error("[%d/%d] %s 处理失败：%s", i, passed_count, original_r.get("uid"), e)
+                fout.write(json.dumps(original_r, ensure_ascii=False) + "\n")
+                fout.flush()
 
     log.info("→ %s", args.output_file)
     log.info("处理完成：forward 原本就 pass %d，fix 后 pass %d，drop %d，fix 后仍 fail %d，错误 %d",
              counters["forward_pass"], counters["forward_fixed"], counters["forward_drop"],
              counters["forward_fail"], counters["error"])
     log.info("总计写出 %d 条：交集 %d + 筛掉 %d + 差集 %d",
-             complete_count + filtered_count + len(passed_records),
-             complete_count, filtered_count, len(passed_records))
-    if input_count == complete_count + filtered_count + len(passed_records):
+             complete_count + filtered_count + passed_count,
+             complete_count, filtered_count, passed_count)
+    if input_count == complete_count + filtered_count + passed_count:
         log.info("输入输出数目匹配")
+        pending_path.unlink()
     else:
         log.info("输入输出数目不匹配！！！")
 

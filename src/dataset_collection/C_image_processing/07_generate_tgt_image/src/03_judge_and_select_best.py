@@ -108,7 +108,7 @@ import json
 import logging
 import os
 import threading
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import sys as _image_path_sys
 _image_path_sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -118,8 +118,21 @@ import time
 
 try:
     from .candidate_evaluator import CandidateCheckpoint, SelectJudge, extract_candidates, extract_instruction
+    from .streaming_records import JsonlOffsetIndex, bounded_completed, iter_jsonl
 except ImportError:
     from candidate_evaluator import CandidateCheckpoint, SelectJudge, extract_candidates, extract_instruction
+    from streaming_records import JsonlOffsetIndex, bounded_completed, iter_jsonl
+
+
+class QuestionInfoIndex:
+    """Expose the question field with the same get interface as a dict."""
+
+    def __init__(self, path):
+        self.index = JsonlOffsetIndex(path)
+
+    def get(self, uid, default=None):
+        record = self.index.get(uid)
+        return record.get("question_generation_info", default) if record else default
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s",
                     datefmt="%H:%M:%S")
@@ -531,25 +544,21 @@ def main():
     # 先在磁盘上合并正式输出和恢复备份；正式输出优先。
     # 后续内存中只保留这一份合并结果。
     input_count = complete_count = filtered_count = 0
-    passed_records = []
-    previous_info_by_uid = {}
-    question_info_by_uid = load_question_info_map(args.questions_file) if args.questions_file else None
+    question_info_by_uid = QuestionInfoIndex(args.questions_file) if args.questions_file else None
     filter_totals = {}
-    records = completed = todo = passed = filtered = []
+    pending_path = Path(f"{args.output_file}.pending_{timestamp}.jsonl")
     log.info("合并正式输出与恢复备份：正式输出优先")
     merge_history_files(args.output_file, history_backup_path, history_backup_tmp_path)
     os.replace(str(history_backup_tmp_path), str(history_backup_path))
-    history = load_jsonl_file_uid2info_map(history_backup_path)
+    history = JsonlOffsetIndex(history_backup_path)
     log.info("合并历史已有 %d 个 UID", len(history))
 
-    with open(args.input_file, encoding="utf-8") as source, open(out_path_tmp, "w", encoding="utf-8") as target:
-        for line in source:
-            if not line.strip():
-                continue
-            records = [json.loads(line)]
+    passed_count = 0
+    with open(out_path_tmp, "w", encoding="utf-8") as target, pending_path.open("w", encoding="utf-8") as pending:
+        for record in iter_jsonl(args.input_file):
             input_count += 1
             completed, todo = split_has_complete_and_todo(
-                records, history, E_threshold=args.E_threshold, P_threshold=args.P_threshold)
+                [record], history, E_threshold=args.E_threshold, P_threshold=args.P_threshold)
             complete_count += len(completed)
             passed, filtered, stats = filter_records(
                 todo, args.min_short_side, args.min_aesthetic_clip, args.min_aesthetic_portrait,
@@ -559,22 +568,20 @@ def main():
             filtered_count += len(filtered)
             for record in completed + filtered:
                 target.write(json.dumps(record, ensure_ascii=False) + "\n")
-            for record in passed:
-                uid = record.get("uid")
-                previous = history.get(uid) or {}
-                previous_info_by_uid[uid] = previous.get("select_edited_image_info") or {}
-            passed_records.extend(passed)
+            for item in passed:
+                pending.write(json.dumps(item, ensure_ascii=False) + "\n")
+                passed_count += 1
+            if input_count % 10000 == 0:
+                log.info("已扫描 %d 条：复用 %d，筛掉 %d，待评估 %d",
+                         input_count, complete_count, filtered_count, passed_count)
         target.flush()
         os.fsync(target.fileno())
-    passed_count = len(passed_records)
+        pending.flush()
+        os.fsync(pending.fileno())
     log.info("读入 %d 条记录：复用 %d，筛掉 %d，待评估 %d",
              input_count, complete_count, filtered_count, passed_count)
     log.info("筛选统计：%s", filter_totals)
     del question_info_by_uid
-    # 清理最后一批局部变量，避免保留已写出的完整历史。
-    del records, completed, todo, passed, filtered
-    # 待评估项所需的历史评分已保存到 previous_info_by_uid；释放其余完整历史。
-    del history
 
     # =====================================================================
     # 原子写入：rename 临时文件到最终文件
@@ -601,19 +608,19 @@ def main():
     # 文件名固定跟随 output_file，所以用相同参数续跑会自动读回上次已完成的候选分数。
     candidate_checkpoint = CandidateCheckpoint(args.output_file + ".candidate_checkpoint.jsonl")
     log.info("逐候选 checkpoint: %s", candidate_checkpoint.path)
-    log.info("开始处理 %d 条记录...", len(passed_records))
+    log.info("开始处理 %d 条记录...", passed_count)
     # 并发处理差集并逐条追加写入（防止中断丢数据）
     with open(args.output_file, "a", encoding="utf-8") as fout:
         with ThreadPoolExecutor(max_workers=args.workers) as pool:
-            futures = {}
-            for r in passed_records:
-                previous_info = dict(previous_info_by_uid.get(r.get("uid")) or {})
+            def submit_record(r):
+                previous = history.get(r.get("uid")) or {}
+                previous_info = dict(previous.get("select_edited_image_info") or {})
                 if "question_generation_info" in r:
                     previous_info["question_generation_info"] = r["question_generation_info"]
                 # 异常返回前也保留已加载的题目和历史答案。
                 r["select_edited_image_info"] = previous_info
 
-                fut = pool.submit(
+                return pool.submit(
                     evaluator.judge_and_select,
                     uid=r["uid"],
                     src_image_path=str(resolve_image_path(images_dir, r[args.image_key])),
@@ -623,10 +630,8 @@ def main():
                     # 每个 worker 共用同一 checkpoint 对象；对象内部加锁，避免并发追加互相覆盖。
                     checkpoint=candidate_checkpoint,
                 )
-                futures[fut] = r
-
-            for i, fut in enumerate(as_completed(futures), 1):
-                original_r = futures[fut]
+            tasks = bounded_completed(iter_jsonl(pending_path), submit_record, args.workers)
+            for i, (fut, original_r) in enumerate(tasks, 1):
                 try:
                     select_edited_image_info, passed, reason = fut.result()
                     if original_r.get("uid"):
@@ -639,17 +644,17 @@ def main():
                         status = select_edited_image_info["status"]
                         counters[status] += 1
                         log.info("[%d/%d] %s: %s（候选 %d 张）",
-                                 i, len(passed_records), original_r.get("uid"),
+                                 i, passed_count, original_r.get("uid"),
                                  status, len(select_edited_image_info["judged_candidates"]))
                         if not passed:
                             log.error("[%d/%d] %s 评估失败：%s",
-                                      i, len(passed_records), original_r.get("uid"), reason)
+                                      i, passed_count, original_r.get("uid"), reason)
 
                 except Exception as e:
                     with lock:
                         counters["error"] += 1
                         log.error("[%d/%d] %s 处理失败：%s",
-                                  i, len(passed_records), original_r.get("uid"), e)
+                                  i, passed_count, original_r.get("uid"), e)
 
                 with lock:
                     # 【写文件】不论成功失败都写，保证「不删记录」；
@@ -679,6 +684,7 @@ def main():
     if input_count == n_written:
         log.info("输入输出数目匹配")
         history_backup_path.unlink()
+        pending_path.unlink()
         log.info("已清理恢复备份：%s", history_backup_path)
     else:
         log.error("输入输出数目不匹配，保留恢复备份：%s", history_backup_path)

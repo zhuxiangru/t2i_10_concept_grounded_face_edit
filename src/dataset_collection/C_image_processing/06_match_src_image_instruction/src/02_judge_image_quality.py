@@ -34,8 +34,8 @@ import argparse
 import copy
 import json
 import logging
-import threading
-from concurrent.futures import ThreadPoolExecutor, as_completed
+import sqlite3
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import sys as _image_path_sys
 _image_path_sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
@@ -45,6 +45,7 @@ import time
 
 from .llm_client.llm_client import call_mllm_refine
 from .taxonomy import JUDGE_IMAGE_QUALITY_PROMPT
+from .streaming_records import MultiFileOffsetIndex, bounded_completed, iter_jsonl
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s",
                     datefmt="%H:%M:%S")
@@ -137,9 +138,10 @@ def split_has_complete_and_todo(input_records, completed_uid2info_dict, imagepat
         uid = r[uid_key]
         image_path = r[image_path_key]
         
-        if uid in completed_uid2info_dict and has_complete_field(completed_uid2info_dict[uid]):
+        existing = completed_uid2info_dict.get(uid)
+        if existing is not None and has_complete_field(existing):
             # 已有的完整记录，本身就是从盘里读出来的，也建议 copy 一下避免污染源字典
-            has_complete_results.append(completed_uid2info_dict[uid])
+            has_complete_results.append(existing)
 
         # 一张图可能被多条记录使用
         # 和01，03，04不一样的是，这里只判断图片本身，而不判断编辑指令。所以需要去重，不能只依靠uid。
@@ -161,7 +163,7 @@ def split_has_complete_and_todo(input_records, completed_uid2info_dict, imagepat
 # 筛选工具函数
 # ---------------------------------------------------------------------------
 
-def filter_records(input_records, min_short_side, min_aesthetic_clip):
+def filter_records(input_records, min_short_side, min_aesthetic_clip, log_stats=True):
     """按阈值筛选记录，返回 (满足条件的列表, 不满足条件的列表, 各类筛除统计)。
     不满足条件的记录原样保留，由调用方直接写出——输入多少条，输出就多少条。
 
@@ -187,13 +189,14 @@ def filter_records(input_records, min_short_side, min_aesthetic_clip):
         else:
             passed_records.append(r)
 
-    log.info("阈值筛选：读入 %d 条", len(input_records))
-    log.info("  非人像               砍 %6d", filter_stats["non_human"])
-    log.info("  短边 < %-5d         砍 %6d", min_short_side, filter_stats["short_side"])
-    log.info("  CLIP美学 < %-5.2f     砍 %6d", min_aesthetic_clip, filter_stats["aesthetic_clip"])
-    log.info("  不在taxonomy体系内     砍 %6d", filter_stats["not_in_taxonomy"])
-    log.info("  保留                 %6d (%.2f%%)", len(passed_records),
-             len(passed_records) / max(len(input_records), 1) * 100)
+    if log_stats:
+        log.info("阈值筛选：读入 %d 条", len(input_records))
+        log.info("  非人像               砍 %6d", filter_stats["non_human"])
+        log.info("  短边 < %-5d         砍 %6d", min_short_side, filter_stats["short_side"])
+        log.info("  CLIP美学 < %-5.2f     砍 %6d", min_aesthetic_clip, filter_stats["aesthetic_clip"])
+        log.info("  不在taxonomy体系内     砍 %6d", filter_stats["not_in_taxonomy"])
+        log.info("  保留                 %6d (%.2f%%)", len(passed_records),
+                 len(passed_records) / max(len(input_records), 1) * 100)
 
     return passed_records, filtered_out_records, filter_stats
 
@@ -270,7 +273,7 @@ def load_subset_seen_imagepath2info(own_path, scan_root, image_key="real_image_r
             img_path = r.get(image_key)
             if needed_images is not None and img_path not in needed_images:
                 continue
-            if img_path and "real_image_ref_portrait_info" in r and img_path not in imageid2info_dict:
+            if img_path and has_complete_field(r) and img_path not in imageid2info_dict:
                 imageid2info_dict[img_path] = {"real_image_ref_portrait_info": r["real_image_ref_portrait_info"]}
         log.info("  读 %s（图级缓存累计 %d 张）", p, len(imageid2info_dict))
 
@@ -280,7 +283,7 @@ def load_subset_seen_imagepath2info(own_path, scan_root, image_key="real_image_r
             img_path = r.get(image_key)
             if needed_images is not None and img_path not in needed_images:
                 continue
-            if img_path and "real_image_ref_portrait_info" in r:
+            if img_path and has_complete_field(r):
                 imageid2info_dict[img_path] = {"real_image_ref_portrait_info": r["real_image_ref_portrait_info"]}
         log.info("  读自己 %s（覆盖优先，图级缓存累计 %d 张，新增 %d 张）",
                  own, len(imageid2info_dict), len(imageid2info_dict) - n_before)
@@ -397,6 +400,9 @@ def main():
     log.info("临时输出文件: %s", out_path_tmp)
     log.info("最终输出文件: %s", args.output_file)
 
+    if args.worker < 1:
+        ap.error("--worker 必须 >= 1")
+
     # 1. 第一遍只收集 UID 和图片路径，保留图片级缓存的去重能力。
     needed_uids = set()
     needed_images = set()
@@ -405,134 +411,145 @@ def main():
             if not line.strip():
                 continue
             record = json.loads(line)
-            if record.get("uid"):
-                needed_uids.add(record["uid"])
+            if record.get(args.uid_key):
+                needed_uids.add(record[args.uid_key])
             if record.get(args.image_key):
                 needed_images.add(record[args.image_key])
     log.info("输入文件包含 %d 个 UID、%d 张图片", len(needed_uids), len(needed_images))
 
-    # 2. 查找已有的结果，避免多次重复处理
-    # 2.1 读取输出文件已有的记录
-    log.info("读取输出文件已有记录...")
-    existing_output_uid2info_dict = load_jsonl_file_uid2info_map(args.output_file)
-    log.info("输出文件已有 %d 条记录", len(existing_output_uid2info_dict.keys()))
-    # 2.2 读取跨 subset 已有记录
-    log.info("读取输出文件跨 subset 已有记录...")
-    # 按 UID 复用无需保留输入之外的记录；这不会缩小按图片跨 subset 查找的范围。
-    subset_seen_uid2info_dict = load_subset_seen_uid2info_map(
-        args.output_file, args.output_scan_root, needed_uids=needed_uids)
-    del needed_uids
-    log.info("输出文件跨 subset 已有 %d 条记录", len(subset_seen_uid2info_dict.keys()))
-    # 2.3 构建图级判定映射（扫描所有 subset 已有输出）
+    # UID 快速通道仍保留原先语义；图像缓存单独按 real_image_ref 查找。
+    # 外部 subset 按路径顺序扫描，当前 subset 最后加入，保持当前输出优先。
+    uid_history = MultiFileOffsetIndex()
+    own_path = Path(args.output_file).resolve()
+    for path in sorted(Path(args.output_scan_root).rglob(own_path.name)):
+        if path.resolve() == own_path:
+            continue
+        uid_history.add(path, needed_uids=needed_uids,
+                        accept=lambda row: bool((row.get("classify_info") or {}).get("in_taxonomy")))
+    uid_history.add(args.output_file, needed_uids=needed_uids)
+    log.info("UID 历史索引已有 %d 条", len(uid_history))
+
     log.info("构建图级判定映射（扫描 %s）...", args.output_scan_root)
-    imagepath2info_dict = load_subset_seen_imagepath2info(
+    image_cache = load_subset_seen_imagepath2info(
         args.output_file, args.output_scan_root, args.image_key, needed_images=needed_images)
-    del needed_images
-    log.info("图级判定映射：已有 %d 张", len(imagepath2info_dict))
-    # 2.4 合并已有 output 结果
-    # 参照 07/03 原地合并，当前输出仍覆盖跨 subset 的同 UID 记录。
-    merged_output_uid2info_dict = subset_seen_uid2info_dict
-    merged_output_uid2info_dict.update(existing_output_uid2info_dict)
-    # 2.5 第二遍逐行拆分交集和差集（图片级缓存仍参与复用）。
-    to_process_records = []
-    input_count = complete_count = 0
-    with open(args.input_file, encoding="utf-8") as source, open(out_path_tmp, "w", encoding="utf-8") as target:
-        for line in source:
-            if not line.strip():
-                continue
-            record = json.loads(line)
+    log.info("图级判定映射：已有 %d 张", len(image_cache))
+    del needed_uids, needed_images
+
+    pending_db_path = Path(f"{args.output_file}.pending_{timestamp}.sqlite3")
+    if pending_db_path.exists():
+        pending_db_path.unlink()
+    db = sqlite3.connect(pending_db_path)
+    db.execute("CREATE TABLE jobs (image_key TEXT PRIMARY KEY, image_ref TEXT NOT NULL, representative TEXT NOT NULL)")
+    db.execute("CREATE TABLE records (image_key TEXT NOT NULL, record_json TEXT NOT NULL)")
+    db.execute("CREATE INDEX records_by_image ON records(image_key)")
+
+    input_count = complete_count = filtered_count = pending_count = 0
+    filter_totals = {}
+    with open(out_path_tmp, "w", encoding="utf-8") as target:
+        for record in iter_jsonl(args.input_file):
             input_count += 1
             complete, todo = split_has_complete_and_todo(
-                [record], merged_output_uid2info_dict, imagepath2info_dict)
-            complete_count += len(complete)
+                [record], uid_history, image_cache, args.uid_key, args.image_key)
             for item in complete:
                 target.write(json.dumps(item, ensure_ascii=False) + "\n")
-            to_process_records.extend(todo)
+                complete_count += 1
+            if not todo:
+                continue
+
+            passed, filtered, stats = filter_records(
+                todo, args.min_short_side, args.min_aesthetic_clip, log_stats=False)
+            for key, value in stats.items():
+                filter_totals[key] = filter_totals.get(key, 0) + value
+            for item in filtered:
+                target.write(json.dumps(item, ensure_ascii=False) + "\n")
+                filtered_count += 1
+            for item in passed:
+                image_ref = item[args.image_key]
+                image_key = json.dumps(image_ref, ensure_ascii=False, sort_keys=True)
+                record_json = json.dumps(item, ensure_ascii=False)
+                db.execute("INSERT INTO records VALUES (?, ?)", (image_key, record_json))
+                db.execute("INSERT OR IGNORE INTO jobs VALUES (?, ?, ?)",
+                           (image_key, json.dumps(image_ref, ensure_ascii=False), record_json))
+                pending_count += 1
+            if input_count % 10000 == 0:
+                log.info("已扫描 %d 条：UID/图级复用 %d，筛掉 %d，待判记录 %d，待判唯一图 %d",
+                         input_count, complete_count, filtered_count, pending_count,
+                         db.execute("SELECT COUNT(*) FROM jobs").fetchone()[0])
         target.flush()
         os.fsync(target.fileno())
-    log.info("读入 %d 条记录，需要处理 %d 条，复用 %d 条",
-             input_count, len(to_process_records), complete_count)
-    # UID/图片缓存只在拆分交集时使用；复用结果已写盘后释放全部缓存别名。
-    # 图片跨 subset 复用已完成，后续模型调用只处理未命中的当前输入记录。
-    del imagepath2info_dict
-    del existing_output_uid2info_dict
-    del subset_seen_uid2info_dict
-    del merged_output_uid2info_dict
+    db.commit()
+    unique_image_count = db.execute("SELECT COUNT(*) FROM jobs").fetchone()[0]
+    log.info("读入 %d 条：UID/图级复用 %d，筛掉 %d，待判记录 %d，待判唯一图 %d；筛选统计 %s",
+             input_count, complete_count, filtered_count, pending_count,
+             unique_image_count, filter_totals)
+    del uid_history, image_cache
 
-    # 3. 处理没有见过的数据
-    # 3.1 阈值筛选 —— 不满足条件的原样写出，满足条件的才进入判图流程
-    passed_records, filtered_out_records, filter_stats = filter_records(
-        to_process_records, args.min_short_side, args.min_aesthetic_clip)
-    log.info("阈值筛选：保留 %d 条，筛掉 %d 条", len(passed_records), len(filtered_out_records))
-    # 3.2 【写文件】不满足条件的原样写出
-    log.info("写入没有通过筛选的记录 ...")
-    append_new_jsonl_file(out_path_tmp, filtered_out_records)
-    log.info("已写入没有通过筛选的记录 %d 条", len(filtered_out_records))
-
-    filtered_count = len(filtered_out_records)
-    # 筛掉的记录已写入临时文件，后续只保留实际要判图的 passed_records。
-    del filtered_out_records
-    del to_process_records
-
-    # =====================================================================
-    # 原子写入：rename 临时文件到最终文件
-    # =====================================================================
-    log.info("正在将临时文件重命名为最终文件...")
     os.replace(str(out_path_tmp), args.output_file)
-    log.info("✓ 完成：%s", args.output_file)
-    
-    # 3.3 处理真-差集：按图去重，边判边追加写入，防止中途中断丢失数据
-    n_judged = 0
-    n_not_portrait = 0
+    log.info("✓ 完成交集和筛选结果写入：%s", args.output_file)
+
+    n_judged = n_not_portrait = n_failed_images = 0
     hist = {}
-    lock = threading.Lock()
-
     images_dir = Path(args.input_image_dir)
-    log.info("开始处理 %d 条记录...", len(passed_records))
+    log.info("开始判定 %d 张未缓存图片，覆盖 %d 条记录...", unique_image_count, pending_count)
+
+    def pending_jobs():
+        cursor = db.execute("SELECT image_key, image_ref, representative FROM jobs")
+        for image_key, image_ref, representative in cursor:
+            yield {"image_key": image_key, "image_ref": json.loads(image_ref),
+                   "representative": json.loads(representative)}
+
     with open(args.output_file, "a", encoding="utf-8") as fout:
-        # 并发判新图，边判边写
         with ThreadPoolExecutor(max_workers=args.worker) as pool:
-            futures = {pool.submit(judge_one, resolve_image_path(images_dir, r[args.image_key]), args.engine): r for r in passed_records}
-            for fut in as_completed(futures):
-                original_r = futures[fut]
+            def submit_job(job):
+                image_path = resolve_image_path(images_dir, job["image_ref"])
+                return pool.submit(judge_one, image_path, args.engine)
+
+            tasks = bounded_completed(pending_jobs(), submit_job, args.worker)
+            for index, (future, job) in enumerate(tasks, 1):
                 try:
-                    real_image_ref_portrait_info = fut.result()
-                except Exception as e:
-                    with lock:
-                        log.error("判图失败，原样写入，重跑会重判：%s: %s", type(e).__name__, e)
-                        # 【写文件】补救措施-模型崩了时，把这一批原始记录直接原样写进文件，保住总数不丢
-                        fout.write(json.dumps(original_r, ensure_ascii=False) + "\n")
-                        fout.flush()
-                    continue
-
-                with lock:
+                    info = future.result()
+                except Exception as exc:
+                    n_failed_images += 1
+                    log.error("判图失败，图片 %s 的 %d 条记录保留原样，重跑会重判：%s: %s",
+                              job["image_ref"],
+                              db.execute("SELECT COUNT(*) FROM records WHERE image_key=?",
+                                         (job["image_key"],)).fetchone()[0],
+                              type(exc).__name__, exc)
+                    info = None
+                else:
                     n_judged += 1
-                    hist[real_image_ref_portrait_info["aesthetic_score"]] = hist.get(real_image_ref_portrait_info["aesthetic_score"], 0) + 1
-                    log.info("[%d/%d] %s  美感 %d — %s", n_judged, len(passed_records), Path(images_dir) / original_r[args.image_key], real_image_ref_portrait_info["aesthetic_score"], real_image_ref_portrait_info["aesthetic_note"])
-                    if not real_image_ref_portrait_info["is_portrait"]:
+                    score = info["aesthetic_score"]
+                    hist[score] = hist.get(score, 0) + 1
+                    if not info["is_portrait"]:
                         n_not_portrait += 1
-                        log.info("    不是人像: %s", real_image_ref_portrait_info.get("portrait_note", ""))
+                    log.info("[%d/%d] %s 美感 %d — %s",
+                             index, unique_image_count, job["image_ref"], score,
+                             info.get("aesthetic_note", ""))
 
-                    # 【写文件】处理完的数据写入
-                    # 新增字段：r["real_image_ref_portrait_info"]
-                    original_r["real_image_ref_portrait_info"] = real_image_ref_portrait_info
+                cursor = db.execute("SELECT record_json FROM records WHERE image_key=?",
+                                    (job["image_key"],))
+                for (record_json,) in cursor:
+                    original_r = json.loads(record_json)
+                    if info is not None:
+                        original_r["real_image_ref_portrait_info"] = info
                     fout.write(json.dumps(original_r, ensure_ascii=False) + "\n")
-                    fout.flush()
+                fout.flush()
+                os.fsync(fout.fileno())
 
-        
-    log.info("新判 %d 张图（其中不是人像 %d 张）", n_judged, n_not_portrait)
+    db.close()
+    pending_db_path.unlink(missing_ok=True)
+    log.info("新判 %d 张图（其中不是人像 %d 张，失败 %d 张）",
+             n_judged, n_not_portrait, n_failed_images)
     if hist:
-        log.info("美感分分布: %s", " ".join("{0}分×{1}".format(s, hist[s]) for s in sorted(hist)))
-            
+        log.info("美感分分布: %s", " ".join("{0}分×{1}".format(score, hist[score]) for score in sorted(hist)))
     log.info("→ %s", args.output_file)
-    log.info("总计输入：%d 条", input_count)
-    log.info("总计输出：%d 条（交集）+ %d 条（筛掉）+ %d 条（差集）= %d 条",
-             complete_count, filtered_count, len(passed_records),
-             complete_count + filtered_count + len(passed_records))
-    if input_count == complete_count + filtered_count + len(passed_records):
+    log.info("总计输入：%d 条；UID/图级复用 %d + 筛掉 %d + 待判记录 %d = %d 条",
+             input_count, complete_count, filtered_count, pending_count,
+             complete_count + filtered_count + pending_count)
+    if input_count == complete_count + filtered_count + pending_count:
         log.info("输入输出数目匹配")
     else:
-        log.info("输入输出数目不匹配！！！")
+        log.error("输入输出数目不匹配！！！")
 
 
 

@@ -18,8 +18,9 @@ input_dir="${project_dir}/src/dataset_collection/C_image_processing/07_generate_
 cd "${module_dir}" || exit 1
 
 # 调用的模型，在本目录 src/llm_client/model_registry.py 中配置。
-GENERATOR_ENGINE="${GENERATOR_ENGINE:-gpt-6.1-terra}"
-# GENERATOR_ENGINE="${GENERATOR_ENGINE:-qwen3.8-flash}"
+# GENERATOR_ENGINE="${GENERATOR_ENGINE:-gpt-6.1-terra}"
+# GENERATOR_ENGINE="${GENERATOR_ENGINE:-gpt-6-luna}"
+GENERATOR_ENGINE="${GENERATOR_ENGINE:-qwen3.8-flash}"
 # GENERATOR_ENGINE="${GENERATOR_ENGINE:-deepseek-v4.1-flash}"
 # GENERATOR_ENGINE="${GENERATOR_ENGINE:-deepseek-v4.1-flash-1017}"
 # 可将第三个模型替换为 gemini-3.8-flash：REVIEW_MODELS="gpt-6-sol,MiniMax-M3.1-Flash,gemini-3.8-flash"
@@ -34,17 +35,18 @@ GENERATOR_ENGINE="${GENERATOR_ENGINE:-gpt-6.1-terra}"
 # | Gemini 4 Argon               |        92 |         8 | 92/100（92%）       |
 # | GPT-6-sol                    |        94 |         6 | 94/100（94%）       |
 # 这是正向原始分歧集中的定向样本，一致率不是人工准确率，也未验证 08 反向审查效果；MiniMax 正式结果保留。详见本目录 README 和 06 对照 HTML。
-# REVIEW_MODELS="${REVIEW_MODELS:-gpt-6-sol,MiniMax-M3.1-Flash,gemini-3.8-flash}"
+# REVIEW_MODELS="${REVIEW_MODELS:-qwen3.8-flash,MiniMax-M3.1-Flash,gemini-3.8-flash}"
 # REVIEW_MODELS="${REVIEW_MODELS:-qwen3.8-flash,MiniMax-M3.1-Flash,gpt-6-sol-getoken}"
 # REVIEW_MODELS="${REVIEW_MODELS:-qwen3.8-flash,MiniMax-M3.1-Flash,gpt-6-sol-tiantoken}"
 # REVIEW_MODELS="${REVIEW_MODELS:-deepseek-v4.1-flash-1017,MiniMax-M3.1-Flash,gpt-6-sol-tiantoken}"
 REVIEW_MODELS="${REVIEW_MODELS:-deepseek-v4.1-flash-1017,gemini-3.8-flash,gpt-6-sol-tiantoken}"
 # FIX_MODEL="${FIX_MODEL:-gpt-6-luna}"
+# FIX_MODEL="${FIX_MODEL:-qwen3.8-flash}"
 # FIX_MODEL="${FIX_MODEL:-deepseek-v4.1-flash}"
 FIX_MODEL="${FIX_MODEL:-deepseek-v4.1-flash-1017}"
 
 # 调用 llm 的样本并发数；1 表示串行。
-CALL_LLM_WORKER_MID="${CALL_LLM_WORKER_MID:-20}"
+CALL_LLM_WORKER_MID="${CALL_LLM_WORKER_MID:-30}"
 MAX_FIX_RETRIES="${MAX_FIX_RETRIES:-${MAX_FIX_TRIES:-5}}" # 修改次数上限；0 表示生成后只审查一次
 
 # ---- 阈值参数（与 07 一致；06/04 默认 512/5/6，07/08 默认 512/5.5/7）----

@@ -33,8 +33,12 @@ class CandidateCheckpoint:
         self.lock = threading.Lock()
         self.entries = {}
         if self.path.exists():
-            with self.path.open("r", encoding="utf-8") as stream:
-                for line in stream:
+            with self.path.open("rb") as stream:
+                while True:
+                    offset = stream.tell()
+                    line = stream.readline()
+                    if not line:
+                        break
                     try:
                         row = json.loads(line)
                     except (json.JSONDecodeError, TypeError):
@@ -43,12 +47,17 @@ class CandidateCheckpoint:
                     if row.get("uid") and row.get("image_path") and row.get("evaluation_key"):
                         key = (row["uid"], row["evaluation_key"], str(Path(row["image_path"])))
                         # 同一个候选若重复写入，以文件中最后一条为准。
-                        self.entries[key] = row
+                        self.entries[key] = offset
 
     def get(self, uid, evaluation_key, image_path):
         # 三部分都要匹配：uid 防止跨样本串用；配置指纹防止题目/模型/阈值变化后误用旧分；路径区分同样本候选。
         with self.lock:
-            return self.entries.get((uid, evaluation_key, str(Path(image_path))))
+            offset = self.entries.get((uid, evaluation_key, str(Path(image_path))))
+            if offset is None:
+                return None
+            with self.path.open("rb") as stream:
+                stream.seek(offset)
+                return json.loads(stream.readline())
 
     def record(self, uid, evaluation_key, candidate, result, interactions):
         row = {
@@ -62,11 +71,18 @@ class CandidateCheckpoint:
         key = (uid, evaluation_key, row["image_path"])
         with self.lock:
             # 先追加，再 flush + fsync；只有磁盘确认写完后，调用方才继续评下一张。
-            with self.path.open("a", encoding="utf-8") as stream:
-                stream.write(json.dumps(row, ensure_ascii=False) + "\n")
+            with self.path.open("ab") as stream:
+                offset = stream.tell()
+                if offset:
+                    with self.path.open("rb") as source:
+                        source.seek(-1, os.SEEK_END)
+                        if source.read(1) != b"\n":
+                            stream.write(b"\n")
+                            offset += 1
+                stream.write((json.dumps(row, ensure_ascii=False) + "\n").encode("utf-8"))
                 stream.flush()
                 os.fsync(stream.fileno())
-            self.entries[key] = row
+            self.entries[key] = offset
 
     def remove_uids(self, uids):
         """清理正式输出已保存的 uid；未被调用的 uid 仍留在恢复文件中。
@@ -80,21 +96,23 @@ class CandidateCheckpoint:
         with self.lock:
             temporary = self.path.with_name(self.path.name + ".tmp")
             # checkpoint 可能有数 GB；逐行复制，不能再在内存中积累整份序列化副本。
-            with self.path.open("r", encoding="utf-8") as stream, temporary.open("w", encoding="utf-8") as target:
+            new_entries = {}
+            with self.path.open("rb") as stream, temporary.open("wb") as target:
                 for line in stream:
                     try:
                         row = json.loads(line)
                     except (json.JSONDecodeError, TypeError):
                         continue
                     if row.get("uid") not in uids:
-                        target.write(line if line.endswith("\n") else line + "\n")
+                        offset = target.tell()
+                        target.write(line if line.endswith(b"\n") else line + b"\n")
+                        if row.get("uid") and row.get("image_path") and row.get("evaluation_key"):
+                            key = (row["uid"], row["evaluation_key"], str(Path(row["image_path"])))
+                            new_entries[key] = offset
                 target.flush()
                 os.fsync(target.fileno())
             os.replace(temporary, self.path)
-            self.entries = {
-                key: row for key, row in self.entries.items()
-                if key[0] not in uids
-            }
+            self.entries = new_entries
 
 
 def _candidate_evaluation_key(uid, instruction, src_path, questions, config):

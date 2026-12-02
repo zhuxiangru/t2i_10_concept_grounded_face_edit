@@ -250,7 +250,8 @@ class SplitStagesTest(unittest.TestCase):
             self.assertFalse(passed)
             self.assertEqual(first["status"], "error")
             self.assertEqual(len(checkpoint.entries), 1)
-            self.assertTrue(next(iter(checkpoint.entries.values()))["image_path"].endswith("gen1.png"))
+            self.assertTrue(checkpoint.get("sample", next(iter(checkpoint.entries))[1],
+                                           "/fake/gen1.png")["image_path"].endswith("gen1.png"))
 
             # Simulate restart before the per-sample result reached the main JSONL.
             calls.clear()
@@ -319,6 +320,30 @@ class SplitStagesTest(unittest.TestCase):
                 self.assertEqual(line, row)
                 count += 1
         self.assertEqual(count, 160)
+
+    def test_checkpoint_indexes_large_rows_without_retaining_payloads(self):
+        path = Path(self.temp.name) / "checkpoint_large.jsonl"
+        with path.open("w") as stream:
+            for i in range(160):
+                stream.write(json.dumps({"uid": str(i), "evaluation_key": "config",
+                                         "image_path": f"/{i}.png", "payload": "x" * 65536}) + "\n")
+        tracemalloc.start()
+        try:
+            checkpoint = evaluator.CandidateCheckpoint(path)
+            _, peak = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+        self.assertLess(peak, 2 * 1024 * 1024)
+        self.assertEqual(checkpoint.get("159", "config", "/159.png")["payload"], "x" * 65536)
+
+    def test_checkpoint_append_after_partial_last_line(self):
+        path = Path(self.temp.name) / "checkpoint_partial.jsonl"
+        path.write_bytes(b'{"uid":')
+        checkpoint = evaluator.CandidateCheckpoint(path)
+        checkpoint.record("sample", "config", {"image_id": "gen1", "image_path": "/gen1.png"},
+                          {"score": 8}, [])
+        self.assertEqual(checkpoint.get("sample", "config", "/gen1.png")["result"], {"score": 8})
+        self.assertEqual(len(evaluator.CandidateCheckpoint(path).entries), 1)
 
     def test_checkpoint_cleanup_failure_keeps_original(self):
         path = Path(self.temp.name) / "checkpoint.jsonl"

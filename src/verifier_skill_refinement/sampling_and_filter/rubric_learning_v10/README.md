@@ -22,6 +22,7 @@ bash scripts/generate_report.sh \
 | --- | --- |
 | [运行说明](docs/RUNNING.md) | pico 29 组数据、输入路径和保存结果 |
 | [Forward reviewer 模型对比](docs/FORWARD_REVIEWER_MODEL_BENCHMARK_20261107.md) | 16 条人工标签校准集，以及 2026-11-09 从 06 历史分歧集中抽取的 100 条定向复判对照表 |
+| [Full/Simple 评分提示词对比](docs/SCORING_PROMPT_MODEL_COMPARISON_20261201.md) | 共享评分规则更新前后，四种图像输入与回答模式下分差最大的模型 |
 | [架构与评分](docs/ARCHITECTURE.md) | 类职责、输入输出契约、Q/C/E/P 与 IQR |
 | [辅助图](docs/AUXILIARY_IMAGES.md) | 六图的含义、边界和 CLI |
 | [人工标注](annotation/README.md) | 逐题、两两偏好、工具帮助和判决确认 |
@@ -114,7 +115,7 @@ result, success, reason = run_one_sample(
         "tgt_paths": targets,
     },
     auxiliary_root=Path("evaluation_cache/example_001"),
-    mode="simple",  # 出题并审题；答案生成后直接评分
+    mode="simple",  # 跳过答案审查；需要答案审查时用 "full"
     question_engine="my-question-model",
     question_review_engine="my-review-model",
     judge_engine="my-answer-model",
@@ -156,6 +157,109 @@ print("相对最优:", reward_paths)
 **筛数据用 best_qualified；reward 比较用 best 和 rating。** 前者要求四项门槛都通过；后者保留未达标图，用来比较谁相对更好。两种结果来自同一次评估。
 
 只有一张 target 时，run_one_sample 自动把 E/P 门槛提高到 8 分；两张及以上使用传入值。Q/C 始终使用传入值。
+
+### 3.1 只生成问题：数据筛选和训练评分都可以复用
+
+**只出题时，Full 和 Simple 都会调用 question_review_engine。** 两者的区别在后面的回答阶段，不在出题阶段：
+
+| 使用目的 | 推荐回答类 | 出题时有 review 吗？ | 回答时有 review 吗？ |
+| --- | --- | --- | --- |
+| 数据筛选，希望检查并修正评分依据 | `FullJudgeOnePair` | 有 | 有，由 `answer_review_engine` 审查，必要时修改答案 |
+| 训练时反复评分，希望减少调用开销 | `SimpleJudgeOnePair` | 有 | 没有，回答后直接聚合分数 |
+
+这是推荐用途，不是强制限制。Simple 的分数也能交给 `select_candidates()` 筛数据，Full 的分数也能用于 reward 比较。**Full/Simple 决定是否审查答案；best_qualified/best 决定是否先要求图片合格。** 这两件事分别配置。
+
+Full 和 Simple 的答案提示词现在共用逐题评分指南：先识别题目检查的是要求的变化、明确要求保留的属性，还是画质约束，再按 0-10 分锚点判断。对题目明确要求保留的属性，若确认存在可见且未经允许的变化，最高给 6 分；缺陷应记录在对应题目中，不能用其他方面的成功编辑抵消。两种模式的输出格式及答案审查流程仍按上表区分。提示词位于 `src/orchestrator/atomic_answers_generator.py`，单样本模型分数对比见上方文档链接。
+
+两种用途都可以先只生成一次问题，保存后交给回答程序：
+
+```python
+# 沿用上一节的 sys.path 设置；这里不需要目标图。
+import json
+from pathlib import Path
+from rubric_learning_v10.src import FullJudgeOnePair
+
+instruction = "Make the person smile slightly."
+source = "/absolute/path/source.jpg"
+question_maker = FullJudgeOnePair(
+    question_engine="my-question-model",
+    question_review_engine="my-review-model",
+    max_question_revisions=3,
+)
+questions, passed, reason = question_maker.generate_questions(instruction, source)
+if not passed:
+    raise RuntimeError(reason)
+Path("questions.json").write_text(json.dumps({
+    "instruction": instruction,
+    "source": source,
+    "question_infos": questions,
+}, ensure_ascii=False, indent=2), encoding="utf-8")
+```
+
+此调用会完成题目覆盖范围检查、题目内容审查，以及 C/E/P 标注与审查，不会回答目标图的问题。把这里的类换成 `SimpleJudgeOnePair` 也不会跳过审题。`max_question_revisions=0` 只是不再修改题目，仍会做审查；`question_review_engine=None` 使用默认模型，也不表示关闭审查。目前没有公开的“完全不审查、只生成题目”开关。
+
+### 3.2 只回答：按数据筛选或训练评分选择类
+
+先读取已通过审查的题目，然后选择回答方式。以下代码不重新出题，也不重新审题：
+
+```python
+import json
+from pathlib import Path
+from uuid import uuid4
+from rubric_learning_v10.src import FullJudgeOnePair, SimpleJudgeOnePair
+from rubric_learning_v10.src.orchestrator.dataset_selector import select_candidates
+from rubric_learning_v10.src.orchestrator.preference import preferred_indices
+
+saved = json.loads(Path("questions.json").read_text(encoding="utf-8"))
+targets = ["/absolute/path/target_a.png", "/absolute/path/target_b.png"]
+purpose = "filter"  # 数据筛选用 filter；训练评分用 reward
+
+if purpose == "filter":
+    answerer = FullJudgeOnePair(
+        judge_engine="my-answer-model",
+        answer_review_engine="my-review-model",
+        max_answer_revisions=3,
+    )
+elif purpose == "reward":
+    answerer = SimpleJudgeOnePair(judge_engine="my-answer-model")
+else:
+    raise ValueError("purpose must be filter or reward")
+
+# 与每次实际图片内容对应的独立辅助图目录，避免复用旧图。
+cache = Path("evaluation_cache") / uuid4().hex
+pairs = {}
+for i, target in enumerate(targets):
+    pair, success, reason = answerer.judge_one_pair(
+        instruction=saved["instruction"],
+        src_path=saved["source"],
+        tgt_path=target,
+        auxiliary_image_dir=str(cache / str(i)),
+        question_infos=saved["question_infos"],
+        Q_threshold=6.0, C_threshold=7.0,
+        E_threshold=7.0, P_threshold=7.0,
+        auxiliary_tools=[],  # 明确不发送辅助图；需要时传入六个工具名
+    )
+    if not success:
+        raise RuntimeError(f"候选 {i} 评估失败：{reason}")
+    pairs[i] = pair
+
+if purpose == "filter":
+    selection = select_candidates(
+        pairs, Q_threshold=6.0, C_threshold=7.0,
+        E_threshold=7.0, P_threshold=7.0,
+    )
+    print("可收录的最优图：", [targets[i] for i in selection["best_qualified"]])
+    # 若项目要求答案审查必须通过，另检查 pairs[i]["answer_review"]["passed"]。
+else:
+    ratings = {i: pair["rating"] for i, pair in pairs.items()}
+    print("每张图的比较信息：", ratings)
+    print("相对最优图：", [targets[i] for i in preferred_indices(ratings)])
+```
+
+- 数据筛选这条路径会审查答案，但 Full 达到修改上限后仍可能用最后答案打分。因此 `success=True` 不等于答案审查通过；审查结果在 `answer_review.passed`，它与 Q/C/E/P 门槛是两个不同判断。需要严格审查通过的项目，应在筛选前额外检查这个字段。
+- 训练评分这条路径省去了答案 review 和后续修改调用，但保留请求失败/格式错误的客户端重试。它以减少审查纠错机会来降低开销；实际耗时和准确率变化需要在自己的样本上验证。Simple 接收 `answer_review_engine` 也不会启用答案 review。
+- 题目可供同一原图、同一指令的多个候选和多轮训练复用。原图内容或指令发生变化后重新出题；不要只按文件名判断内容是否相同。
+- 上例直接调用单图接口和筛选函数，所以 E/P 始终使用显式传入的 7 分，不应用 `run_one_sample()` 的单候选 8 分特例。reward 的比较信息不是单个数值总分，详细比较规则见后面的 B 部分。
 
 ### 4. 只评一对图片并取得逐题分数
 
@@ -392,7 +496,7 @@ for index, rating in ratings.items():
 | 要改的行为 | 文件 / 函数 | 影响范围 |
 | --- | --- | --- |
 | 检查哪些编辑要求、题目文本及其 C/E/P 标记 | `src/orchestrator/atomic_questions_generator.py`、`atomic_questions_type_classifier.py`；由 `atomic_questions_determiner.py` 调度 | 评分依据改变，需要重新出题及评分 |
-| Simple 回答提示词、逐题答案格式或评分描述 | `src/orchestrator/atomic_answers_generator.py` 的 `SimpleAtomicAnswersGenerator` 及所用提示词 | 改变模型输出；Full 也在同文件，注意区分 |
+| Full/Simple 共用评分指南、各自的回答提示词或逐题答案格式 | `src/orchestrator/atomic_answers_generator.py` 的 `_SHARED_SCORING_GUIDE`、`FullAtomicAnswersGenerator`、`SimpleAtomicAnswersGenerator` | 共用指南的修改同时影响两种模式；各自提示词和输出格式需分别检查 |
 | Q/C 门槛聚合、E/P 均分、E/P 逐题通过、缺口定义 | `src/orchestrator/rubric_aggregator.py` 的 `cep_aggregate()`、`score()`、`rating()` | 数据筛选和 reward 共用；通常可用已有完整答案重新聚合 |
 | E 的 IQR 容差、Q/C/E/P 比较顺序、缺失值和平局 | `src/orchestrator/preference.py` 的 `compute_epsilon_E()`、`preferred_indices()` | 数据选优和 reward 比较共用；只改一个用途时应另建策略函数 |
 | `best` / `best_qualified` 的候选集合划分与四项门槛应用 | `src/orchestrator/dataset_selector.py` 的 `select_candidates()` | 统一从逐题评分检查 Q/C/E/P，独立调用也不会漏筛 E/P |
