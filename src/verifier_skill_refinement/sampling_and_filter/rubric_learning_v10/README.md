@@ -24,9 +24,10 @@ bash scripts/generate_report.sh \
 | [Forward reviewer 模型对比](docs/FORWARD_REVIEWER_MODEL_BENCHMARK_20261107.md) | 16 条人工标签校准集，以及 2026-11-09 从 06 历史分歧集中抽取的 100 条定向复判对照表 |
 | [Full/Simple 评分错判复核](docs/SCORING_PROMPT_MODEL_COMPARISON_20261201.md) | 人工缺陷依据、六模型 Simple＋8 图全题表、四种条件提示词修改前后对照与边界 |
 | [提示词更新前人工复核](docs/manual_review.html) | 更新前的四种设置、评审模型票数及逐题回答 |
-| [共享指南加强前评分基线](docs/summary.html) | 五模型旧规则，19/20 条件成功，418 个分数；区别于更早的 manual_review |
-| [提示词修改前后逐题对照](docs/comparison.html) | 五模型旧→新分数及本轮回答 |
-| [提示词更新后评分结果](docs/manual_review_latest.html) | 来自 summary_2.html：六模型、24 个条件、528 个分数及 Full 初次回答，未运行语义复审 |
+| [共享指南加强前评分基线](docs/rubric_prompt_before_5models.html) | 五模型旧规则，19/20 条件成功，418 个分数；区别于更早的 manual_review |
+| [提示词修改前后逐题对照](docs/rubric_prompt_before_after_comparison_5models.html) | 五模型旧→新分数及本轮回答 |
+| [提示词更新后（五模型）](docs/rubric_prompt_after_5models.html) | 新规则五模型，20 个条件、440 个分数及 Full 初次回答，未运行语义复审 |
+| [提示词更新后（六模型）](docs/rubric_prompt_after_6models.html) | 增加 Qwen 3.8 27B，24 个条件、528 个分数及 Full 初次回答，未运行语义复审 |
 | [GPT-6-Astra 与人工逐题复核](docs/gpt6_vs_manual_visual_review.html) | gen1 的逐题人工目视判断，以及 GPT-6 对原模型分数的接受/反对理由 |
 | [架构与评分](docs/ARCHITECTURE.md) | 类职责、输入输出契约、Q/C/E/P 与 IQR |
 | [辅助图](docs/AUXILIARY_IMAGES.md) | 六图的含义、边界和 CLI |

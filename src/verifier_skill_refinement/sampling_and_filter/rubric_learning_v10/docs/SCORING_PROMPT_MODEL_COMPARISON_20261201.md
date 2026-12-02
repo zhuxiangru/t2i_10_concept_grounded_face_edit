@@ -29,12 +29,12 @@ Q4、Q15、Q17、Q19、Q20、Q23、Q25 存在部分支持或严重度争议，�
 | --- | --- | --- |
 | `manual_review.html` | 更早的原评分及 GPT-6/MiniMax/Qwen 接受度投票；不是五模型共享指南旧版矩阵。 | [保留原件](manual_review.html) |
 | `gpt6_vs_manual_visual_review.html` | 具体缺陷、反对高分的理由及部分支持/反例。 | [保留原件](gpt6_vs_manual_visual_review.html) |
-| `summary.html` | 旧共享指南；五模型 × 四条件中 19/20 成功，共 418 个分数；MiniMax 8 图 Full 失败。 | [保留原件](summary.html)，作为修改前基线 |
-| `summary_1.html` | 加强规则后的五模型版本，20/20 成功，共 440 分。 | 不再重复存一份；440 个分数及逐题答案文字均已核实与六模型版对应内容一致。旧归档仍可由 Git 提交 `d01c59f` 的 `manual_review_latest.html` 恢复。 |
-| `summary_2.html` | 同一新版规则，加入 Qwen 3.8 27B；六模型 × 四条件 × 22 题，共 528 分。 | 原样复制为 [manual_review_latest.html](manual_review_latest.html)，替换原五模型版本 |
-| `comparison.html` | 五模型旧→新逐题分数对照及本轮回答，可直接交叉核对。 | [保留原件](comparison.html) |
+| `summary.html` | 旧共享指南；五模型 × 四条件中 19/20 成功，共 418 个分数；MiniMax 8 图 Full 失败。 | [保留原件](rubric_prompt_before_5models.html)，作为修改前基线 |
+| `summary_1.html` | 加强规则后的五模型版本，20/20 成功，共 440 分。 | [五模型新版报告](rubric_prompt_after_5models.html)。440 个分数及逐题答案文字均与六模型版对应内容一致；保留此快照以明确区分两次报告覆盖范围。 |
+| `summary_2.html` | 同一新版规则，加入 Qwen 3.8 27B；六模型 × 四条件 × 22 题，共 528 分。 | 原样归档为 [六模型新版报告](rubric_prompt_after_6models.html) |
+| `comparison.html` | 五模型旧→新逐题分数对照及本轮回答，可直接交叉核对。 | [保留原件](rubric_prompt_before_after_comparison_5models.html) |
 
-实际文件名为 `summary_2.html`（不是 `.htm`）。旧规则 SHA-256 为 `909c0daf19df5a899a6884f247862597cc2099033759348cf44381d0ded8b6c9`；新规则为 `d48a350ef4ca77e3c6552ceaa309ccce70f90cde6226edc6ed991b9d01198070`。
+归档文件名按提示词版本和模型数标注；上表保留用户目录中的原文件名作为来源映射。旧规则 SHA-256 为 `909c0daf19df5a899a6884f247862597cc2099033759348cf44381d0ded8b6c9`；新规则为 `d48a350ef4ca77e3c6552ceaa309ccce70f90cde6226edc6ed991b9d01198070`。
 
 HTML 无外部图片、脚本或样式加载依赖；新版和视觉复核报告的图像内嵌在文件中，旧版 summary 主要保存矩阵与 Full 原文，可结合新版报告查看同一候选图像。保留 HTML 可以离线查看并展开回答，不需要额外 notebook 环境；本次不另存重复 PDF。
 
@@ -152,7 +152,7 @@ Full 的 Sol：岩石 7→5、肤色 5→4、明暗 6→4，惩罚更明确，�
 
 | 源文件 | 归档位置 | 文件 SHA-256 |
 | --- | --- | --- |
-| summary.html | summary.html | cdf8ec71031729472e35ec9af46ed32e2c180c02d0b0e85ca140498f4d3484f6 |
-| summary_1.html | Git d01c59f: manual_review_latest.html | 941f0a7c8ad7c56e700c9afc73e4e973bca0af01eb431ce08fc49b86d623216e |
-| summary_2.html | manual_review_latest.html | a20e8cadb0cd7552578ee24afb6c5a4026da9fc98261f6e5647f71194ce2e26a |
-| comparison.html | comparison.html | c5b2b8979f5d9092e8722227cb0706d34174ccc97536676e57cbf3d8363000f8 |
+| summary.html | rubric_prompt_before_5models.html | cdf8ec71031729472e35ec9af46ed32e2c180c02d0b0e85ca140498f4d3484f6 |
+| summary_1.html | rubric_prompt_after_5models.html | 941f0a7c8ad7c56e700c9afc73e4e973bca0af01eb431ce08fc49b86d623216e |
+| summary_2.html | rubric_prompt_after_6models.html | a20e8cadb0cd7552578ee24afb6c5a4026da9fc98261f6e5647f71194ce2e26a |
+| comparison.html | rubric_prompt_before_after_comparison_5models.html | c5b2b8979f5d9092e8722227cb0706d34174ccc97536676e57cbf3d8363000f8 |
