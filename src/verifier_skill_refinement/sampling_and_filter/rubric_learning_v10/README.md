@@ -22,7 +22,10 @@ bash scripts/generate_report.sh \
 | --- | --- |
 | [运行说明](docs/RUNNING.md) | pico 29 组数据、输入路径和保存结果 |
 | [Forward reviewer 模型对比](docs/FORWARD_REVIEWER_MODEL_BENCHMARK_20261107.md) | 16 条人工标签校准集，以及 2026-11-09 从 06 历史分歧集中抽取的 100 条定向复判对照表 |
-| [Full/Simple 评分提示词对比](docs/SCORING_PROMPT_MODEL_COMPARISON_20261201.md) | 共享评分规则更新前后，四种图像输入与回答模式下分差最大的模型 |
+| [Full/Simple 评分错判复核](docs/SCORING_PROMPT_MODEL_COMPARISON_20261201.md) | 以人工 review 为依据，结合 GPT-6-Astra 对 gen1 同一图像候选的逐题复核，检查 Full/Simple 的具体漏判 |
+| [提示词更新前人工复核](docs/manual_review.html) | 更新前的四种设置、评审模型票数及逐题回答 |
+| [提示词更新后评分结果](docs/manual_review_latest.html) | 新评分规则下 20 个模型×条件单元格、440 个分数及 Full 原始回答 |
+| [GPT-6-Astra 与人工逐题复核](docs/gpt6_vs_manual_visual_review.html) | gen1 的逐题人工目视判断，以及 GPT-6 对原模型分数的接受/反对理由 |
 | [架构与评分](docs/ARCHITECTURE.md) | 类职责、输入输出契约、Q/C/E/P 与 IQR |
 | [辅助图](docs/AUXILIARY_IMAGES.md) | 六图的含义、边界和 CLI |
 | [人工标注](annotation/README.md) | 逐题、两两偏好、工具帮助和判决确认 |
