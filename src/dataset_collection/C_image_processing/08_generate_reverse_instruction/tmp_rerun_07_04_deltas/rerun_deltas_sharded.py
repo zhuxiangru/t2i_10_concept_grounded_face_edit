@@ -1378,7 +1378,7 @@ def sharded_main():
     # ap.add_argument("--review_models", default="gemini-3.8-flash,MiniMax-M3.1-Flash,gpt-6.2-sol-tiantoken")
     ap.add_argument("--fix_model", default="gpt-6.1-sol-tiantoken")
     # ap.add_argument("--fix_model", default="deepseek-v4.1-flash-1214")
-    ap.add_argument("--max_fix_retries", type=int, default=10)
+    ap.add_argument("--max_fix_retries", type=int, default=4)
     ap.add_argument("--min_short_side", type=int, default=None,
                     help="prepare default: 512; run inherits the prepared filter")
     ap.add_argument("--min_aesthetic_clip", type=float, default=None,
