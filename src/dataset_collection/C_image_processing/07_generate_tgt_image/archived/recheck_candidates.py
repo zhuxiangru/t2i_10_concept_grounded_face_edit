@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Re-score already-qualified 07 candidates with GPT-6-sol; merge only when requested.
+"""Re-score old-score-eligible 07 candidates in isolated shards.
 
-This temporary audit utility never generates target images. Scoring shards are
-immutable, independent JSONL files; the official 03/04 files are touched only by
-the explicit `merge` command after every expected image has a successful shard result.
+score/merge handle stage 04 and sync matching scores into stage 03. The
+score03/merge03 commands handle stage 03 images not covered by stage 04;
+their shards and backups are independent of the normal stage 04 workflow.
 """
 from __future__ import annotations
 
@@ -35,9 +35,9 @@ SCORE_ROOT = MODULE / "outputs" / "manual" / "gpt6sol_recheck_20261201"
 # Initial old-score gate is intentionally weaker than final selection.
 OLD_SCORE_GATE = {"C": 6.0, "E": 7.0, "P": 7.0}
 # These are the repository's normal selection thresholds. Single-candidate
-# selection raises E/P to 8 in run_one_sample; merge applies that rule below.
-SELECTION_THRESHOLDS = {"Q_threshold": 6.0, "C_threshold": 7.0,
-                        "E_threshold": 7.0, "P_threshold": 7.0}
+# selection uses uniform thresholds for one or multiple candidates.
+SELECTION_THRESHOLDS = {"Q_threshold": 5.0, "C_threshold": 6.0,
+                        "E_threshold": 6.0, "P_threshold": 6.0}
 
 
 def model_config(args):
@@ -174,9 +174,34 @@ def task_id(uid, path):
     return hashlib.sha256((str(uid) + "\0" + str(Path(path))).encode()).hexdigest()
 
 
+def stage04_candidate_keys(path):
+    """Candidate identities already present in stage 04 output."""
+    keys = set()
+    if not path.is_file():
+        return keys
+    for record in iter_jsonl(path):
+        uid = record.get("uid")
+        if not uid:
+            continue
+        for candidate in ((record.get("target_image_info") or {}).get("candidates") or []):
+            target = candidate.get("image_path") if isinstance(candidate, dict) else None
+            if target:
+                keys.add((uid, str(Path(target))))
+    return keys
+
+
+def score_source(args):
+    input04, input03, image_dir = dataset_paths(args.mode, args.subset)
+    if args.command == "score03":
+        # Stage 03 may be ahead of stage 04. Score only images absent from 04,
+        # leaving all existing stage 04 shards and their task IDs untouched.
+        return input03, image_dir, stage04_candidate_keys(input04), SCORE_ROOT / "03_only"
+    return input04, image_dir, set(), SCORE_ROOT
+
+
 def score(args):
-    input04, _, image_dir = dataset_paths(args.mode, args.subset)
-    out_dir = SCORE_ROOT / args.mode / args.subset / f"shard_{args.shard_index:04d}_of_{args.shard_count:04d}"
+    source_file, image_dir, excluded, result_root = score_source(args)
+    out_dir = result_root / args.mode / args.subset / f"shard_{args.shard_index:04d}_of_{args.shard_count:04d}"
     out_dir.mkdir(parents=True, exist_ok=True)
     out_path = out_dir / "results.jsonl"
     journal_path = out_dir / "candidate_results.jsonl"
@@ -186,32 +211,34 @@ def score(args):
     try:
         fcntl.flock(lock_stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except BlockingIOError:
-        raise SystemExit(f"This shard is already running: {out_dir}")
+        log_path = out_dir.parent / "logs" / f"{out_dir.name}.log"
+        raise SystemExit(f"This shard is already running: {out_dir}\n"
+                         f"Watch its progress with: tail -f {log_path}\n"
+                         "Wait for that process to finish before starting the same shard again.")
     completed = {}
     prior_configs = {}
     if args.resume and journal_path.exists():
         for uid_row in iter_candidate_journal(journal_path):
-            if not uid_row.get("success"):
+            if not uid_row.get("success") or not uid_row.get("task_id"):
                 continue
             config = uid_row.get("evaluation_config") or {}
-            if config == model_config(args):
-                completed[uid_row["task_id"]] = uid_row
-            else:
+            completed[uid_row["task_id"]] = uid_row
+            if config != model_config(args):
                 label = (config.get("judge_engine"), config.get("answer_review_engine"),
                          config.get("max_answer_revisions"))
                 prior_configs.setdefault(label, set()).add(uid_row.get("task_id"))
     if args.resume:
-        print(f"Resume checkpoint: {len(completed)} saved successful images match the current "
-              "models and scoring settings.", flush=True)
+        print(f"Resume checkpoint: {len(completed)} saved successful images will be reused; "
+              "new model settings apply only to unfinished images.", flush=True)
         for (old_gen, old_review, old_revisions), task_ids in sorted(
                 prior_configs.items(), key=lambda pair: str(pair[0])):
             print(f"Previous config: {len(task_ids)} successful images used "
                   f"gen={old_gen}, review={old_review}, max_answer_revisions={old_revisions}; "
-                  "these scores are not reused for the current model settings.", flush=True)
+                  "their scores remain available for resume.", flush=True)
     journal_path.touch(exist_ok=True)
-    aux_root = SCORE_ROOT / "auxiliary" / args.mode / args.subset
-    if not input04.is_file():
-        raise FileNotFoundError(input04)
+    aux_root = result_root / "auxiliary" / args.mode / args.subset
+    if not source_file.is_file():
+        raise FileNotFoundError(source_file)
     candidates = []
     uid_records = {}
     scan_started = time.monotonic()
@@ -220,11 +247,12 @@ def score(args):
         print(f"scan progress: {done_bytes / (1024 ** 2):.0f}/"
               f"{total_bytes / (1024 ** 2):.0f} MiB ({percent:.1f}%)", flush=True)
 
-    print(f"Scanning shard {args.shard_index}/{args.shard_count} of {input04} "
-          f"({input04.stat().st_size / (1024 ** 3):.2f} GiB input)...", flush=True)
+    print(f"Scanning shard {args.shard_index}/{args.shard_count} of {source_file} "
+          f"({source_file.stat().st_size / (1024 ** 3):.2f} GiB input); "
+          f"excluded stage-04 images={len(excluded)}...", flush=True)
     scanned = 0
     for scanned, record in enumerate(iter_jsonl_partition(
-            input04, args.shard_index, args.shard_count, progress_callback=scan_progress), 1):
+            source_file, args.shard_index, args.shard_count, progress_callback=scan_progress), 1):
         qs = load_question_info(record)
         if not qs or not (record.get("uid")):
             continue
@@ -232,6 +260,8 @@ def score(args):
                                         "real_image_ref": record.get("real_image_ref"),
                                         "forward_info": record.get("forward_info")}, qs)
         for item in candidate_index(record):
+            if (item["uid"], item["image_path"]) in excluded:
+                continue
             key = task_id(item["uid"], item["image_path"])
             # A source JSONL row (and therefore all candidates for its UID) is
             # wholly owned by this byte-range shard.
@@ -315,10 +345,9 @@ def score(args):
     # represented by competing JSONL rows.
     latest = {}
     for row in iter_candidate_journal(journal_path):
-        if row.get("evaluation_config") == model_config(args):
-            task = row.get("task_id")
-            if task and (row.get("success") or not (latest.get(task) or {}).get("success")):
-                latest[task] = row
+        task = row.get("task_id")
+        if task and (row.get("success") or not (latest.get(task) or {}).get("success")):
+            latest[task] = row
     grouped = {}
     for row in latest.values():
         uid = row["uid"]
@@ -336,10 +365,18 @@ def score(args):
 
 
 def merge(args):
-    input04, _, _ = dataset_paths(args.mode, args.subset)
-    shard_root = SCORE_ROOT / args.mode / args.subset
+    input04, input03, _ = dataset_paths(args.mode, args.subset)
+    stage03_only = args.command == "merge03"
+    source_file = input03 if stage03_only else input04
+    excluded = stage04_candidate_keys(input04) if stage03_only else set()
+    shard_root = (SCORE_ROOT / "03_only" if stage03_only else SCORE_ROOT) / args.mode / args.subset
     shard_files = sorted(shard_root.glob("shard_*/results.jsonl"))
     if not shard_files:
+        journals = sorted(shard_root.glob("shard_*/candidate_results.jsonl"))
+        if journals:
+            raise SystemExit(f"Score shards under {shard_root} have checkpoint journals but no "
+                             "finished results.jsonl. Wait for scoring to finish, then merge. "
+                             "Interrupted shards can be resumed with the same score command.")
         raise SystemExit(f"No shard results found under {shard_root}")
     expected_shards = {f"shard_{i:04d}_of_{args.shard_count:04d}" for i in range(args.shard_count)}
     actual_shards = {path.parent.name for path in shard_files}
@@ -372,22 +409,30 @@ def merge(args):
                     errors.append((shard_path, uid, path, row.get("reason")))
                     continue
                 scored[key] = row
-    # Rebuild the expected key set from 04 and refuse partial/duplicate merges.
+    # Rebuild expected identities from the same source and exclusion set used
+    # during scoring; never infer completion from shard file presence alone.
     expected = set()
-    for record in iter_jsonl(input04):
+    for record in iter_jsonl(source_file):
         if not load_question_info(record):
             continue
         for item in candidate_index(record):
             key = (item["uid"], item["image_path"])
+            if key in excluded:
+                continue
             if key in expected:
-                raise SystemExit(f"Duplicate eligible candidate in 04: {key}")
+                raise SystemExit(f"Duplicate eligible candidate in {source_file}: {key}")
             expected.add(key)
     missing = expected - scored.keys()
     extra = scored.keys() - expected
     if errors or missing or extra:
         raise SystemExit(f"Merge refused: expected={len(expected)} scored={len(scored)} missing={len(missing)} "
                          f"extra={len(extra)} failed={len(errors)}. Fix/re-run score shards first.")
-    _, input03, _ = dataset_paths(args.mode, args.subset)
+    if stage03_only:
+        if not expected:
+            print(f"No stage-03-only candidates require rechecking in {args.mode}/{args.subset}.")
+            return
+        update_stage03(input03, scored, backup_tag=".pre_gpt6sol_recheck_03only.bak")
+        return
     if not input03.is_file():
         raise FileNotFoundError(input03)
     backup03 = input03.with_suffix(input03.suffix + ".pre_gpt6sol_recheck.bak")
@@ -411,12 +456,14 @@ def merge(args):
     print(f"updated {input04} ({changed} records); backup: {backup}")
 
 
-def update_stage03(input03: Path, scored):
+def update_stage03(input03: Path, scored, backup_tag=".pre_gpt6sol_recheck.bak"):
     """Mirror only qualifying rechecked candidate scores and chats into stage 03."""
     if not input03.is_file():
         raise FileNotFoundError(input03)
-    backup = input03.with_suffix(input03.suffix + ".pre_gpt6sol_recheck.bak")
-    temp = input03.with_suffix(input03.suffix + ".gpt6sol_recheck.tmp")
+    backup = input03.with_suffix(input03.suffix + backup_tag)
+    if backup.exists():
+        raise SystemExit(f"Refusing to overwrite existing safety backup: {backup}")
+    temp = input03.with_suffix(input03.suffix + backup_tag + ".tmp")
     changed = 0
     with temp.open("w", encoding="utf-8") as out:
         for record in iter_jsonl(input03):
@@ -453,21 +500,26 @@ def merge_record(record, scored):
     updated = 0
     new_interactions = []
     verified_indices = {}
+    incomplete_candidates = False
     for i, candidate in enumerate(candidates):
         path = candidate.get("image_path")
         path_key = str(Path(path)) if path else None
         old_result = results_by_path.get(path_key)
-        if old_result is None:
-            raise ValueError(f"missing existing result by image path for uid={uid}: {path}")
         row = scored.get((uid, path_key)) if path_key else None
+        if old_result is None and row is None:
+            # Stage 03 can contain partial scoring. Preserve that unfinished
+            # candidate as an error so ordinary stage 03 can retry it later.
+            old_result = {"image_paths": {"target": path_key}, "results": [],
+                          "score": None, "error": "candidate has not been scored"}
+            incomplete_candidates = True
+        elif old_result is None:
+            raise ValueError(f"recheck score has no corresponding old result for uid={uid}: {path}")
         result = copy.deepcopy(row["result"] if row else old_result)
         if row:
-            # Score booleans and rankings use official Q/C thresholds; this is
-            # separate from the weaker old-score gate used to decide rechecks.
+            # Keep the Q/C/E/P summary for compatibility. Candidate ordering is
+            # recomputed from atomic answers through rating(), independently of
+            # the weaker old-score gate used to decide rechecks.
             candidate_thresholds = dict(SELECTION_THRESHOLDS)
-            if len(candidates) == 1:
-                candidate_thresholds["E_threshold"] = 8.0
-                candidate_thresholds["P_threshold"] = 8.0
             aggregator = RubricAggregator(**candidate_thresholds)
             atoms = result.get("results") or []
             result["score"] = aggregator.score(aggregator.cep_aggregate(atoms))
@@ -491,19 +543,22 @@ def merge_record(record, scored):
         return 0
 
     selection_thresholds = dict(SELECTION_THRESHOLDS)
-    if len(candidates) == 1:
-        selection_thresholds["E_threshold"] = 8.0
-        selection_thresholds["P_threshold"] = 8.0
-    # `best` is intentionally limited to GPT-6-sol verified images. The
-    # qualified selection is recomputed against the complete candidate set;
-    # old-gate failures cannot qualify under the stricter official thresholds.
-    verified_selection = select_candidates(verified_indices, **selection_thresholds)
+    # 所有成功评分共用同一选择过程；verified 标记仅表示评分来源。
+    aggregator = RubricAggregator(**selection_thresholds)
+    for result in results:
+        if result.get("results") and not result.get("error"):
+            result["score"] = aggregator.score(aggregator.cep_aggregate(result["results"]))
+            result["rating"] = aggregator.rating(result["results"])
     complete_selection = select_candidates(dict(enumerate(results)), **selection_thresholds)
+    from src.orchestrator.preference import SELECTION_VERSION
+    info["selection_version"] = SELECTION_VERSION
     info["results"] = results
+    info.update(selection_thresholds)
     if new_interactions:
         info["interactions"] = (info.get("interactions") or []) + new_interactions
-    info["best"] = verified_selection["best"]
+    info["best"] = complete_selection["best"]
     info["best_qualified"] = complete_selection["best_qualified"]
+    info["tgt_paths"] = [candidate.get("image_path") for candidate in candidates]
     candidate_configs = [result.get("candidate_model_config") or result.get("recheck_config")
                          or original_candidate_config for result in results]
     unique_configs = {json.dumps(config, sort_keys=True) for config in candidate_configs}
@@ -535,8 +590,10 @@ def merge_record(record, scored):
                            "gpt-6-sol-verified": bool(results[i].get("gpt-6-sol-verified")),
                            **({"error": results[i]["error"]} if results[i].get("error") else {})})
     info["judged_candidates"] = judged
-    chosen = complete_selection["best_qualified"][0] if complete_selection["best_qualified"] else None
+    chosen = info["best_qualified"][0] if info["best_qualified"] else None
     info["selected"] = judged[chosen] if chosen is not None and chosen < len(judged) else None
+    info["best_tgt_index"] = chosen if info["selected"] else None
+    info["best_tgt_path"] = info["selected"]["image_path"] if info["selected"] else None
     if "loop_edited_image_info" in record and isinstance(record["loop_edited_image_info"], dict):
         loop = record["loop_edited_image_info"]
         # A scoring refresh must not erase an unrelated unfinished generation
@@ -563,37 +620,43 @@ def merge_record(record, scored):
             loop["selected"] = copy.deepcopy(info["selected"])
         info["status"] = status
     else:
-        info["status"] = "accepted" if chosen is not None else "exhausted"
-        info.pop("error", None)
+        if incomplete_candidates:
+            info["status"] = "error"
+            info["error"] = "some stage 03 candidates have not been scored"
+        else:
+            info["status"] = "accepted" if chosen is not None else "exhausted"
+            info.pop("error", None)
     return 1
 
 
 def parser():
     p = argparse.ArgumentParser()
     sub = p.add_subparsers(dest="command", required=True)
-    s = sub.add_parser("score")
-    s.add_argument("mode", choices=("imgedit", "pico", "gie", "omniedit_original"))
-    s.add_argument("subset")
-    s.add_argument("shard_index", type=int)
-    s.add_argument("shard_count", type=int)
-    s.add_argument("--workers", type=int, default=8)
-    s.add_argument("--max-answer-revisions", type=int, default=3)
-    s.add_argument("--gen-model", default="gpt-6-sol", help="答案生成模型")
-    s.add_argument("--review-model", default="gpt-6-sol", help="答案审查模型；full 模式始终启用审查")
-    s.add_argument("--resume", action="store_true")
-    s.set_defaults(func=score)
-    m = sub.add_parser("merge")
-    m.add_argument("mode", choices=("imgedit", "pico", "gie", "omniedit_original"))
-    m.add_argument("subset")
-    m.add_argument("shard_count", type=int)
-    m.set_defaults(func=merge)
+    for name in ("score", "score03"):
+        s = sub.add_parser(name)
+        s.add_argument("mode", choices=("imgedit", "pico", "gie", "omniedit_original"))
+        s.add_argument("subset")
+        s.add_argument("shard_index", type=int)
+        s.add_argument("shard_count", type=int)
+        s.add_argument("--workers", type=int, default=8)
+        s.add_argument("--max-answer-revisions", type=int, default=3)
+        s.add_argument("--gen-model", default="gpt-6-sol", help="答案生成模型")
+        s.add_argument("--review-model", default="gpt-6-sol", help="答案审查模型；full 模式始终启用审查")
+        s.add_argument("--resume", action="store_true")
+        s.set_defaults(func=score)
+    for name in ("merge", "merge03"):
+        m = sub.add_parser(name)
+        m.add_argument("mode", choices=("imgedit", "pico", "gie", "omniedit_original"))
+        m.add_argument("subset")
+        m.add_argument("shard_count", type=int)
+        m.set_defaults(func=merge)
     return p
 
 
 if __name__ == "__main__":
     args = parser().parse_args()
-    if args.command == "score" and not (0 <= args.shard_index < args.shard_count):
+    if args.command in ("score", "score03") and not (0 <= args.shard_index < args.shard_count):
         raise SystemExit("shard_index must satisfy 0 <= index < shard_count")
-    if args.command == "score" and (not args.gen_model or not args.review_model):
+    if args.command in ("score", "score03") and (not args.gen_model or not args.review_model):
         raise SystemExit("gen-model and review-model must be non-empty; full scoring always uses answer review")
     args.func(args)
