@@ -37,8 +37,8 @@ target_image_info 结构：
     ]
   }
 
-池子候选按 edited_ref、source_hash 顺序排列，生成候选按 gen 编号升序排列；候选还可能包含
-生成提示词元数据。生成图片保存在 output_image_dir/<uid>/gen<N>.png。已有非空图片直接复用，
+池子候选按 edited_ref、source_hash 顺序排列，生成候选按 gen 编号升序排列；写出时只删除
+generation_prompt、generation_prompt_profile、generation_prompt_version，其他候选字段保持原样。生成图片保存在 output_image_dir/<uid>/gen<N>.png。已有非空图片直接复用，
 仅对缺失编号调用生成 API；磁盘上编号大于本次 num_gen 的生成图也会加入候选。
 
 **断点续跑**：
@@ -168,6 +168,30 @@ def has_complete_field(r, num_gen):
             return False
 
     return True
+
+
+def compact_output_fields(record):
+    """只清理 07/02 输出约定的根字段和候选元数据字段。"""
+    if not isinstance(record, dict):
+        return record
+
+    record.pop("generation_prompt", None)
+    target_info = record.get("target_image_info")
+    if not isinstance(target_info, dict):
+        return record
+
+    candidates = target_info.get("candidates")
+    if isinstance(candidates, list):
+        remove_fields = (
+            "generation_prompt",
+            "generation_prompt_profile",
+            "generation_prompt_version",
+        )
+        for candidate in candidates:
+            if isinstance(candidate, dict):
+                for field in remove_fields:
+                    candidate.pop(field, None)
+    return record
 
 
 def split_has_complete_and_todo(input_records, completed_uid2info_dict, num_gen, uid_key="uid"):
@@ -428,6 +452,7 @@ def main():
                 [record], history, args.num_gen)
             complete_count += len(complete)
             for item in complete:
+                compact_output_fields(item)
                 target.write(json.dumps(item, ensure_ascii=False) + "\n")
             passed, filtered, stats = filter_records(
                 todo, args.min_short_side, args.min_aesthetic_clip,
@@ -437,8 +462,10 @@ def main():
             filtered_count += len(filtered)
             passed_count += len(passed)
             for item in filtered:
+                compact_output_fields(item)
                 target.write(json.dumps(item, ensure_ascii=False) + "\n")
             for item in passed:
+                compact_output_fields(item)
                 pending.write(json.dumps(item, ensure_ascii=False) + "\n")
             if input_count % 10000 == 0:
                 log.info("已扫描 %d 条：复用 %d，筛掉 %d，待生成 %d",
@@ -514,6 +541,7 @@ def main():
                 with lock:
                     # 【写文件】不论成功失败都写，保证「不删记录」；
                     # 失败的记录字段不完整，续跑时 has_complete_field 会把它打回差集重新处理
+                    compact_output_fields(original_r)
                     fout.write(json.dumps(original_r, ensure_ascii=False) + "\n")
                     fout.flush()
 

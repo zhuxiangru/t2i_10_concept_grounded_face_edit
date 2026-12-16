@@ -1,4 +1,5 @@
 # """为一个样本共用一套题目，评估多个候选并选出最佳图；命令行支持遍历样本。"""
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from functools import partial
 
@@ -21,7 +22,7 @@ from .image_inputs import AUXILIARY_DESCRIPTIONS, normalize_auxiliary_tools
 from .judge_one_pair import FullJudgeOnePair, SimpleJudgeOnePair
 from .rubric_aggregator import RubricAggregator
 from .dataset_selector import select_candidates
-from .preference import compute_epsilon_E  # 保留旧导入入口
+from .preference import SELECTION_VERSION, compute_epsilon_E  # 保留旧导入入口
 
 
 def run_one_sample(
@@ -29,10 +30,10 @@ def run_one_sample(
     auxiliary_root: Path,
     question_engine: str | None = None,
     judge_engine: str | None = None,
-    Q_threshold: float = 6.0,
-    C_threshold: float = 7.0,
-    E_threshold: float = 7.0,
-    P_threshold: float = 7.0,
+    Q_threshold: float = 5.0,
+    C_threshold: float = 6.0,
+    E_threshold: float = 6.0,
+    P_threshold: float = 6.0,
     photo_format: str = "jpeg",
     jpeg_quality: int = 90,
     question_review_engine: str | None = None,
@@ -44,6 +45,7 @@ def run_one_sample(
     auxiliary_tools: list[str] | None = None,
     existing_question_infos: list[dict] | None = None,
     existing_results: list[dict] | None = None,
+    select_candidates_fun_handler: Callable = select_candidates,
 ) -> tuple[dict | None, bool, str]:
     """确定共用题目 → 逐候选评分 → 选择最佳图 → 返回完整输入输出。
 
@@ -56,7 +58,7 @@ def run_one_sample(
     {"uid": "example", "instruction": "Make the person smile",
      "src_path": "/data/source.jpg", "tgt_paths": ["/data/target1.png", "/data/target2.png"]}
     返回值保留 sample 全部字段，并加入模型配置、阈值、辅助图目录及：
-    {"results": [{"results": 逐题答案列表, "score": Q/C/E/P结果, "image_paths": 图片角色路径}],
+    {"results": [{"results": 逐题答案列表, "score": Q/C/E/P汇总, "rating": 选择排序元组, "image_paths": 图片角色路径}],
      "best_tgt_path": 最佳候选绝对路径或None, "interactions": 完整交互记录}。
 
     题目配置由 AtomicQuestionsDeterminer 使用；judge_engine 是答案生成模型。
@@ -65,11 +67,14 @@ def run_one_sample(
     两种模式的题目流程相同；增量结果必须来自同一模式。
     题目流程返回 passed=False 时记录原因并停止候选评分。
     答案审查和单图聚合由 FullJudgeOnePair 完成，不在此处重复校验。
-    best/best_qualified 为并列最优的候选索引列表，不代表内部排名。
-    Q/C/E/P 任一门槛不通过的候选参与 best，不参与 best_qualified。
+    select_candidates_fun_handler 默认是数据筛选器 select_candidates；可传入其他候选选择器。
+    默认筛选器接收当前阈值参数；自定义 handler 只接收候选索引到逐图评分结果的映射。
+    best/best_qualified 为默认数据筛选器提供的并列最优候选索引列表，不代表内部排名。
+    候选排序只依据选择器从逐题答案计算的结果；保存的 score 汇总不参与选择。
+    best 在完整评分中选优；best_qualified 允许最多一道题缺口≤1，但全题须满足 Q。
     best_tgt_path/index 是 best_qualified 首项的兼容展示字段。
     增量调用传入 existing_question_infos=上次结果["question_infos"] 和 existing_results=上次结果["results"]；
-    按 image_paths.target 匹配，存在条目即复用，包括 error 条目，不依赖 best/score。
+    按 image_paths.target 匹配，存在条目即复用，包括 error 条目，不依赖 best/rating。
     调用方保证原图、指令、题目和评估配置一致；删除旧失败条目即可重试。
     运行失败记录在返回结果的 error 中，完整结果和交互均由调用方保存。
     """
@@ -77,9 +82,9 @@ def run_one_sample(
     # Historical entries without a mode belong to the original full flow.
     if mode not in ("full", "simple"):
         raise ValueError("mode must be full or simple")
-    # 单候选采用更高的 E/P 门槛；多候选沿用调用方传入的筛选阈值。
-    effective_E_threshold = 8.0 if len(sample.get("tgt_paths") or []) == 1 else E_threshold
-    effective_P_threshold = 8.0 if len(sample.get("tgt_paths") or []) == 1 else P_threshold
+    # 单候选与多候选统一采用传入门槛，不设置 E/P 特例。
+    effective_E_threshold = E_threshold
+    effective_P_threshold = P_threshold
     # 读取已有题目，按目标图路径索引已有候选结果。
     question_infos = existing_question_infos or None
     tgt_path2existing_results_dict = {}
@@ -119,6 +124,7 @@ def run_one_sample(
         "question_infos": question_infos,
         "question_review": None,
         "results": [],
+        "selection_version": SELECTION_VERSION,
         "best": [],
         "best_qualified": [],
         "best_tgt_path": None,
@@ -176,27 +182,39 @@ def run_one_sample(
             result["auxiliary_image_dir"] = auxiliary_image_dir
             result["mode"] = mode
 
+        if not result.get("error") and result.get("results"):
+            aggregator = RubricAggregator(Q_threshold, C_threshold, effective_E_threshold, effective_P_threshold)
+            result["score"] = aggregator.score(aggregator.cep_aggregate(result["results"]))
+            try:
+                result["rating"] = aggregator.rating(result["results"])
+            except ValueError as exc:
+                result = dict(result, error=str(exc), rating=None)
         if result.get("error"):
             runtime_errors.append(str(result["error"]))
         auxiliary_image_dirs.append(result.get("auxiliary_image_dir"))
         results.append(result)
 
-    # 【4. 独立评分 → 共用偏好 → 全体最优/合格最优】
+    # 【4. 独立评分 → 通过注入的 selector 生成选择结果】
     # 历史结果只有原子答案时也可离线计算，不需重新调用视觉模型。
-    selection = select_candidates(
-        dict(enumerate(results)),
+    candidate_results = dict(enumerate(results))
+    selection = select_candidates_fun_handler(
+        candidate_results,
         Q_threshold=Q_threshold, C_threshold=C_threshold,
         E_threshold=effective_E_threshold, P_threshold=effective_P_threshold,
     )
-    # 旧报告/调用方仍使用单值字段；仅取合格并列集合的第一个作为展示代表。
-    best_tgt_index = next(iter(selection["best_qualified"]), None)
+    # 数据筛选器返回 best_qualified；RL selector 返回与输入候选顺序一致的 reward 列表。
+    if isinstance(selection, dict):
+        sample_result.update(selection)
+        best_tgt_index = next(iter(selection.get("best_qualified", [])), None)
+    else:
+        sample_result["rewards"] = selection
+        best_tgt_index = None
     best_tgt_path = (sample["tgt_paths"][best_tgt_index]
                      if best_tgt_index is not None else None)
 
     # 【5. 返回完整结果和交互，由调用方统一保存】
     sample_result.update(
         results=results,
-        **selection,
         best_tgt_path=best_tgt_path,
         best_tgt_index=best_tgt_index,
         interactions=logger.get_all_records(),
@@ -241,8 +259,8 @@ def test_full() -> None:
             answer_review_engine="gemini-4-argon",
             max_question_revisions=3,
             max_answer_revisions=3,
-            Q_threshold=6.0,
-            C_threshold=7.0,
+            Q_threshold=5.0,
+            C_threshold=6.0,
             photo_format="jpeg",
             jpeg_quality=90,
         )
@@ -290,8 +308,8 @@ def test_simple() -> None:
             answer_review_engine="gemini-4-argon",
             max_question_revisions=3,
             max_answer_revisions=3,
-            Q_threshold=6.0,
-            C_threshold=7.0,
+            Q_threshold=5.0,
+            C_threshold=6.0,
             photo_format="jpeg",
             jpeg_quality=90,
         )
@@ -385,8 +403,10 @@ def main(argv=None) -> int:
                         help="答案审查模型")
     parser.add_argument("--max-answer-revisions", type=int, default=3,
                         help="答案最大修改次数；0 表示只审查")
-    parser.add_argument("--Q-threshold", type=float, default=6.0)
+    parser.add_argument("--Q-threshold", type=float, default=5.0)
     parser.add_argument("--C-threshold", type=float, default=7.0)
+    parser.add_argument("--E-threshold", type=float, default=7.0)
+    parser.add_argument("--P-threshold", type=float, default=6.0)
     parser.add_argument("--photo-format", choices=("jpeg", "png"), default="jpeg")
     parser.add_argument("--jpeg-quality", type=int, default=90)
     parser.add_argument("--concurrency", type=int, default=1,
@@ -431,6 +451,8 @@ def main(argv=None) -> int:
         judge_engine=args.judge_engine,
         Q_threshold=args.Q_threshold,
         C_threshold=args.C_threshold,
+        E_threshold=args.E_threshold,
+        P_threshold=args.P_threshold,
         photo_format=args.photo_format,
         jpeg_quality=args.jpeg_quality,
         question_review_engine=args.question_review_engine,

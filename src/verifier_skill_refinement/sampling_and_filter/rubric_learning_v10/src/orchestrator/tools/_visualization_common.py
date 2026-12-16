@@ -21,17 +21,27 @@ def read_bgr(path: str | Path) -> np.ndarray:
     return image
 
 
-def read_pair_on_source_grid(src_path: str | Path, tgt_path: str | Path) -> tuple:
-    """Preserve the original six views' resize convention; no registration."""
+def smaller_pair_size(src_path: str | Path, tgt_path: str | Path) -> tuple[int, int]:
+    """Return (width, height) of the input with fewer pixels; source wins ties."""
     source, target = read_bgr(src_path), read_bgr(tgt_path)
-    height, width = source.shape[:2]
+    selected = source if source.shape[0] * source.shape[1] <= target.shape[0] * target.shape[1] else target
+    return selected.shape[1], selected.shape[0]
+
+
+def read_pair_on_smaller_grid(src_path: str | Path, tgt_path: str | Path) -> tuple:
+    """Resize only the larger-pixel input to the smaller input's exact dimensions."""
+    source, target = read_bgr(src_path), read_bgr(tgt_path)
+    grid = source if source.shape[0] * source.shape[1] <= target.shape[0] * target.shape[1] else target
+    height, width = grid.shape[:2]
+    if source.shape[:2] != (height, width):
+        source = cv2.resize(source, (width, height), interpolation=cv2.INTER_AREA)
     if target.shape[:2] != (height, width):
-        target = cv2.resize(target, (width, height), interpolation=cv2.INTER_LINEAR)
+        target = cv2.resize(target, (width, height), interpolation=cv2.INTER_AREA)
     return source, target
 
 
 def lab_differences(src_path: str | Path, tgt_path: str | Path) -> tuple:
-    source, target = read_pair_on_source_grid(src_path, tgt_path)
+    source, target = read_pair_on_smaller_grid(src_path, tgt_path)
     source_lab = cv2.cvtColor(source.astype(np.float32) / 255.0, cv2.COLOR_BGR2Lab)
     target_lab = cv2.cvtColor(target.astype(np.float32) / 255.0, cv2.COLOR_BGR2Lab)
     delta = target_lab - source_lab

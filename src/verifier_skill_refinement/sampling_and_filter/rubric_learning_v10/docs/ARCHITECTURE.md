@@ -1,3 +1,5 @@
+> 选优规则已更新：逐题门槛 Q=5、C=6、E=6、P=6；单候选同样使用这些门槛。best 与 best_qualified 使用同一排序；合格候选另按单题评分误差容忍条件筛选，详见 [候选图选择规范](CANDIDATE_SELECTION.md)。
+
 # 架构与评分规则
 
 ## 执行流程
@@ -17,7 +19,7 @@ scripts/run_one_sample.sh
               → FullAtomicAnswersGenerator：生成答案、审查并冻结通过答案，仅修改未通过答案
               → 校验模型返回并按原问题顺序合并
               → RubricAggregator：汇总 Q/C/E/P
-      → 根据各候选 score 选出 best_tgt_path
+      → 按同一排序计算 best 与 best_qualified；best_tgt_path 取 best_qualified
 ```
 
 调用方为每个 target 提供独立辅助图目录。请求图片顺序为 source、target、
@@ -29,8 +31,13 @@ canny_black。图像含义见[辅助图说明](AUXILIARY_IMAGES.md)。
 
 ```python
 {"results": [...], "score": {"Q": True, "C": True, "E": 0.8, "P": 0.9},
+ "rating": [max_gap, deficient_question_count, E_mean, P_mean],
  "image_paths": {"source": src_path, "target": tgt_path, "chroma_change": "...", ...}}
 ```
+
+候选排序只使用 `select_candidates` 从逐题答案重新计算的 `rating()` 四元组；已保存的
+`score` 汇总不参与选择，已保存的 `rating` 也不是选择输入。需要展示 Q/C/E/P 汇总时，
+可从逐题答案重新计算。
 
 `run_one_sample` 保留上游 sample 的全部字段，再补充 Q/C 阈值、所有候选结果、
 最佳图片路径和交互日志路径。保存目录与命令见[运行说明](RUNNING.md)。
@@ -113,32 +120,17 @@ bbox 使用相对整图的 0–1000 整数坐标，存为 `[[x1,y1,x2,y2], ...]`
 
 ## 汇总与选优
 
-`RubricAggregator.cep_aggregate` 只接收已校验的结果：
+候选选择从完整原子题重新计算，逐维度 Q/C 判定与 E/P 均分仍保留：
 
-| 层 | 计算规则 |
-| --- | --- |
-| Q | 全部题目的 quality_score ≥ Q_threshold，默认 6 |
-| C | correctness=True 的全部题目 ≥ C_threshold，默认 7 |
-| E | edit_visual_quality=True 的题目分数平均值，再除以 10 |
-| P | preserve_quality=True 的题目分数平均值，再除以 10 |
+- 阈值：Q=5、C=6、E=6、P=6。
+- 每题门槛是 Q 与该题适用 C/E/P 门槛的最大值。
+- D 是所有题最大门槛缺口；N 是低于适用门槛的不同原子题数，多维同题只计一次。
+- 排序依次最小化 D、最小化 N、比较 E（IQR 容差）、比较 P。
+- best 在所有完整候选中选择；best_qualified 在合格子集中用相同排序。
+- 严格合格要求 D=0；仅为缓冲 MLLM 评分误差，操作性 best_qualified 另容忍 D≤1、N=1 且所有题 Q≥5。Q 是不能容忍的底线，缺口题仍记为未严格达标。
+- 规则版本为 max_gap_single_defect_e_band_p_v2；旧选择结果要从逐题答案重算。
 
-无任何题目时 Q/C 均为 False；有题目但没有正确性题时 C 为 True。
-没有 E/P 题时对应分数为 `None`。Q/C 不通过也保留 E/P 原始均分。
-数值 0 表示有效的质量失败，不表示请求失败。
-`score` 将汇总结果展开为 `{Q: bool, C: bool, E: float | None, P: float | None}`。
-
-选优顺序：
-
-1. 仅保留 Q/C 均通过的候选；没有合格候选则返回 `None`。
-2. 在这些候选的有效 E 分数上计算 `IQR = percentile(75) - percentile(25)`，
-   `epsilon_E = max(0.02, min(IQR, 0.10))`。
-   保留 `E >= max(E_scores) - epsilon_E` 的候选；没有有效 E 时跳过这一层。
-3. 选择 P 最大的候选。比较时无 P 视为 0；并列保留输入顺序中的第一张。
-
-IQR 衡量中间一半 E 分数的分散程度。分数集中时允许差距小，分散时允许差距大，
-并限制在 0.02–0.10。例如 E=[0.89, 0.90] 时容差为 0.02，两张都进入 P 比较。
-只有一个 E 时容差也为 0.02。P 不再计算容差。
-这些阈值是现有选择策略；统计定义本身不能证明它们最适合人工判断。
+E 容差在 D、N 同时最优的候选中计算，IQR 限制为 0.02–0.10。完整公式、伪代码和边界示例见候选图选择规范。
 
 ## 报告
 

@@ -45,9 +45,11 @@ max_answer_revisions=3
 
 # 【3. 聚合阈值与辅助图格式】
 # Q 用于全部题目；C 仅用于 correctness=True 的题目，分数范围为 0～10。
-# 没有候选同时通过 Q/C 时，结果中的 best_tgt_path 为 null。
-Q_threshold=6.0
-C_threshold=7.0
+# 没有候选同时通过 Q/C/E/P 时，结果中的 best_tgt_path 为 null。
+Q_threshold=5.0
+C_threshold=6.0
+E_threshold=6.0
+P_threshold=6.0
 
 # 辅助图格式：jpeg 或 png；jpeg_quality 只对 jpeg 生效。
 photo_format="jpeg"
@@ -70,5 +72,7 @@ python -u "$project_root/src/orchestrator/run_one_sample.py" \
     --max-answer-revisions "$max_answer_revisions" \
     --Q-threshold "$Q_threshold" \
     --C-threshold "$C_threshold" \
+    --E-threshold "$E_threshold" \
+    --P-threshold "$P_threshold" \
     --photo-format "$photo_format" \
     --jpeg-quality "$jpeg_quality"

@@ -11,10 +11,11 @@ from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "verifier_skill_refinement" / "sampling_and_filter"))
 from src.streaming_records import JsonlOffsetIndex, bounded_completed, iter_jsonl
 from src import streaming_records
 
-loop = importlib.import_module("src.04_loop_generate_until_pass")
+loop = importlib.import_module("src.04_loop_generate_until_pass_new")
 
 
 class StreamingLoopTest(unittest.TestCase):
@@ -121,7 +122,7 @@ class StreamingLoopTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             source, output = root / "input.jsonl", root / "output.jsonl"
-            config = {"E_threshold": 7, "P_threshold": 7}
+            config = {"Q_threshold": 5, "C_threshold": 6, "E_threshold": 6, "P_threshold": 6}
             base = {"real_image_ref": "src.png", "image_in_taxonomy": {"in_taxonomy": True},
                     "label": {"is_human_centric": True},
                     "classify_info": {"in_taxonomy": True},
@@ -132,9 +133,17 @@ class StreamingLoopTest(unittest.TestCase):
             records = [{**base, "uid": "complete"}, {**base, "uid": "todo"},
                        {"uid": "filtered", "payload": "keep"}]
             source.write_text("".join(json.dumps(r) + "\n" for r in records))
+            def scores(candidates):
+                return [{"image_paths": {"target": c["image_path"]}, "results": [
+                    {"quality_score": 6, "cep_usage": {"correctness": True,
+                     "edit_visual_quality": True, "preserve_quality": True}}]}
+                    for c in candidates]
             completed = {**records[0], "marker": "official",
                          "loop_edited_image_info": {"final_status": "accepted"},
-                         "select_edited_image_info": {"evaluation_config": config}}
+                         "select_edited_image_info": {"evaluation_config": config,
+                             "status": "accepted", "results": scores(records[0]["target_image_info"]["candidates"]),
+                             "selection_version": "max_gap_single_defect_e_band_p_v2",
+                             "judged_candidates": [{"image_path": "/a.png"}]}}
             prior = {**records[1], "loop_edited_image_info": {"final_status": "error", "n_rounds_run": 1},
                      "target_image_info": {"candidates": [{"image_id": "b", "image_path": "/b.png"}]},
                      "select_edited_image_info": {"marker": "previous"}}
@@ -144,11 +153,14 @@ class StreamingLoopTest(unittest.TestCase):
 
             def process(**kwargs):
                 self.assertEqual(kwargs["uid"], "todo")
-                self.assertEqual([c["image_path"] for c in kwargs["candidates"]], ["/a.png", "/b.png"])
+                self.assertEqual([c["image_path"] for c in kwargs["candidates"]], ["/b.png"])
                 self.assertEqual(kwargs["previous_info"]["marker"], "previous")
                 self.assertEqual(kwargs["previous_loop_info"]["n_rounds_run"], 1)
                 return {"target_image_info": {"candidates": kwargs["candidates"]},
-                        "select_edited_image_info": {"evaluation_config": config},
+                        "select_edited_image_info": {"evaluation_config": config,
+                            "status": "accepted", "results": scores(kwargs["candidates"]),
+                            "selection_version": "max_gap_single_defect_e_band_p_v2",
+                            "judged_candidates": kwargs["candidates"]},
                         "loop_edited_image_info": {"final_status": "accepted", "n_rounds_run": 2}}, True, ""
 
             looper = SimpleNamespace(process_one_record=Mock(side_effect=process),
@@ -157,7 +169,8 @@ class StreamingLoopTest(unittest.TestCase):
             argv = ["loop", "--input_file", str(source), "--output_file", str(output),
                     "--input_image_dir", directory, "--gen_pool_dir", directory,
                     "--auxiliary_root", directory, "--min_short_side", "512",
-                    "--min_aesthetic_clip", "5.5", "--min_aesthetic_portrait", "7", "--workers", "2"]
+                    "--min_aesthetic_clip", "5.5", "--min_aesthetic_portrait", "7", "--workers", "2",
+                    "--Q_threshold", "5", "--C_threshold", "6", "--E_threshold", "6", "--P_threshold", "6"]
             with patch.object(sys, "argv", argv), patch.object(loop, "GenerateAndSelectLoop", return_value=looper), \
                     patch.object(loop, "load_jsonl_file_uid2info_map", side_effect=AssertionError("bulk load")):
                 loop.main()

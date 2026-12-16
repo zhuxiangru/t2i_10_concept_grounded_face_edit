@@ -7,6 +7,7 @@ import requests
 import json
 from PIL import Image
 import base64
+import io
 import random
 import time
 import re
@@ -91,6 +92,121 @@ def encode_image(image_path):       # 编码本地图片的函数
         return base64.b64encode(image_file.read()).decode('utf-8')
 
 
+def _local_image_payloads(image_paths, max_image_size=None):
+    """Load local images, resizing only when an explicit size limit is provided.
+
+    ``max_image_size`` may be an integer (maximum width and height) or a
+    ``(width, height)`` tuple. Resizing affects request payloads only; source
+    files and ``original_data`` remain unchanged for adaptive error retries.
+    """
+    payloads = []
+    for image_path in image_paths:
+        with open(image_path, "rb") as image_file:
+            data = image_file.read()
+        payload = {
+            "path": str(image_path),
+            "original_data": data,
+            "data": data,
+            "mime_type": get_image_mime_type(image_path),
+            "size": None,
+            "resize_count": 0,
+        }
+        if max_image_size is not None:
+            limit = ((max_image_size, max_image_size)
+                     if isinstance(max_image_size, int) and not isinstance(max_image_size, bool)
+                     else max_image_size)
+            if (not isinstance(limit, (tuple, list)) or len(limit) != 2
+                    or any(not isinstance(value, int) or isinstance(value, bool) or value < 1
+                           for value in limit)):
+                raise ValueError("max_image_size must be a positive integer or (width, height)")
+            with Image.open(io.BytesIO(data)) as source:
+                source = _jpeg_rgb(source)
+                original_size = source.size
+                source.thumbnail(tuple(limit), Image.Resampling.LANCZOS)
+                if source.size != original_size:
+                    output = io.BytesIO()
+                    source.save(output, format="JPEG", quality=90, optimize=True)
+                    payload.update(data=output.getvalue(), mime_type="image/jpeg",
+                                   size=source.size, resize_count=1)
+                    logging.info("Request image size limit: %s %sx%s -> %sx%s",
+                                 image_path, *original_size, *source.size)
+        payloads.append(payload)
+    return payloads
+
+
+def _jpeg_rgb(image):
+    from PIL import ImageOps
+    image = ImageOps.exif_transpose(image)
+    if image.mode in ("RGBA", "LA") or (image.mode == "P" and "transparency" in image.info):
+        rgba = image.convert("RGBA")
+        background = Image.new("RGB", rgba.size, "white")
+        background.paste(rgba, mask=rgba.getchannel("A"))
+        return background
+    return image.convert("RGB")
+
+
+def _is_image_patch_limit_error(status_code, body):
+    """Only repair explicit image patch-limit errors, not arbitrary HTTP 400s."""
+    text = body.lower()
+    return (status_code == 400 and "image" in text and "patch" in text
+            and "limit" in text and ("exceed" in text or "too many" in text))
+
+
+def _is_request_image_size_limit_error(status_code, body):
+    """Recognize provider request/image-string size errors returned as 400 or 429."""
+    text = body.lower()
+    request_body_limit = (
+        status_code == 429
+        and (("请求体超过" in body and "32 mib" in text)
+             or ("request body" in text and "32 mib" in text))
+    )
+    data_uri_limit = (
+        status_code == 400
+        and "max bytes per data-uri item" in text
+        and ("exceeded" in text or "exceed" in text or "超过" in body)
+    )
+    string_length_limit = (
+        status_code == 400
+        and "string value length" in text
+        and "exceeds the maximum allowed" in text
+        and "getmaxstringlength()" in text
+    )
+    return request_body_limit or data_uri_limit or string_length_limit
+
+
+def _shrink_largest_local_image(payloads, jpeg_quality=90, by_pixels=False):
+    """Halve the largest current image payload, keeping its long side >= 512."""
+    def weight(index):
+        if by_pixels:
+            with Image.open(io.BytesIO(payloads[index]["data"])) as image:
+                return image.width * image.height
+        return len(payloads[index]["data"])
+
+    for index in sorted(range(len(payloads)), key=weight, reverse=True):
+        payload = payloads[index]
+        with Image.open(io.BytesIO(payload["original_data"])) as source:
+            source = _jpeg_rgb(source)
+            current_size = payload["size"] or source.size
+            target_size = (max(1, current_size[0] // 2), max(1, current_size[1] // 2))
+            if target_size == current_size or max(target_size) < 512:
+                continue
+            source.thumbnail(target_size, Image.Resampling.LANCZOS)
+            output = io.BytesIO()
+            source.save(output, format="JPEG", quality=jpeg_quality, optimize=True)
+        old_bytes = len(payload["data"])
+        payload.update(
+            data=output.getvalue(), mime_type="image/jpeg", size=source.size,
+            resize_count=payload["resize_count"] + 1,
+        )
+        return {
+            "index": index, "path": payload["path"],
+            "old_size": current_size, "new_size": source.size,
+            "old_bytes": old_bytes, "new_bytes": len(payload["data"]),
+            "resize_count": payload["resize_count"],
+        }
+    return None
+
+
 def get_image_mime_type(image_path):
     """根据文件扩展名返回 MIME type，如果无法识别则用 PIL 检测实际格式"""
     import os
@@ -142,6 +258,7 @@ def call_mllm_refine(
     logger_stage="",          # 记录器阶段标识
     logger_round_info=None,   # 记录器轮次信息
     endpoint_path="chat/completions",
+    max_image_size=None,
 ):
     """
     增强版MLLM调用器，支持：
@@ -156,6 +273,8 @@ def call_mllm_refine(
         interaction_logger: 交互记录器（可选）
         logger_stage: 记录器阶段标识（如 "oneshot_generation"）
         logger_round_info: 记录器轮次信息（如 {"mini_round": 1, "retry": 0}）
+        max_image_size: 可选的请求图片尺寸上限；整数表示宽高上限相同，
+            也可传 (max_width, max_height)。默认 None，不做预缩放。
 
     Returns:
         成功时返回 result（post_verification_func 的第二个返回值）
@@ -177,6 +296,14 @@ def call_mllm_refine(
     current_prompt = prompt
     last_error_msg = None
     last_response_snippet = None
+    if isinstance(image_paths, str):
+        image_paths = [image_paths]
+    else:
+        image_paths = list(image_paths)
+    if max_image_size is not None and mode != "local":
+        raise ValueError("max_image_size is supported only when mode='local'")
+    local_payloads = (_local_image_payloads(image_paths, max_image_size=max_image_size)
+                      if mode == "local" else None)
 
     # 网络/服务端错误（5xx、429、SSL、超时、连接）最多重试 max_web_retries 次。
     # 达到上限仍失败 → raise，调用方须记录错误并跳过该 case，绝不用残缺信息打分。
@@ -191,15 +318,12 @@ def call_mllm_refine(
                 "Authorization": f"Bearer {api_key}"
             }
 
-            # ========== 图像处理（保持不变）==========
-            if type(image_paths) == str:
-                image_paths = [image_paths]
-
+            # ========== 图像处理 ==========
             image_urls = []
             if mode == "local":
-                for image_path in image_paths:
-                    base64_image = encode_image(image_path)
-                    mime_type = get_image_mime_type(image_path)
+                for payload_image in local_payloads:
+                    base64_image = base64.b64encode(payload_image["data"]).decode("ascii")
+                    mime_type = payload_image["mime_type"]
                     image_url = f"data:{mime_type};base64,{base64_image}"
                     image_urls.append(image_url)
             else:
@@ -419,7 +543,7 @@ def call_mllm_refine(
 
         except requests.exceptions.HTTPError as e:
             # ⭐ NEW: Handle HTTP errors (4xx, 5xx)
-            status_code = e.response.status_code if e.response else None
+            status_code = e.response.status_code if e.response is not None else None
 
             # If status_code is None, try to extract from error message
             if status_code is None:
@@ -442,6 +566,27 @@ def call_mllm_refine(
             logging.error(f"requests.exceptions.HTTPError: {status_code} {e} | key=...{(api_key or '')[-8:]} model={engine} | body={resp_body}")
             _log_api_error(engine, base_url, f"HTTPError_{status_code}", str(e), prompt[:200], {"stage": logger_stage, "retry": try_time, "resp_body": resp_body, "key_tail": (api_key or "")[-8:]})
             last_error_msg = f"HTTPError: {status_code} {e} | body={resp_body}"
+
+            # 413 按编码字节数选最大图片；400 图片 patch 超限按像素面积选最大图片。
+            # 仅缩小请求副本，不修改磁盘原图。
+            # 宽高各减半后立即重试；若仍为 413，下轮会重新选择当时最大的图片。
+            patch_limit = _is_image_patch_limit_error(status_code, resp_body)
+            request_image_size_limit = _is_request_image_size_limit_error(status_code, resp_body)
+            if (status_code == 413 or patch_limit or request_image_size_limit) and local_payloads:
+                resized = _shrink_largest_local_image(local_payloads, by_pixels=patch_limit)
+                if resized:
+                    logging.warning(
+                        "HTTP %s: resized largest request image %s from %sx%s (%.1f MiB) "
+                        "to %sx%s (%.1f MiB), resize_count=%d; retrying",
+                        status_code, resized["path"], *resized["old_size"],
+                        resized["old_bytes"] / (1024 ** 2), *resized["new_size"],
+                        resized["new_bytes"] / (1024 ** 2), resized["resize_count"],
+                    )
+                    try_time -= 1  # Adaptive payload repair is not a transient web retry.
+                    continue
+                raise RuntimeError(
+                    f"API request remains too large but no local image can be reduced: {e}"
+                )
 
             # 安全相关错误：不重试
             if status_code in [401, 403, 451]:
@@ -760,7 +905,7 @@ def call_llm_refine(
 
         except requests.exceptions.HTTPError as e:
             # ⭐ NEW: Handle HTTP errors (4xx, 5xx)
-            status_code = e.response.status_code if e.response else None
+            status_code = e.response.status_code if e.response is not None else None
 
             # If status_code is None, try to extract from error message
             if status_code is None:

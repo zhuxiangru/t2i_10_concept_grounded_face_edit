@@ -17,6 +17,7 @@ from .tools.canny_overlay import create_canny_overlay
 from .tools.chroma_change import create_chroma_change
 from .tools.difference_heatmap import create_difference_heatmap
 from .tools.lightness_change import create_lightness_change
+from .tools._visualization_common import smaller_pair_size
 
 
 class AuxiliaryImageGenerator:
@@ -63,16 +64,23 @@ class AuxiliaryImageGenerator:
         # 【1. 准备目录】
         self.auxiliary_image_dir.mkdir(parents=True, exist_ok=True)
         auxiliary_image_paths = {}
+        expected_size = smaller_pair_size(self.src_path, self.tgt_path)
 
         # 【2. 生成辅助图】
-        # 已存在的文件直接复用，不检查输入图片、工具参数或文件内容是否变化。
-        # 同一输出目录只能用于同一组输入及生成配置；更换输入或配置需使用新目录。
+        # 尺寸符合当前较小输入图时复用；旧版按 source 网格生成的大图会自动重建。
+        # 同尺寸但更换输入或其他配置时，仍需使用新的输出目录。
         for tool_name in selected_tools:
             create_auxiliary_image = self._TOOLS[tool_name]
             auxiliary_image_path = self.auxiliary_image_dir / (tool_name + self.extension)
-            if auxiliary_image_path.is_file():
+            existing = cv2.imread(str(auxiliary_image_path), cv2.IMREAD_COLOR) if auxiliary_image_path.is_file() else None
+            if existing is not None and (existing.shape[1], existing.shape[0]) == expected_size:
                 logging.debug("[generate_six_auxiliary_images] 复用 %s：%s", tool_name, auxiliary_image_path)
             else:
+                if auxiliary_image_path.is_file():
+                    logging.info("[generate_six_auxiliary_images] 旧辅助图尺寸不符，重新生成 %s：实际=%s，期望=%s",
+                                 tool_name,
+                                 None if existing is None else (existing.shape[1], existing.shape[0]),
+                                 expected_size)
                 auxiliary_image = create_auxiliary_image(self.src_path, self.tgt_path)
                 image_write_params = [cv2.IMWRITE_JPEG_QUALITY, self.jpeg_quality] if self.extension == ".jpg" else []
                 if not cv2.imwrite(str(auxiliary_image_path), auxiliary_image, image_write_params):

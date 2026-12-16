@@ -1,3 +1,5 @@
+> 选优规则：Q=5、C=6、E=6、P=6；单候选和多候选统一。严格标准是零缺口；考虑 MLLM 评分误差，best_qualified 仅容忍一道题缺口≤1 且全题 Q≥5（该题仍记为未达标），详见 [候选图选择规范](CANDIDATE_SELECTION.md)。
+
 # 运行 pico 评估与报告
 
 `scripts/` 只放 shell 入口。评估实现位于 `src/orchestrator/run_one_sample.py`，
@@ -39,7 +41,7 @@ bash scripts/run_one_sample.sh
 | `question_engine`、`question_review_engine`、`judge_engine` | 问题生成、问题检查和图片评审使用的模型 |
 | `answer_review_engine`、`max_answer_revisions` | 答案审查模型和最多修改次数 |
 | `max_question_revisions` | 题目和标注两个阶段各自最多修改次数，默认 3；0 表示各自检查但不修改 |
-| `Q_threshold`、`C_threshold` | 合格阈值，默认 6、7 |
+| `Q_threshold`、`C_threshold` | 合格阈值，默认 5、6 |
 | `photo_format`、`jpeg_quality` | 辅助图格式及 JPEG 质量，默认 jpeg、90 |
 
 默认串行评估文件里所有有候选图的 sample。
@@ -130,7 +132,7 @@ sample = {
     "src_path": "/data/source.jpg",
     "tgt_paths": [f"/data/gen{i}.png" for i in range(1, 11)],
 }
-config = dict(Q_threshold=6.0, C_threshold=7.0,
+config = dict(Q_threshold=5.0, C_threshold=6.0,
               question_engine="gpt-6-luna", question_review_engine="gpt-6-sol",
               judge_engine="gpt-6-luna", answer_review_engine="gpt-6-sol")
 first = run_one_sample(sample, Path("/data/evaluation/first"), **config)

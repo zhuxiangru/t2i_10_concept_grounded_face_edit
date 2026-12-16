@@ -9,8 +9,8 @@
   2. **merge** —— 读取本 subset 已有输出、恢复备份和其他 subset 的输出；
      同一 uid 的优先级为：当前输出 > 恢复备份 > 其他 subset 输出。
 
-  3. **split** —— 检查同 uid 的已有输出，loop_edited_image_info.final_status 为
-     accepted 时复用已有输出；exhausted 和 error 使用当前输入待处理。
+  3. **split** —— 同 uid 优先读取已有 04 历史，否则读取 03 输入。
+     已有完整评分先交给 v10 按当前阈值重选，再决定复用或继续补图。
 
   4. **filter** —— 按下方筛选规则处理待处理记录。不满足条件的记录原样写出，不删记录。
 
@@ -21,7 +21,9 @@
 
 **注意**：生成复用 EditTargetImageGenerator，评估和选择复用 SelectJudge，
 轮次由本文件 GenerateAndSelectLoop 控制，不重复实现评分或选择规则。
-selected 来自 best_qualified；best 不要求通过 Q/C/E/P 门槛，不能作为停止补图的依据。
+候选排序由 v10 select_candidates 从逐题答案计算 rating；已保存的 score 汇总不参与排序。
+合格判定和单题豁免由 v10 完成，selected 来自其返回的 best_qualified。
+best 仅表示全体候选中的最优，不保证合格；正常评估选出 selected 后停止补图。
 只根据通过 forward review 的指令补图，不修改原图。
 本步骤只复用 01 已保存、由 03 传下来的题目，不生成或修改题目。
 缺少有效题目时返回 error，在补图前停止。
@@ -36,39 +38,36 @@ selected 来自 best_qualified；best 不要求通过 Q/C/E/P 门槛，不能作
 输出到 --output_file：原记录 + 更新后的 target_image_info、select_edited_image_info、
 loop_edited_image_info。**不删记录**，筛除和运行失败的记录也写出。
 
-target_image_info 保存全部候选；select_edited_image_info 保存题目、评分、交互和选择结果。
+target_image_info 保存全部候选；select_edited_image_info 保存逐题评分和选择结果；题目从顶层出题记录传入，不保存对话。
 loop_edited_image_info 结构：
   {
     "rounds": [
-      {"round": 1, "new_candidates": [...], "status": "accepted" | "exhausted" | "error",
-       "selected": {合格的最佳候选，未选中时为 None}}
+      {"round": 1, "new_candidates": [...], "status": "accepted" | "exhausted" | "error"}
     ],
     "n_rounds_run": "累计完成生成并进入评估的轮数",
-    "image_limit": "每条记录候选图片总数上限",
     "final_status": "accepted" | "exhausted" | "error",
-    # 生成尚未完成时保留：
-    "pending_image_ids": ["本轮待补齐的图片编号"],
+    "reason": "达到本次图片上限仍无合格图时记录原因",
     # 运行失败时额外字段：
     "error": "失败原因"
   }
 
 新图保存在 gen_pool_dir/<uid>/gen<N>.png，编号接着已有候选继续；gen_pool_dir 使用与
-02 分开的图片池。辅助图保存在 auxiliary_root/<uid>/ 下，评分与交互统一保存到输出 JSONL。
+02 分开的图片池。辅助图保存在 auxiliary_root/<uid>/ 下，逐题评分保存到输出 JSONL，交互仅在运行时收集。
 
 **断点续跑**：
   - 替换正式输出前，将合并后的历史记录按 uid 去重保存到 output_file.resume.jsonl。
   - 中断后自动读取备份，当前输出中的新结果优先；全部写回并核对数量后删除备份。
-  - 合并历史补图候选，保留累计轮数和 pending_image_ids，避免丢失已有补图进度。
-  - accepted 跳过；exhausted 且有 pipeline_drop 标记时跳过，其他 exhausted 和 error 可续跑。
+  - 合并历史补图候选，保留累计轮数；启动时扫描同UID目录内全部gen图片补齐候选。
+  - accepted 跳过；exhausted 且当前候选达到本次上限时跳过，其他 exhausted 和 error 可续跑。
   - max_images 是每条 case 的候选图片总数上限，包含输入候选和本步骤新增图片。
-  - 生成失败时继续补齐本轮编号；已落盘图片由生成器复用。
-  - 备份保护已保存的历史结果；本次循环尚未写回的新评分在中断后仍需重新获取。
+  - 生成失败后重启按磁盘图片和现有评分恢复，不保存待补编号列表。
+  - 备份保护已保存的历史结果；本次每张成功评分立即写checkpoint并fsync，中断后恢复；尚未完成的评分重新获取。
 
 workers 控制样本并发，gen_concurrency 控制每条记录内的生成并发；
 JSONL 写入由主线程汇总完成。
 
     cd /home/featurize/work/t2i_10_concept_grounded_face_edit/src/dataset_collection/C_image_processing/07_generate_tgt_image
-    python3 -m src.04_loop_generate_until_pass \\
+    python3 -m src.04_loop_generate_until_pass_new \\
         --input_file /home/featurize/work/t2i_10_concept_grounded_face_edit/src/dataset_collection/C_image_processing/07_generate_tgt_image/outputs/03_judge_and_select_best/pico-banana-400k/pico/sft/hc_labeled.jsonl \\
         --input_image_dir /home/featurize/work/t2i_10_concept_grounded_face_edit/data/source_image_download/pico_download/outputs/source_images \\
         --image_key real_image_ref \\
@@ -103,12 +102,12 @@ import time
 
 
 try:
-    from .candidate_evaluator import CandidateCheckpoint, SelectJudge, extract_candidates, extract_instruction
+    from .candidate_evaluator import CandidateCheckpoint, SelectJudge, select_existing_results, extract_candidates, extract_instruction
     from .candidate_generator import EditTargetImageGenerator, DEFAULT_EDIT_MODELS, parse_model_pool
     from .generation_prompts import read_generation_metadata
     from .streaming_records import JsonlOffsetIndex, iter_jsonl, bounded_completed
 except ImportError:
-    from candidate_evaluator import CandidateCheckpoint, SelectJudge, extract_candidates, extract_instruction
+    from candidate_evaluator import CandidateCheckpoint, SelectJudge, select_existing_results, extract_candidates, extract_instruction
     from candidate_generator import EditTargetImageGenerator, DEFAULT_EDIT_MODELS, parse_model_pool
     from generation_prompts import read_generation_metadata
     from streaming_records import JsonlOffsetIndex, iter_jsonl, bounded_completed
@@ -192,13 +191,12 @@ def append_new_jsonl_file(path, records):
         f.flush()
 
 
-def has_complete_field(r, max_images=None, candidates=None,
-                       E_threshold=None, P_threshold=None):
-    """检查记录是否有完整的 loop_edited_image_info 字段。
+def has_complete_field(r, max_images=None, candidates=None):
+    """检查重选后的循环状态是否完成，不判断评分或筛选阈值。
 
-    完整的定义：
-      - 有 loop_edited_image_info，且结构正确
-      - final_status 为 accepted，表示已选中合格图片
+    调用方负责先按当前阈值调用 v10 重选。
+    accepted 直接完成；达到本次图片上限且覆盖候选的终态 exhausted
+    以及 dropped 也算完成；error 需要继续处理。
     """
     if not isinstance(r, dict):
         return False
@@ -210,16 +208,11 @@ def has_complete_field(r, max_images=None, candidates=None,
 
     # 上限提高后旧 exhausted 不再是终态，允许继续生成和评估。
     if loop_edited_image_info.get("final_status") == "accepted":
-        config = (r.get("select_edited_image_info") or {}).get("evaluation_config") or {}
-        return ((E_threshold is None or config.get("E_threshold") == E_threshold)
-                and (P_threshold is None or config.get("P_threshold") == P_threshold))
+        return True
     if (loop_edited_image_info.get("final_status") == "exhausted"
-            and isinstance(r.get("pipeline_drop"), dict)
-            and (max_images is None or loop_edited_image_info.get("image_limit") == max_images)):
-        config = (r.get("select_edited_image_info") or {}).get("evaluation_config") or {}
-        if ((E_threshold is not None and config.get("E_threshold") != E_threshold)
-                or (P_threshold is not None and config.get("P_threshold") != P_threshold)):
-            return False
+            and max_images is not None and candidates is not None
+            and len(candidates) >= max_images
+            and not loop_edited_image_info.get("error")):
         judged_paths = {
             str(Path(item["image_path"]))
             for item in (r.get("select_edited_image_info") or {}).get("judged_candidates", [])
@@ -236,7 +229,8 @@ def has_complete_field(r, max_images=None, candidates=None,
 
 
 def split_has_complete_and_todo(input_records, completed_uid2info_dict, uid_key="uid", max_images=None,
-                                E_threshold=None, P_threshold=None):
+                                E_threshold=None, P_threshold=None,
+                                Q_threshold=None, C_threshold=None, *, editor):
     """拆分交集（已有且完整）和差集（待处理）
 
     参数：
@@ -246,15 +240,15 @@ def split_has_complete_and_todo(input_records, completed_uid2info_dict, uid_key=
 
     返回：
       - has_complete: 在输入中、在已有输出中且字段完整的记录（使用已有输出版本）
-      - to_process: 需要处理的记录（使用当前输入版本）
+      - to_process: 需要处理的记录（同 uid 优先使用 04 历史，否则使用 03 输入）
 
     判定规则：
       - 当前记录没有 uid，加入 to_process
       - 已有输出中有同 uid 记录，且 has_complete_field 判定完整，加入 has_complete
       - 没有同 uid 的已有输出，或已有记录字段不完整，加入 to_process
 
-    完整条件由 has_complete_field 检查，不在这里合入历史候选、评分和循环轮次。
-    3.3 再读取历史进度，复用已有候选和评分，继续未完成的循环。
+    完整评分由 v10 按当前阈值重选；has_complete_field 只检查重选后的完成状态。
+    待处理记录携带权威来源的候选、评分和循环轮次，3.3 继续未完成的循环。
     to_process 交给后续筛选和循环，其中筛选未通过的记录仍会原样写出。
     has_complete 和 to_process 分别保持输入顺序。
     """
@@ -264,10 +258,79 @@ def split_has_complete_and_todo(input_records, completed_uid2info_dict, uid_key=
     for r in input_records:
         uid = r.get(uid_key)
         existing = completed_uid2info_dict.get(uid) if uid else None
-        if existing and has_complete_field(
-                existing, max_images=max_images, candidates=extract_candidates(r),
-                E_threshold=E_threshold, P_threshold=P_threshold):
-            has_complete.append(existing)
+        # 1. 确定本次处理的记录来源（整条择一使用，不合并两边的评分）：
+        #    有同 UID 的 04 历史 -> 使用历史中的候选、逐题评分和循环进度；
+        #    没有 04 历史 -> 使用当前 03 输入中的候选和评分。
+        #    即使新阈值下需要继续补图，也不能回退到 03 覆盖已有 04 记录。
+        #    深拷贝后再更新选择，避免原地修改 history 或输入对象。
+        r = copy.deepcopy(existing if existing else r)
+        # 完成判断前检查磁盘：有未登记gen图片时，交给worker补齐候选和评分。
+        known_ids = {c["image_id"] for c in extract_candidates(r)}
+        disk_candidates_complete = all(
+            f"gen{i}" in known_ids for i in editor.scan_existing_gen_indices(uid))
+        # 历史04整条优先；只精简本阶段自己的输出，不改顶层出题记录。
+        r.pop("pipeline_drop", None)
+        loop_info = r.get("loop_edited_image_info")
+        if isinstance(loop_info, dict):
+            loop_info.pop("n_images", None)
+            loop_info.pop("image_limit", None)
+            loop_info.pop("pending_image_ids", None)
+            for row in loop_info.get("rounds", []):
+                row.pop("selected", None)
+                row["new_candidates"] = [
+                    {key: c[key] for key in ("image_id", "image_path", "generation_model") if key in c}
+                    for c in row.get("new_candidates", [])]
+        # 使用本次调用传入的阈值，不使用历史 evaluation_config 中的旧阈值。
+        thresholds = dict(Q_threshold=Q_threshold, C_threshold=C_threshold,
+                          E_threshold=E_threshold, P_threshold=P_threshold)
+        reselection_complete = False
+        # 2. 四个阈值都不是 None -> 正常重选分支；主入口会传齐四个参数。
+        if all(value is not None for value in thresholds.values()):
+            # 只用已有逐题评分调用 v10 select，不调用模型重新打分。
+            # info 保存新的 best/best_qualified/selected 等选择结果。
+            # reselection_complete=True 表示评分完整且重选完成，不等于选中了合格图：
+            #   完整评分、有合格图 -> True，selected 非空；
+            #   完整评分、无合格图 -> True，selected 为 None；
+            #   缺评分、含失败评分或候选路径无法完整对应 -> False，留给后续评估恢复。
+            info, reselection_complete = select_existing_results(
+                r.get("select_edited_image_info"), extract_candidates(r), thresholds)
+            # 原记录有评估字段 -> 写回选择结果；原来没有 -> 不额外插入空字段。
+            if "select_edited_image_info" in r:
+                r["select_edited_image_info"] = info
+            loop_info = r.get("loop_edited_image_info")
+            # 3. 仅在已有循环信息且旧循环状态不是 error 时同步状态：
+            #    重选完成 -> 使用 info.status（通常有合格图为 accepted，无合格图为 exhausted）；
+            #                若 info 自身仍记录运行错误，则保留该错误状态。
+            #    重选未完成 -> 标为 error，后续不能当作已完成记录跳过。
+            #    旧循环本来是 error -> 不在这里清除尚未解决的运行错误。
+            #    没有循环信息（通常是首次读入 03）-> 后续 process_one_record 创建。
+            #    此处 exhausted 只表示当前未选中，不单独证明图片额度已经用完；
+            #    后面还会检查图片上限，未达上限的记录仍可继续补图。
+            if isinstance(loop_info, dict) and loop_info.get("final_status") != "error":
+                loop_info["final_status"] = info.get("status") if reselection_complete else "error"
+            if isinstance(loop_info, dict):
+                if (reselection_complete and info.get("status") == "exhausted"
+                        and max_images is not None and len(extract_candidates(r)) >= max_images
+                        and not loop_info.get("error")):
+                    loop_info["reason"] = "no_qualified_target_after_max_images"
+                else:
+                    loop_info.pop("reason", None)
+        else:
+            # 任一阈值为 None -> 旧调用兼容分支：没有执行重选，只允许检查历史完成状态。
+            # 注意：这里 True 不是“实际重选成功”，而是绕过重选检查的兼容标记。
+            # 此分支不保证 best/best_qualified 与当前阈值一致；主入口传齐阈值，不走这里。
+            # 待清理：按统一重选的要求，应改为阈值必传并删除这个兼容分支。
+            reselection_complete = True
+        # 5. 三项条件同时成立 -> 归入已完成列表，continue 跳过本条后续筛选/补图：
+        #    有 04 历史 + 重选完成（或上面的旧兼容分支）+ has_complete_field 判断可结束。
+        #    可结束包括 accepted，或符合图片上限/候选覆盖要求且有淘汰标记的 exhausted，
+        #    以及 dropped；error 不算完成。
+        #    任一条件不成立 -> 向下进入待处理分支。
+        #    首次读入 03 即使已经有合格图，也因 existing 为空而进入后续流程，
+        #    由 process_one_record 建立 04 循环信息后直接结束，不必补图。
+        if existing and disk_candidates_complete and reselection_complete and has_complete_field(
+                r, max_images=max_images, candidates=extract_candidates(r)):
+            has_complete.append(r)
             continue
         body_check = r.get("image_in_taxonomy")
         if not isinstance(body_check, dict) or body_check.get("in_taxonomy") is not True:
@@ -431,7 +494,7 @@ class GenerateAndSelectLoop:
         self.evaluator = SelectJudge(args)
 
     def process_one_record(self, uid, src_image_path, instruction, candidates,
-                           previous_info=None, previous_loop_info=None):
+                           previous_info=None, previous_loop_info=None, *, question_generation_info):
         """继续补图和评估，供 main 更新一条记录的三个结果字段。
 
         参数：uid 为记录 ID，src_image_path 为原图路径，instruction 为正向指令，
@@ -442,38 +505,50 @@ class GenerateAndSelectLoop:
           select_edited_image_info: 当前评估与最佳候选结果
           loop_edited_image_info: {"rounds": 每轮新增图及选图状态,
                                    "n_rounds_run": 已完成轮数,
-                                   "n_images": 候选图片总数,
-                                   "final_status": accepted/exhausted/error,
-                                   "pending_image_ids": 失败待补图编号（如有）}
+                                   "final_status": accepted/exhausted/error}
         passed=False 表示运行失败，reason 为原因；达到轮数上限但未选中属于正常完成。
 
         已有合格图直接完成；否则先评估已有候选，再逐轮补图并重评，直至选中或
         达到轮数上限。主线程负责将这三个字段写入 JSONL。
         """
-        candidates = list(candidates)
+        candidates = copy.deepcopy(list(candidates))
+        # 扫描所有gen编号，不按max_images截断；已有候选和评分不覆盖。
+        known_ids = {c["image_id"] for c in candidates}
+        for index in sorted(self.editor.scan_existing_gen_indices(uid)):
+            image_id = f"gen{index}"
+            if image_id not in known_ids:
+                image_path = self.editor.output_image_dir / uid / f"{image_id}.png"
+                candidates.append({"image_id": image_id, "image_path": str(image_path),
+                                   **read_generation_metadata(image_path)})
+                known_ids.add(image_id)
         selection = previous_info or {}
         loop_info = copy.deepcopy(previous_loop_info) if previous_loop_info else {
             "rounds": [], "n_rounds_run": 0,
         }
+        loop_info.pop("n_images", None)
+        loop_info.pop("image_limit", None)
+        loop_info.pop("pending_image_ids", None)
+        loop_info.pop("reason", None)
+        for row in loop_info.get("rounds", []):
+            row.pop("selected", None)
+            row["new_candidates"] = [
+                {key: c[key] for key in ("image_id", "image_path", "generation_model") if key in c}
+                for c in row.get("new_candidates", [])]
         result = {
             "target_image_info": {"candidates": candidates},
             "select_edited_image_info": selection,
             "loop_edited_image_info": loop_info,
         }
 
-        # 03 已选中合格图片，无需补图或再次评估，记录本步骤正常完成。
-        config = selection.get("evaluation_config") or {}
-        thresholds_match = (config.get("E_threshold") == self.evaluator.config["E_threshold"]
-                            and config.get("P_threshold") == self.evaluator.config["P_threshold"])
-        if (selection.get("status") != "error" and selection.get("best_qualified")
-                and thresholds_match):
+        thresholds = {key: self.evaluator.config[key] for key in
+                      ("Q_threshold", "C_threshold", "E_threshold", "P_threshold")}
+        selection, selection_complete = select_existing_results(selection, candidates, thresholds)
+        result["select_edited_image_info"] = selection
+        if (selection_complete and selection.get("status") != "error"
+                and not loop_info.get("error") and selection.get("selected")):
             loop_info.update(final_status="accepted")
-            loop_info.pop("error", None)
             return result, True, ""
 
-        previous_image_limit = loop_info.get("image_limit")
-        loop_info["n_images"] = len(candidates)
-        loop_info["image_limit"] = self.max_images
         judged_paths = {
             str(Path(candidate.get("image_path", "")))
             for candidate in selection.get("judged_candidates", [])
@@ -481,16 +556,13 @@ class GenerateAndSelectLoop:
         }
         candidates_judged = all(str(Path(c["image_path"])) in judged_paths for c in candidates)
         if (loop_info.get("final_status") == "exhausted"
-                and previous_image_limit == self.max_images
-                and thresholds_match
-                and loop_info["n_images"] >= self.max_images
+                and selection_complete
+                and selection.get("status") != "error"
+                and len(candidates) >= self.max_images
+                and not loop_info.get("error")
                 and candidates_judged):
             loop_info.update(final_status="exhausted")
-            result["pipeline_drop"] = {
-                "stage": "07_generate_tgt_image",
-                "reason": "no_qualified_target_after_max_images",
-                "max_images": self.max_images,
-            }
+            loop_info["reason"] = "no_qualified_target_after_max_images"
             return result, True, ""
 
         # 1. 先评估已有候选；已有题目和评分交给评估器复用。
@@ -499,7 +571,8 @@ class GenerateAndSelectLoop:
             selection, passed, reason = self.evaluator.judge_and_select(
                 uid=uid, src_image_path=src_image_path, instruction=instruction,
                 candidates=candidates, previous_info=selection,
-                checkpoint=getattr(self, "candidate_checkpoint", None))
+                checkpoint=getattr(self, "candidate_checkpoint", None),
+                question_generation_info=question_generation_info)
             result["select_edited_image_info"] = selection
             if not passed:
                 loop_info.update(final_status="error", error=reason)
@@ -513,7 +586,8 @@ class GenerateAndSelectLoop:
             selection, passed, reason = self.evaluator.judge_and_select(
                 uid=uid, src_image_path=src_image_path, instruction=instruction,
                 candidates=[], previous_info=selection,
-                checkpoint=getattr(self, "candidate_checkpoint", None))
+                checkpoint=getattr(self, "candidate_checkpoint", None),
+                question_generation_info=question_generation_info)
             result["select_edited_image_info"] = selection
             if not passed:
                 loop_info.update(final_status="error", error=reason)
@@ -530,14 +604,9 @@ class GenerateAndSelectLoop:
         while len(candidates) < self.max_images:
             remaining_images = self.max_images - len(candidates)
             log.info("%s round %d 开始，剩余候选图片额度 %d 张", uid, round_i, remaining_images)
-            # 生成失败时保存本轮编号，重启后继续补齐这一轮，不跳过失败图片。
-            # 生成完成后才进入下方评分；评分会一张一张写 checkpoint，与本轮生成并发数无关。
-            image_ids = loop_info.get("pending_image_ids")
-            if not image_ids:
-                image_count = min(self.num_gen_per_round, remaining_images)
-                image_ids = ["gen{0}".format(i) for i in
-                             range(next_gen_num, next_gen_num + image_count)]
-            loop_info["pending_image_ids"] = image_ids
+            # 根据当前候选数量与最大gen编号即时安排本轮新增图片。
+            image_count = min(self.num_gen_per_round, remaining_images)
+            image_ids = [f"gen{i}" for i in range(next_gen_num, next_gen_num + image_count)]
             new_candidates = []
             errors = []
             with ThreadPoolExecutor(max_workers=self.gen_concurrency) as pool:
@@ -567,15 +636,14 @@ class GenerateAndSelectLoop:
             selection, passed, reason = self.evaluator.judge_and_select(
                 uid=uid, src_image_path=src_image_path, instruction=instruction,
                 candidates=candidates, previous_info=selection,
-                checkpoint=getattr(self, "candidate_checkpoint", None))
+                checkpoint=getattr(self, "candidate_checkpoint", None),
+                question_generation_info=question_generation_info)
             result["select_edited_image_info"] = selection
             loop_info["rounds"].append({
                 "round": round_i, "new_candidates": new_candidates,
-                "status": selection["status"], "selected": selection["selected"],
+                "status": selection["status"],
             })
             loop_info["n_rounds_run"] = round_i
-            loop_info["n_images"] = len(candidates)
-            loop_info.pop("pending_image_ids", None)
             if not passed:
                 loop_info.update(final_status="error", error=reason)
                 return result, False, reason
@@ -586,13 +654,9 @@ class GenerateAndSelectLoop:
             next_gen_num = max(int(image_id[3:]) for image_id in image_ids) + 1
             round_i += 1
 
-        # 达到累计轮数上限仍未选中，标记为终态 drop，避免重跑继续消耗生成资源。
+        # 达到本次图片数量上限仍未选中，原因只保存在循环记录。
         loop_info.update(final_status="exhausted")
-        result["pipeline_drop"] = {
-            "stage": "07_generate_tgt_image",
-            "reason": "no_qualified_target_after_max_images",
-            "max_images": self.max_images,
-        }
+        loop_info["reason"] = "no_qualified_target_after_max_images"
         loop_info.pop("error", None)
         return result, True, ""
 
@@ -632,13 +696,13 @@ def main():
                     help="答案审查模型")
     ap.add_argument("--max_answer_revisions", type=int, default=3,
                     help="答案最大修改次数；0 表示只审查")
-    ap.add_argument("--Q_threshold", type=float, default=6.0,
+    ap.add_argument("--Q_threshold", type=float, default=5.0,
                     help="全部题目的质量分数门槛")
-    ap.add_argument("--C_threshold", type=float, default=7.0,
+    ap.add_argument("--C_threshold", type=float, default=6.0,
                     help="correctness=True 题目的分数门槛")
-    ap.add_argument("--E_threshold", type=float, default=7.0,
+    ap.add_argument("--E_threshold", type=float, default=6.0,
                     help="每个 edit_visual_quality 子项的最低分数门槛")
-    ap.add_argument("--P_threshold", type=float, default=7.0,
+    ap.add_argument("--P_threshold", type=float, default=6.0,
                     help="每个 preserve_quality 子项的最低分数门槛")
     ap.add_argument("--photo_format", choices=("jpeg", "png"), default="jpeg",
                     help="辅助图格式")
@@ -692,6 +756,7 @@ def main():
     log.info("历史索引已有 %d 条记录，开始逐行筛选输入", len(history))
 
     # 待处理记录也留在磁盘，避免筛选后或提交所有 Future 时再次堆积整份数据。
+    looper = GenerateAndSelectLoop(args)
     pending_path = Path(f"{args.output_file}.pending_{timestamp}.jsonl")
     input_count = complete_count = filtered_count = passed_count = 0
     filter_stats = {}
@@ -700,7 +765,8 @@ def main():
             input_count += 1
             complete, todo = split_has_complete_and_todo(
                 [record], history, max_images=args.max_images,
-                E_threshold=args.E_threshold, P_threshold=args.P_threshold)
+                E_threshold=args.E_threshold, P_threshold=args.P_threshold,
+                Q_threshold=args.Q_threshold, C_threshold=args.C_threshold, editor=looper.editor)
             complete_count += len(complete)
             for item in complete:
                 target.write(json.dumps(item, ensure_ascii=False) + "\n")
@@ -746,7 +812,6 @@ def main():
     checkpoint_written_uids = set()
 
     images_dir = Path(args.input_image_dir)
-    looper = GenerateAndSelectLoop(args)
     # 04 使用独立于正式 JSONL 的逐候选恢复文件。它记录每张图的评分，
     # looper 每一轮都传同一个对象，因此已有图和新补图共用相同恢复逻辑。
     candidate_checkpoint = CandidateCheckpoint(args.output_file + ".candidate_checkpoint.jsonl")
@@ -757,20 +822,10 @@ def main():
     with open(args.output_file, "a", encoding="utf-8") as fout:
         with ThreadPoolExecutor(max_workers=args.workers) as pool:
             def submit_record(r):
-                # 读取历史进度，当前候选在前，历史补图按路径去重追加。
-                previous = history.get(r.get("uid"))
-                if not previous:
-                    previous = r
-                candidates = list(extract_candidates(r))
-                existing_paths = {candidate["image_path"] for candidate in candidates}
-                for candidate in extract_candidates(previous):
-                    if candidate["image_path"] not in existing_paths:
-                        candidates.append(candidate)
-                        existing_paths.add(candidate["image_path"])
-
-                previous_info = dict(previous.get("select_edited_image_info") or {})
-                if "question_generation_info" in r:
-                    previous_info["question_generation_info"] = r["question_generation_info"]
+                # The pending record already carries authoritative 04 history and current selection.
+                previous = r
+                candidates = copy.deepcopy((r.get("target_image_info") or {}).get("candidates") or [])
+                previous_info = dict(r.get("select_edited_image_info") or {})
 
                 return pool.submit(
                     looper.process_one_record,
@@ -779,6 +834,7 @@ def main():
                     instruction=extract_instruction(r),
                     candidates=candidates,
                     previous_info=previous_info,
+                    question_generation_info=r.get("question_generation_info"),
                     previous_loop_info=previous.get("loop_edited_image_info"),
                 )
 
@@ -799,10 +855,7 @@ def main():
                         loop_info = result["loop_edited_image_info"]
                         status = loop_info["final_status"]
                         counters[status] += 1
-                        if status == "exhausted" and isinstance(result.get("pipeline_drop"), dict):
-                            original_r["pipeline_drop"] = result["pipeline_drop"]
-                        else:
-                            original_r.pop("pipeline_drop", None)
+                        original_r.pop("pipeline_drop", None)
                         log.info("[%d/%d] %s: %s（累计补图 %d 轮，候选 %d 张）",
                                  i, passed_count, original_r.get("uid"), status,
                                  loop_info["n_rounds_run"], len(result["target_image_info"]["candidates"]))

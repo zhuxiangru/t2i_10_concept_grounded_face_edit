@@ -34,47 +34,49 @@ cd "${module_dir}" || exit 1
 # 这是从历史分歧集定向抽取的样本，一致率不是人工准确率，也不代表 07 出题或回答审查的准确率；MiniMax 正式结果保留。详见本目录 README 和 06 对照 HTML。
 # QUESTION_GEN_ENGINE="${QUESTION_GEN_ENGINE:-deepseek-v4.1-flash-1017}"
 # QUESTION_GEN_ENGINE="${QUESTION_GEN_ENGINE:-deepseek-v4.1-flash-getoken}"
-QUESTION_GEN_ENGINE="${QUESTION_GEN_ENGINE:-gpt-6.1-terra}"
+# QUESTION_GEN_ENGINE="${QUESTION_GEN_ENGINE:-gpt-6.1-terra}"
 # QUESTION_GEN_ENGINE="${QUESTION_GEN_ENGINE:-gemini-3.8-flash}"
 # QUESTION_GEN_ENGINE="${QUESTION_GEN_ENGINE:-gpt-6-luna}"
 # QUESTION_GEN_ENGINE="${QUESTION_GEN_ENGINE:-qwen3.8-flash}"
-# QUESTION_GEN_ENGINE="${QUESTION_GEN_ENGINE:-MiniMax-M3.1-Flash}"
-# QUESTION_GEN_ENGINE="${QUESTION_GEN_ENGINE:-gpt-6-sol-getoken}"
-# QUESTION_REVIEW_ENGINE="${QUESTION_REVIEW_ENGINE:-MiniMax-M3.1-Flash}"
-QUESTION_REVIEW_ENGINE="${QUESTION_REVIEW_ENGINE:-gpt-6-sol-tiantoken}"
-# QUESTION_REVIEW_ENGINE="${QUESTION_REVIEW_ENGINE:-gpt-6.1-sol-tiantoken}"
+QUESTION_GEN_ENGINE="${QUESTION_GEN_ENGINE:-MiniMax-M3.1-Flash}"
+# QUESTION_GEN_ENGINE="${QUESTION_GEN_ENGINE:-gpt-6.2-sol-tiantoken}"
+QUESTION_REVIEW_ENGINE="${QUESTION_REVIEW_ENGINE:-MiniMax-M3.1-Flash}"
 # QUESTION_REVIEW_ENGINE="${QUESTION_REVIEW_ENGINE:-gpt-6.2-sol-tiantoken}"
+# QUESTION_REVIEW_ENGINE="${QUESTION_REVIEW_ENGINE:-gpt-6.1-sol-tiantoken}"
+# QUESTION_REVIEW_ENGINE="${QUESTION_REVIEW_ENGINE:-gpt-6-sol-tiantoken}"
 # QUESTION_REVIEW_ENGINE="${QUESTION_REVIEW_ENGINE:-gpt-6-sol-getoken}"
 # QUESTION_REVIEW_ENGINE="${QUESTION_REVIEW_ENGINE:-gemini-3.8-flash}"
 # QUESTION_REVIEW_ENGINE="${QUESTION_REVIEW_ENGINE:-qwen3.8-flash}"
+# QUESTION_REVIEW_ENGINE="${QUESTION_REVIEW_ENGINE:-gpt-6.1-terra}"
 # QUESTION_REVIEW_ENGINE="${QUESTION_REVIEW_ENGINE:-deepseek-v4.1-flash-1017}"
 # QUESTION_REVIEW_ENGINE="${QUESTION_REVIEW_ENGINE:-deepseek-v4.1-flash-getoken}"
 
 # ANSWER_GEN_ENGINE="${ANSWER_GEN_ENGINE:-deepseek-v4.1-flash-1017}"
 # ANSWER_GEN_ENGINE="${ANSWER_GEN_ENGINE:-deepseek-v4.1-flash-getoken}"
-ANSWER_GEN_ENGINE="${ANSWER_GEN_ENGINE:-gpt-6.1-terra}"
+# ANSWER_GEN_ENGINE="${ANSWER_GEN_ENGINE:-gpt-6.1-terra}"
 # ANSWER_GEN_ENGINE="${ANSWER_GEN_ENGINE:-gemini-3.8-flash}"
 # ANSWER_GEN_ENGINE="${ANSWER_GEN_ENGINE:-gpt-6-luna}"
 # ANSWER_GEN_ENGINE="${ANSWER_GEN_ENGINE:-qwen3.8-flash}"
-# ANSWER_GEN_ENGINE="${ANSWER_GEN_ENGINE:-MiniMax-M3.1-Flash}"
-# ANSWER_GEN_ENGINE="${ANSWER_GEN_ENGINE:-gpt-6-sol-getoken}"
-# ANSWER_REVIEW_ENGINE="${ANSWER_REVIEW_ENGINE:-MiniMax-M3.1-Flash}"
-ANSWER_REVIEW_ENGINE="${ANSWER_REVIEW_ENGINE:-gpt-6-sol-tiantoken}"
-# ANSWER_REVIEW_ENGINE="${ANSWER_REVIEW_ENGINE:-gpt-6.1-sol-tiantoken}"
+ANSWER_GEN_ENGINE="${ANSWER_GEN_ENGINE:-MiniMax-M3.1-Flash}"
+# ANSWER_GEN_ENGINE="${ANSWER_GEN_ENGINE:-gpt-6.2-sol-tiantoken}"
+ANSWER_REVIEW_ENGINE="${ANSWER_REVIEW_ENGINE:-MiniMax-M3.1-Flash}"
 # ANSWER_REVIEW_ENGINE="${ANSWER_REVIEW_ENGINE:-gpt-6.2-sol-tiantoken}"
+# ANSWER_REVIEW_ENGINE="${ANSWER_REVIEW_ENGINE:-gpt-6.1-sol-tiantoken}"
+# ANSWER_REVIEW_ENGINE="${ANSWER_REVIEW_ENGINE:-gpt-6-sol-tiantoken}"
 # ANSWER_REVIEW_ENGINE="${ANSWER_REVIEW_ENGINE:-gpt-6-sol-getoken}"
 # ANSWER_REVIEW_ENGINE="${ANSWER_REVIEW_ENGINE:-gemini-3.8-flash}"
 # ANSWER_REVIEW_ENGINE="${ANSWER_REVIEW_ENGINE:-qwen3.8-flash}"
+# ANSWER_REVIEW_ENGINE="${ANSWER_REVIEW_ENGINE:-gpt-6.1-terra}"
 # ANSWER_REVIEW_ENGINE="${ANSWER_REVIEW_ENGINE:-deepseek-v4.1-flash-1017}"
 # ANSWER_REVIEW_ENGINE="${ANSWER_REVIEW_ENGINE:-deepseek-v4.1-flash-getoken}"
 
 # 07/03设置
 MAX_QUESTION_REVISIONS="${MAX_QUESTION_REVISIONS:-10}"
 MAX_ANSWER_REVISIONS="${MAX_ANSWER_REVISIONS:-10}"
-Q_THRESHOLD="${Q_THRESHOLD:-6}"
-C_THRESHOLD="${C_THRESHOLD:-7}"
-E_THRESHOLD="${E_THRESHOLD:-7}"
-P_THRESHOLD="${P_THRESHOLD:-7}"
+Q_THRESHOLD="${Q_THRESHOLD:-5}"
+C_THRESHOLD="${C_THRESHOLD:-6}"
+E_THRESHOLD="${E_THRESHOLD:-6}"
+P_THRESHOLD="${P_THRESHOLD:-6}"
 PHOTO_FORMAT="${PHOTO_FORMAT:-jpeg}"
 JPEG_QUALITY="${JPEG_QUALITY:-90}"
 
@@ -96,15 +98,17 @@ MIN_AESTHETIC_PORTRAIT="${MIN_AESTHETIC_PORTRAIT:-7}"  # real_image_ref_portrait
 NUM_GEN="${NUM_GEN:-1}"                   # 完成检查的候选数下限；生成时补齐 gen1..genN
 # EDIT_MODELS="${EDIT_MODELS:-nano-banana-pro,nano-banana-2,gemini-nano-banana-2.1,gpt-image-2.5-flare,gpt-image-2.5-sunburst,gpt-image-2.6-flare,gpt-image-2.6-sunburst,MiniMax-H3-Image,gpt-image-2}"  # 一个名称用单模型；多个名称逐张随机抽取；未设置或为空时使用默认池
 # EDIT_MODELS="${EDIT_MODELS:-gpt-image-2.5-flare,gpt-image-2.5-sunburst,gpt-image-2.6-flare,gpt-image-2.6-sunburst,MiniMax-H3-Image-local-139,MiniMax-H3-Image-local-140,MiniMax-H3-Image-local-Context-IR-139,MiniMax-H3-Image-local-Context-IR-140,gemini-nano-banana-2.1,doubao-seedream-5-5}"
-# EDIT_MODELS="${EDIT_MODELS:-gpt-image-2.5-flare,gpt-image-2.5-sunburst,gpt-image-2.6-flare,gpt-image-2.6-sunburst,gemini-nano-banana-2.1-c}"
-EDIT_MODELS="${EDIT_MODELS:-gpt-image-2.5-flare,gpt-image-2.5-sunburst,gpt-image-2.6-flare,gpt-image-2.6-sunburst,gemini-nano-banana-2.1-c,nano-banana-pro,gemini-nano-banana-2.1,gpt-image-2,gpt-image-2.5-flare-c,gpt-image-2.5-sunburst-c,gpt-image-2.6-flare-c,gpt-image-2.6-sunburst-c,MiniMax-H3-Image-local-Context-IR-140,MiniMax-H3-Image-local-Context-IR-140,MiniMax-H3-Image-local-Context-IR-140,MiniMax-H3-Image-local-Context-IR-140,MiniMax-H3-Image-local-Context-IR-140,MiniMax-H3-Image-local-Context-IR-140,MiniMax-H3-Image-local-Context-IR-140,MiniMax-H3-Image-local-Context-IR-140}"
+# EDIT_MODELS="${EDIT_MODELS:-gpt-image-2.5-flare,gpt-image-2.5-sunburst,gpt-image-2.6-flare,gpt-image-2.6-sunburst,gemini-nano-banana-2.1-c,nano-banana-pro-tiantoken,nano-banana-pro-tiantoken-c}"
+# EDIT_MODELS="${EDIT_MODELS:-gpt-image-2.5-flare,gpt-image-2.5-sunburst,gpt-image-2.6-flare,gpt-image-2.6-sunburst,gemini-nano-banana-2.1-c,nano-banana-pro,gemini-nano-banana-2.1,gpt-image-2,gpt-image-2.5-flare-c,gpt-image-2.5-sunburst-c,gpt-image-2.6-flare-c,gpt-image-2.6-sunburst-c,MiniMax-H3-Image-local-Context-IR-140,MiniMax-H3-Image-local-Context-IR-140,MiniMax-H3-Image-local-Context-IR-140,MiniMax-H3-Image-local-Context-IR-140,MiniMax-H3-Image-local-Context-IR-140,MiniMax-H3-Image-local-Context-IR-140,MiniMax-H3-Image-local-Context-IR-140,MiniMax-H3-Image-local-Context-IR-140}"
+# EDIT_MODELS="${EDIT_MODELS:-gpt-image-2.5-flare,gpt-image-2.5-sunburst,gpt-image-2.6-flare,gpt-image-2.6-sunburst,gemini-nano-banana-2.1-c,nano-banana-pro,gemini-nano-banana-2.1,gpt-image-2,gpt-image-2.5-flare-c,gpt-image-2.5-sunburst-c,gpt-image-2.6-flare-c,gpt-image-2.6-sunburst-c}"
 # EDIT_MODELS="${EDIT_MODELS:-gpt-image-2.5-flare,gpt-image-2.5-sunburst,gpt-image-2.6-flare,gpt-image-2.6-sunburst,gemini-nano-banana-2.1-c,doubao-seedream-5-5,nano-banana-pro,gemini-nano-banana-2.1,gpt-image-2,MiniMax-H3-Image-minimax}"
 # EDIT_MODELS="${EDIT_MODELS:-gpt-image-2.5-flare,gpt-image-2.5-sunburst,gpt-image-2.6-flare,gpt-image-2.6-sunburst,MiniMax-H3-Image，MiniMax-H3-Image-local-140,MiniMax-H3-Image-local-139,MiniMax-H3-Image-local-Context-IR-139,MiniMax-H3-Image-local-Context-IR-140}"
 # EDIT_MODELS="${EDIT_MODELS:-MiniMax-H3-Image-local-139,MiniMax-H3-Image-local-140}"
 # EDIT_MODELS="${EDIT_MODELS:-MiniMax-H3-Image-local-Context-IR-140}"
-# EDIT_MODELS="${EDIT_MODELS:-doubao-seedream-5-5,nano-banana-pro,gemini-nano-banana-2.1,gemini-nano-banana-2.1-c}"
-# EDIT_MODELS="${EDIT_MODELS:-nano-banana-pro,MiniMax-H3-Image-minimax}"
-# EDIT_MODELS="${EDIT_MODELS:-gemini-nano-banana-2.1,gpt-image-2.5-flare-c,gpt-image-2.5-sunburst-c,gpt-image-2.6-flare-c,gpt-image-2.6-sunburst-c,MiniMax-H3-Image-local-Context-IR-140,MiniMax-H3-Image-local-Context-IR-140,MiniMax-H3-Image-local-Context-IR-140,MiniMax-H3-Image-local-Context-IR-140}"
+# EDIT_MODELS="${EDIT_MODELS:-doubao-seedream-5-5,nano-banana-pro,gemini-nano-banana-2.1,gemini-nano-banana-2.1-c,MiniMax-H3-Image-local-Context-IR-140}"
+# EDIT_MODELS="${EDIT_MODELS:-nano-banana-pro-tiantoken,nano-banana-pro-tiantoken-c}"
+# EDIT_MODELS="${EDIT_MODELS:-nano-banana-pro}"
+EDIT_MODELS="${EDIT_MODELS:-gemini-nano-banana-2.1-c,gpt-image-2.5-flare-c,gpt-image-2.5-sunburst-c,gpt-image-2.6-flare-c,gpt-image-2.6-sunburst-c,nano-banana-pro-tiantoken}"
 # EDIT_MODELS="${EDIT_MODELS:-nano-banana-pro,gemini-nano-banana-2.1,gemini-nano-banana-2.1-c,MiniMax-H3-Image-minimax}"
 # 一个名称用单模型；多个名称逐张随机抽取；未设置或为空时使用默认池
 generation_model_dir="mixed_models"
@@ -272,18 +276,14 @@ if [ "$MODE" = "pico" ]; then
                 continue
             fi
             python -m src.03_judge_and_select_best \
-                --questions_file "${output_questions_file}" \
                 --input_file "${output_collect_and_generate_file}" \
                 --input_image_dir "${input_image_dir}" \
                 --image_key "${image_key}" \
                 --min_short_side "${MIN_SHORT_SIDE}" \
                 --min_aesthetic_clip "${MIN_AESTHETIC_CLIP}" \
                 --min_aesthetic_portrait "${MIN_AESTHETIC_PORTRAIT}" \
-                --question_engine "${QUESTION_GEN_ENGINE}" \
-                --question_review_engine "${QUESTION_REVIEW_ENGINE}" \
                 --judge_engine "${ANSWER_GEN_ENGINE}" \
                 --answer_review_engine "${ANSWER_REVIEW_ENGINE}" \
-                --max_question_revisions "${MAX_QUESTION_REVISIONS}" \
                 --max_answer_revisions "${MAX_ANSWER_REVISIONS}" \
                 --Q_threshold "${Q_THRESHOLD}" \
                 --C_threshold "${C_THRESHOLD}" \
@@ -298,6 +298,34 @@ if [ "$MODE" = "pico" ]; then
 
         # ---- 04 循环补图 ----
         if [ "$STAGE" = "all" ] || [ "$STAGE" = "04" ]; then
+            if [ -n "${STAGE04_SHARD_INPUT:-}" ]; then
+                if [ "$STAGE" != "04" ] || [ "$SUBSET" = "all" ]; then
+                    echo "04 shard overrides require a single subset and stage 04" >&2
+                    exit 1
+                fi
+                output_judge_and_select_file="$STAGE04_SHARD_INPUT"
+                output_loop_generate_file="${STAGE04_SHARD_OUTPUT:?}"
+                python - "${STAGE04_SHARD_CONFIG:?}" "$MAX_IMAGES" "$MIN_SHORT_SIDE" "$MIN_AESTHETIC_CLIP" "$MIN_AESTHETIC_PORTRAIT" "$Q_THRESHOLD" "$C_THRESHOLD" "$E_THRESHOLD" "$P_THRESHOLD" <<'PYSHARDCONFIG'
+import json, sys, os
+from pathlib import Path
+from rubric_learning_v10.src.orchestrator.preference import SELECTION_VERSION
+keys = ['max_images','min_short_side','min_aesthetic_clip','min_aesthetic_portrait','Q_threshold','C_threshold','E_threshold','P_threshold']
+config = dict(zip(keys, map(float, sys.argv[2:])))
+config['selection_version'] = SELECTION_VERSION
+p = Path(sys.argv[1])
+if p.exists():
+    previous = json.loads(p.read_text())
+    changed = sorted(k for k in previous.keys() | config.keys() if previous.get(k) != config.get(k))
+    if any(k != 'max_images' for k in changed):
+        raise SystemExit(f'04 shard configuration changed: {changed}; prepare a new batch')
+    if changed:
+        print(f"[shard] max_images: {previous.get('max_images')} -> {config['max_images']}; resuming existing candidates")
+tmp = p.with_suffix('.tmp')
+tmp.write_text(json.dumps(config))
+os.replace(tmp,p)
+PYSHARDCONFIG
+                if [ "$?" -ne 0 ]; then exit 1; fi
+            fi
             if [ ! -f "${output_judge_and_select_file}" ]; then
                 echo "[skip] 缺少 04 输入：${output_judge_and_select_file}" >&2
                 continue
@@ -443,18 +471,14 @@ elif [ "$MODE" = "gie" ]; then
                 continue
             fi
             python -m src.03_judge_and_select_best \
-                --questions_file "${output_questions_file}" \
                 --input_file "${output_collect_and_generate_file}" \
                 --input_image_dir "${input_image_dir}" \
                 --image_key "${image_key}" \
                 --min_short_side "${MIN_SHORT_SIDE}" \
                 --min_aesthetic_clip "${MIN_AESTHETIC_CLIP}" \
                 --min_aesthetic_portrait "${MIN_AESTHETIC_PORTRAIT}" \
-                --question_engine "${QUESTION_GEN_ENGINE}" \
-                --question_review_engine "${QUESTION_REVIEW_ENGINE}" \
                 --judge_engine "${ANSWER_GEN_ENGINE}" \
                 --answer_review_engine "${ANSWER_REVIEW_ENGINE}" \
-                --max_question_revisions "${MAX_QUESTION_REVISIONS}" \
                 --max_answer_revisions "${MAX_ANSWER_REVISIONS}" \
                 --Q_threshold "${Q_THRESHOLD}" \
                 --C_threshold "${C_THRESHOLD}" \
@@ -469,6 +493,34 @@ elif [ "$MODE" = "gie" ]; then
 
         # ---- 04 循环补图 ----
         if [ "$STAGE" = "all" ] || [ "$STAGE" = "04" ]; then
+            if [ -n "${STAGE04_SHARD_INPUT:-}" ]; then
+                if [ "$STAGE" != "04" ] || [ "$SUBSET" = "all" ]; then
+                    echo "04 shard overrides require a single subset and stage 04" >&2
+                    exit 1
+                fi
+                output_judge_and_select_file="$STAGE04_SHARD_INPUT"
+                output_loop_generate_file="${STAGE04_SHARD_OUTPUT:?}"
+                python - "${STAGE04_SHARD_CONFIG:?}" "$MAX_IMAGES" "$MIN_SHORT_SIDE" "$MIN_AESTHETIC_CLIP" "$MIN_AESTHETIC_PORTRAIT" "$Q_THRESHOLD" "$C_THRESHOLD" "$E_THRESHOLD" "$P_THRESHOLD" <<'PYSHARDCONFIG'
+import json, sys, os
+from pathlib import Path
+from rubric_learning_v10.src.orchestrator.preference import SELECTION_VERSION
+keys = ['max_images','min_short_side','min_aesthetic_clip','min_aesthetic_portrait','Q_threshold','C_threshold','E_threshold','P_threshold']
+config = dict(zip(keys, map(float, sys.argv[2:])))
+config['selection_version'] = SELECTION_VERSION
+p = Path(sys.argv[1])
+if p.exists():
+    previous = json.loads(p.read_text())
+    changed = sorted(k for k in previous.keys() | config.keys() if previous.get(k) != config.get(k))
+    if any(k != 'max_images' for k in changed):
+        raise SystemExit(f'04 shard configuration changed: {changed}; prepare a new batch')
+    if changed:
+        print(f"[shard] max_images: {previous.get('max_images')} -> {config['max_images']}; resuming existing candidates")
+tmp = p.with_suffix('.tmp')
+tmp.write_text(json.dumps(config))
+os.replace(tmp,p)
+PYSHARDCONFIG
+                if [ "$?" -ne 0 ]; then exit 1; fi
+            fi
             if [ ! -f "${output_judge_and_select_file}" ]; then
                 echo "[skip] 缺少 04 输入：${output_judge_and_select_file}" >&2
                 continue
@@ -597,18 +649,14 @@ elif [ "$MODE" = "omniedit_original" ]; then
                 continue
             fi
             python -m src.03_judge_and_select_best \
-                --questions_file "${output_questions_file}" \
                 --input_file "${output_collect_and_generate_file}" \
                 --input_image_dir "${input_image_dir}" \
                 --image_key "${image_key}" \
                 --min_short_side "${MIN_SHORT_SIDE}" \
                 --min_aesthetic_clip "${MIN_AESTHETIC_CLIP}" \
                 --min_aesthetic_portrait "${MIN_AESTHETIC_PORTRAIT}" \
-                --question_engine "${QUESTION_GEN_ENGINE}" \
-                --question_review_engine "${QUESTION_REVIEW_ENGINE}" \
                 --judge_engine "${ANSWER_GEN_ENGINE}" \
                 --answer_review_engine "${ANSWER_REVIEW_ENGINE}" \
-                --max_question_revisions "${MAX_QUESTION_REVISIONS}" \
                 --max_answer_revisions "${MAX_ANSWER_REVISIONS}" \
                 --Q_threshold "${Q_THRESHOLD}" \
                 --C_threshold "${C_THRESHOLD}" \
@@ -622,6 +670,34 @@ elif [ "$MODE" = "omniedit_original" ]; then
         fi
 
         if [ "$STAGE" = "all" ] || [ "$STAGE" = "04" ]; then
+            if [ -n "${STAGE04_SHARD_INPUT:-}" ]; then
+                if [ "$STAGE" != "04" ] || [ "$SUBSET" = "all" ]; then
+                    echo "04 shard overrides require a single subset and stage 04" >&2
+                    exit 1
+                fi
+                output_judge_and_select_file="$STAGE04_SHARD_INPUT"
+                output_loop_generate_file="${STAGE04_SHARD_OUTPUT:?}"
+                python - "${STAGE04_SHARD_CONFIG:?}" "$MAX_IMAGES" "$MIN_SHORT_SIDE" "$MIN_AESTHETIC_CLIP" "$MIN_AESTHETIC_PORTRAIT" "$Q_THRESHOLD" "$C_THRESHOLD" "$E_THRESHOLD" "$P_THRESHOLD" <<'PYSHARDCONFIG'
+import json, sys, os
+from pathlib import Path
+from rubric_learning_v10.src.orchestrator.preference import SELECTION_VERSION
+keys = ['max_images','min_short_side','min_aesthetic_clip','min_aesthetic_portrait','Q_threshold','C_threshold','E_threshold','P_threshold']
+config = dict(zip(keys, map(float, sys.argv[2:])))
+config['selection_version'] = SELECTION_VERSION
+p = Path(sys.argv[1])
+if p.exists():
+    previous = json.loads(p.read_text())
+    changed = sorted(k for k in previous.keys() | config.keys() if previous.get(k) != config.get(k))
+    if any(k != 'max_images' for k in changed):
+        raise SystemExit(f'04 shard configuration changed: {changed}; prepare a new batch')
+    if changed:
+        print(f"[shard] max_images: {previous.get('max_images')} -> {config['max_images']}; resuming existing candidates")
+tmp = p.with_suffix('.tmp')
+tmp.write_text(json.dumps(config))
+os.replace(tmp,p)
+PYSHARDCONFIG
+                if [ "$?" -ne 0 ]; then exit 1; fi
+            fi
             if [ ! -f "${output_judge_and_select_file}" ]; then
                 echo "[skip] 缺少 04 输入：${output_judge_and_select_file}" >&2
                 continue
@@ -759,18 +835,14 @@ elif [ "$MODE" = "imgedit" ]; then
                 continue
             fi
             python -m src.03_judge_and_select_best \
-                --questions_file "${output_questions_file}" \
                 --input_file "${output_collect_and_generate_file}" \
                 --input_image_dir "${input_image_dir}" \
                 --image_key "${image_key}" \
                 --min_short_side "${MIN_SHORT_SIDE}" \
                 --min_aesthetic_clip "${MIN_AESTHETIC_CLIP}" \
                 --min_aesthetic_portrait "${MIN_AESTHETIC_PORTRAIT}" \
-                --question_engine "${QUESTION_GEN_ENGINE}" \
-                --question_review_engine "${QUESTION_REVIEW_ENGINE}" \
                 --judge_engine "${ANSWER_GEN_ENGINE}" \
                 --answer_review_engine "${ANSWER_REVIEW_ENGINE}" \
-                --max_question_revisions "${MAX_QUESTION_REVISIONS}" \
                 --max_answer_revisions "${MAX_ANSWER_REVISIONS}" \
                 --Q_threshold "${Q_THRESHOLD}" \
                 --C_threshold "${C_THRESHOLD}" \
@@ -785,6 +857,34 @@ elif [ "$MODE" = "imgedit" ]; then
 
         # ---- 04 循环补图 ----
         if [ "$STAGE" = "all" ] || [ "$STAGE" = "04" ]; then
+            if [ -n "${STAGE04_SHARD_INPUT:-}" ]; then
+                if [ "$STAGE" != "04" ] || [ "$SUBSET" = "all" ]; then
+                    echo "04 shard overrides require a single subset and stage 04" >&2
+                    exit 1
+                fi
+                output_judge_and_select_file="$STAGE04_SHARD_INPUT"
+                output_loop_generate_file="${STAGE04_SHARD_OUTPUT:?}"
+                python - "${STAGE04_SHARD_CONFIG:?}" "$MAX_IMAGES" "$MIN_SHORT_SIDE" "$MIN_AESTHETIC_CLIP" "$MIN_AESTHETIC_PORTRAIT" "$Q_THRESHOLD" "$C_THRESHOLD" "$E_THRESHOLD" "$P_THRESHOLD" <<'PYSHARDCONFIG'
+import json, sys, os
+from pathlib import Path
+from rubric_learning_v10.src.orchestrator.preference import SELECTION_VERSION
+keys = ['max_images','min_short_side','min_aesthetic_clip','min_aesthetic_portrait','Q_threshold','C_threshold','E_threshold','P_threshold']
+config = dict(zip(keys, map(float, sys.argv[2:])))
+config['selection_version'] = SELECTION_VERSION
+p = Path(sys.argv[1])
+if p.exists():
+    previous = json.loads(p.read_text())
+    changed = sorted(k for k in previous.keys() | config.keys() if previous.get(k) != config.get(k))
+    if any(k != 'max_images' for k in changed):
+        raise SystemExit(f'04 shard configuration changed: {changed}; prepare a new batch')
+    if changed:
+        print(f"[shard] max_images: {previous.get('max_images')} -> {config['max_images']}; resuming existing candidates")
+tmp = p.with_suffix('.tmp')
+tmp.write_text(json.dumps(config))
+os.replace(tmp,p)
+PYSHARDCONFIG
+                if [ "$?" -ne 0 ]; then exit 1; fi
+            fi
             if [ ! -f "${output_judge_and_select_file}" ]; then
                 echo "[skip] 缺少 04 输入：${output_judge_and_select_file}" >&2
                 continue

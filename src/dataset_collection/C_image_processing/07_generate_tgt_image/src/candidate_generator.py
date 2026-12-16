@@ -12,12 +12,12 @@ from PIL import Image
 try:
     from .llm_client.image_model_client import call_image_edit_refine
     from .generation_prompts import (
-        build_generation_metadata, read_generation_metadata, write_generation_metadata,
+        read_generation_metadata, write_generation_metadata,
     )
 except ImportError:
     from llm_client.image_model_client import call_image_edit_refine
     from generation_prompts import (
-        build_generation_metadata, read_generation_metadata, write_generation_metadata,
+        read_generation_metadata, write_generation_metadata,
     )
 
 log = logging.getLogger(__name__)
@@ -47,7 +47,7 @@ def extract_instruction(rec):
     instruction = summary.get("instruction")
 
     if instruction and str(instruction).strip():
-        return str(instruction).strip()
+        return instruction
 
     return None
 
@@ -167,11 +167,10 @@ class EditTargetImageGenerator:
             # 每张缺失图片独立、有放回抽样；客户端内部重试沿用这次选中的模型。
             selected_model = random.choice(self.models)
             log.info("%s ← %s: generation model=%s", uid, target_image_id, selected_model)
-            prompt_metadata = build_generation_metadata(instruction)
-            prompt_metadata["generation_model"] = selected_model
+            prompt_metadata = {"generation_model": selected_model}
             image_bytes = call_image_edit_refine(
                 src_image_path=str(src_image_path),
-                instruction=prompt_metadata["generation_prompt"],
+                instruction=instruction,
                 engine=selected_model,
                 size="same_ratio",
                 post_verification_func=self._verify_generated_image,

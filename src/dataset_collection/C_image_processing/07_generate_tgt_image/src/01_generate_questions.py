@@ -90,10 +90,10 @@ import time
 
 
 try:
-    from .candidate_evaluator import extract_instruction
+    from .candidate_evaluator_new import extract_instruction
     from .streaming_records import JsonlOffsetIndex, bounded_completed, iter_jsonl
 except ImportError:
-    from candidate_evaluator import extract_instruction
+    from candidate_evaluator_new import extract_instruction
     from streaming_records import JsonlOffsetIndex, bounded_completed, iter_jsonl
 
 from rubric_learning_v10.src.orchestrator.judge_one_pair import JudgeOnePair

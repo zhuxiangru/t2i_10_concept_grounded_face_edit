@@ -5,23 +5,25 @@
 
   1. **load** —— 读取 02 的 JSONL。原图路径由 input_image_dir 和 image_key 组成，
      指令从 forward_info.summary.instruction 提取，候选图来自 target_image_info.candidates。
-     通过 --questions_file 按 uid 读取 01 已保存的题目，不在本步骤生成题目。
+     题目随选用的记录传入评估器，不另读 01。
 
-  2. **merge** —— 读取本 subset 已有输出、恢复备份和其他 subset 的输出；
-     同一 uid 的优先级为：当前输出 > 恢复备份 > 其他 subset 输出。
+  2. **merge** —— 读取本 subset 已有输出和恢复备份；
+     同一 uid 的优先级为：当前输出 > 恢复备份。
 
-  3. **split** —— 正常完成且每个候选路径都在 judged_candidates 中时直接复用；
-     运行错误或缺少候选评估时进入待处理，历史成功评分留到评估时复用。
+  3. **split** —— 同 uid 优先使用已有 03 输出中的候选和评分，按当前阈值重新选图；
+     评分完整时直接复用，运行错误或缺少候选评估时进入待处理。
 
   4. **filter** —— 按下方筛选规则处理待处理记录。不满足条件的记录原样写出，不删记录。
 
-  5. **处理真-差集** —— 每条记录调用一次样本评估，全部候选共用 01 已保存的题目；
+  5. **处理真-差集** —— 每条记录调用一次样本评估，全部候选共用记录携带的题目；
      已有题目和候选结果直接复用，只评缺失候选。由评估流程完成 Q/C 门槛和
      E/P 筛选，将 best_qualified 首项对应的原始候选身份写入 selected。
 
-**注意**：本步骤读取 02 的候选和 01 的题目，只回答、评估和筛选，不生成候选图、
+**注意**：已有 03 输出优先；没有历史时读取 02 携带的候选和题目。本步骤只回答、评估和筛选，不生成候选图、
 不生成题目、不修改原图。缺少题目或题目审查未通过时记录 error，不回退到现场出题。
-best 不要求通过 Q/C/E/P 门槛；selected 使用 best_qualified，不使用 best。
+best 按全体候选排序；best_qualified 允许符合条件的单题豁免；selected 使用 best_qualified，不使用 best。
+候选排序只看 select_candidates 从逐题答案计算出的 rating=(最大缺口、未达标题数、E均分、P均分)。
+保存的 score 汇总不参与排序；保留它不改变选图结果。
 06/03 已完成身体部位 Pre-check，不合格记录通过 in_taxonomy=False 筛除，
 本步骤不重复调用 Pre-check。
 
@@ -33,30 +35,25 @@ best 不要求通过 Q/C/E/P 门槛；selected 使用 best_qualified，不使用
   - forward_info.summary.forward_verdict != "pass" 的，跳过
   - 没有候选图的，跳过；非空候选不设数量下限
 
-输出到 --output_file：原记录 + select_edited_image_info（完整评估和选择结果）。
+输出到 --output_file：原记录 + select_edited_image_info（评分和选择结果）。
 **不删记录**，是否选中看 selected；accepted 为正常选中，exhausted 为正常
 未选中，error 为运行失败。运行失败时可能仍有部分结果，不能当作正常未选中。
-独立题目字段 question_generation_info 随记录保留，供 04 循环补图时复用。
+question_generation_info 随选用的记录保留；不复制进选择结果。
+target_image_info.candidates 仅保留 image_id、image_path、generation_model。
 
 select_edited_image_info 结构（主要字段）：
   {
     "status": "accepted" | "exhausted" | "error",
-    "uid": "样本 uid",
-    "instruction": "正向指令",
-    "src_path": "原图路径",
-    "evaluation_config": {评估模型、修改次数上限、阈值和辅助图配置},
-    "question_infos": [共用题目],
-    "question_review": {"passed": "题目是否通过审查", "reason": "题目审查原因"},
-    "results": [按当前候选顺序排列的完整评估结果],
-    "interactions": [历史和本轮交互记录],
-    "best": [不要求通过 Q/C 门槛的最优候选索引],
+    "selection_thresholds": {"Q_threshold": 5, "C_threshold": 6, "E_threshold": 6, "P_threshold": 6},
+    "results": [逐图评分、回答、score 汇总、rating 和每图实际 evaluation_config],
+    "best": [全体评分中的最优候选索引],
     "best_qualified": [通过 Q/C 门槛及逐项 E/P 门槛的最优候选索引],
     "judged_candidates": [
       {
         "image_id": "候选身份",
         "image_path": "候选图片路径",
         "candidate_index": 0,
-        "score": {Q/C/E/P 分数；评估失败时可为 None}
+        "score": {Q/C/E/P 汇总；不参与候选排序}
       }
     ],
     "selected": {best_qualified 首项对应的 judged_candidates 条目，无合格候选时为 None},
@@ -68,32 +65,29 @@ select_edited_image_info 结构（主要字段）：
   - 替换正式输出前，将合并后的历史记录按 uid 去重保存到 output_file.resume.jsonl。
   - 中断后自动读取备份，当前输出中的新结果优先；全部记录写回并核对数量后删除备份。
   - 备份通过临时文件原子替换，连续中断时仍保留尚未写回的历史评分。
-  - has_complete_field 要求状态为 accepted/exhausted，且当前每个候选路径
-    都在已有 judged_candidates 中；不要求顺序一致。
+  - 已有逐题评分先按当前阈值重新计算选择结果；完成判断要求状态为
+    accepted/exhausted，且当前每个候选路径都在 judged_candidates 中。
   - error 或缺少候选评估时进入增量评估，复用成功结果并重试失败候选。
-  - 评估数量以 02 输出的候选列表为准，不另设数量参数。
+  - 同 uid 优先使用 03 历史候选；没有历史时使用 02 输入候选，不另设数量参数。
   - 进入差集评估时，如有历史题目和候选结果则一并传入，只评缺失候选。
-  - 重新筛选以当前候选列表为准，已经移除的候选不参与。
+  - 重新筛选以选用的记录中的候选列表为准。
   - 已有失败候选条目保留在历史输出中，重试时不传入评估器复用。
-  - 回答过程中断不会修改 01 的独立题目文件；未落盘的答案重跑时重新获取。
-评估结果和交互统一保存在输出 JSONL；辅助图保存在 auxiliary_root/<uid>/ 下。
+  - 回答过程中断不会修改 02 的输入文件；未落盘的答案重跑时重新获取。
+逐题评分和选择结果保存在输出 JSONL；评估交互不持久化。
+辅助图保存在 auxiliary_root/<uid>/ 下。
 workers 控制样本并发，主线程逐条追加写入 JSONL。
 
     cd /home/featurize/work/t2i_10_concept_grounded_face_edit/src/dataset_collection/C_image_processing/07_generate_tgt_image
     python3 -m src.03_judge_and_select_best \\
-        --input_file /home/featurize/work/t2i_10_concept_grounded_face_edit/src/dataset_collection/C_image_processing/07_generate_tgt_image/outputs/01_collect_and_generate_candidates/pico-banana-400k/pico/sft/hc_labeled.jsonl \\
-        --questions_file /home/featurize/work/t2i_10_concept_grounded_face_edit/src/dataset_collection/C_image_processing/07_generate_tgt_image/outputs/01_generate_questions/pico-banana-400k/pico/sft/hc_labeled.jsonl \\
+        --input_file /home/featurize/work/t2i_10_concept_grounded_face_edit/src/dataset_collection/C_image_processing/07_generate_tgt_image/outputs/02_collect_and_generate_candidates/pico-banana-400k/pico/sft/hc_labeled.jsonl \\
         --image_key real_image_ref \\
         --input_image_dir /home/featurize/work/t2i_10_concept_grounded_face_edit/data/source_image_download/pico_download/outputs/source_images \\
         --auxiliary_root /home/featurize/work/t2i_10_concept_grounded_face_edit/data/generated_auxiliary_pool/pico-banana-400k/sft/attempts/generator/gpt-image-2.5-flare/round0/png \\
-        --question_engine gpt-6-luna \\
-        --question_review_engine gpt-6-sol \\
         --judge_engine gpt-6-luna \\
         --answer_review_engine gpt-6-sol \\
-        --max_question_revisions 3 \\
         --max_answer_revisions 3 \\
         --Q_threshold 6 \\
-        --C_threshold 7 \\
+        --C_threshold 6 \\
         --photo_format jpeg \\
         --jpeg_quality 90 \\
         --min_short_side 1024 \\
@@ -104,6 +98,7 @@ workers 控制样本并发，主线程逐条追加写入 JSONL。
 """
 
 import argparse
+import copy
 import json
 import logging
 import os
@@ -117,22 +112,14 @@ import time
 
 
 try:
-    from .candidate_evaluator import CandidateCheckpoint, SelectJudge, extract_candidates, extract_instruction
+    from .candidate_evaluator import (CandidateCheckpoint, SelectJudge, select_existing_results,
+                                      extract_candidates, extract_instruction)
     from .streaming_records import JsonlOffsetIndex, bounded_completed, iter_jsonl
 except ImportError:
-    from candidate_evaluator import CandidateCheckpoint, SelectJudge, extract_candidates, extract_instruction
+    from candidate_evaluator import (CandidateCheckpoint, SelectJudge, select_existing_results,
+                                     extract_candidates, extract_instruction)
     from streaming_records import JsonlOffsetIndex, bounded_completed, iter_jsonl
 
-
-class QuestionInfoIndex:
-    """Expose the question field with the same get interface as a dict."""
-
-    def __init__(self, path):
-        self.index = JsonlOffsetIndex(path)
-
-    def get(self, uid, default=None):
-        record = self.index.get(uid)
-        return record.get("question_generation_info", default) if record else default
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s",
                     datefmt="%H:%M:%S")
@@ -200,20 +187,6 @@ def merge_history_files(output_file, resume_file, merged_file):
         os.fsync(target.fileno())
 
 
-def load_question_info_map(filepath):
-    """只读取题目字段，避免把题目 JSONL 的整条记录全部留在内存。"""
-    result = {}
-    with open(filepath, "r", encoding="utf-8") as f:
-        for line in f:
-            if not line.strip():
-                continue
-            record = json.loads(line)
-            uid = record.get("uid")
-            if uid:
-                result[uid] = record.get("question_generation_info")
-    return result
-
-
 def write_new_jsonl_file(path, records):
     with open(path, "w", encoding="utf-8") as f:
         for r in records:
@@ -228,7 +201,25 @@ def append_new_jsonl_file(path, records):
         f.flush()
 
 
-def has_complete_field(r, candidates, E_threshold=None, P_threshold=None):
+def keep_only_image_id_path_and_model_in_candidates(target_image_info):
+    """返回仅精简 candidates 的 target_image_info，不修改传入字典。"""
+    if not isinstance(target_image_info, dict):
+        return target_image_info
+    candidates = target_image_info.get("candidates")
+    if not isinstance(candidates, list):
+        return target_image_info
+    fields = ("image_id", "image_path", "generation_model")
+    return {
+        **target_image_info,
+        "candidates": [
+            {key: candidate[key] for key in fields if key in candidate}
+            if isinstance(candidate, dict) else candidate
+            for candidate in candidates
+        ],
+    }
+
+
+def has_complete_field(r, candidates):
     """检查已有评估是否覆盖本次全部候选。
 
     比较当前候选图片路径与 r 中 select_edited_image_info.judged_candidates 的图片路径。
@@ -239,12 +230,6 @@ def has_complete_field(r, candidates, E_threshold=None, P_threshold=None):
     if not isinstance(info, dict):
         return False
     if info.get("status") not in ("accepted", "exhausted"):
-        return False
-    saved_config = info.get("evaluation_config") or {}
-    effective_E_threshold = 8.0 if len(candidates) == 1 else E_threshold
-    effective_P_threshold = 8.0 if len(candidates) == 1 else P_threshold
-    if ((effective_E_threshold is not None and saved_config.get("E_threshold") != effective_E_threshold)
-            or (effective_P_threshold is not None and saved_config.get("P_threshold") != effective_P_threshold)):
         return False
     judged_candidates = info.get("judged_candidates")
     if not isinstance(judged_candidates, list):
@@ -260,7 +245,8 @@ def has_complete_field(r, candidates, E_threshold=None, P_threshold=None):
 
 
 def split_has_complete_and_todo(input_records, completed_uid2info_dict, uid_key="uid",
-                                E_threshold=None, P_threshold=None):
+                                E_threshold=None, P_threshold=None,
+                                Q_threshold=None, C_threshold=None):
     """拆分交集（已有且完整）和差集（待处理）
 
     参数：
@@ -270,15 +256,15 @@ def split_has_complete_and_todo(input_records, completed_uid2info_dict, uid_key=
 
     返回：
       - has_complete: 在输入中、在已有输出中且字段完整的记录（使用已有输出版本）
-      - to_process: 需要处理的记录（使用当前输入版本）
+      - to_process: 需要处理的记录（同 uid 优先使用已有 03 输出，否则使用 02 输入）
 
     判定规则：
       - 当前记录没有 uid，加入 to_process
       - 已有输出中有同 uid 正常完成记录，且评估覆盖当前全部候选，加入 has_complete
       - 没有正常完成的输出，或存在尚未评估的候选，加入 to_process
 
-    完整条件由 has_complete_field 检查，不在这里合入历史评估字段。
-    新增候选进入差集，3.3 再读取历史评分，只评估缺失候选。
+    先按当前阈值重选已有评分，完整条件由 has_complete_field 检查。
+    缺少评分的候选进入差集，3.3 只评估缺失候选。
     to_process 交给后续筛选和评估流程，其中筛选未通过的记录仍会原样写出。
     has_complete 和 to_process 分别保持输入顺序。
     """
@@ -286,23 +272,30 @@ def split_has_complete_and_todo(input_records, completed_uid2info_dict, uid_key=
     to_process = []
 
     for r in input_records:
+        uid = r.get(uid_key)
+        existing = completed_uid2info_dict.get(uid) if uid else None
+        r = copy.deepcopy(existing if existing else r)
+        thresholds = dict(Q_threshold=Q_threshold, C_threshold=C_threshold,
+                          E_threshold=E_threshold, P_threshold=P_threshold)
+        reselection_complete = False
+        if "select_edited_image_info" in r and all(value is not None for value in thresholds.values()):
+            selection, reselection_complete = select_existing_results(
+                r["select_edited_image_info"], extract_candidates(r), thresholds)
+            r["select_edited_image_info"] = selection
+        if existing and reselection_complete and has_complete_field(
+                r, candidates=extract_candidates(r)):
+            has_complete.append(r)
+            continue
         body_check = r.get("image_in_taxonomy")
         if not isinstance(body_check, dict) or body_check.get("in_taxonomy") is not True:
             to_process.append(r)
             continue
-        uid = r.get(uid_key)
         if not uid:
             to_process.append(r)
             continue
 
-        existing = completed_uid2info_dict.get(uid)
-        if existing and has_complete_field(existing, extract_candidates(r),
-                                           E_threshold, P_threshold):
-            # 已有且完整，用输出文件中的版本
-            has_complete.append(existing)
-        else:
-            # 需要处理（输出中不存在，或评估尚未覆盖当前全部候选）
-            to_process.append(r)
+        # 需要处理（输出中不存在，或存在但字段不完整）
+        to_process.append(r)
 
     return has_complete, to_process
 
@@ -362,10 +355,10 @@ def merge_and_deduplicate_uid_dicts(first_class_dict, second_class_dict):
 # 筛选工具函数
 # ---------------------------------------------------------------------------
 
-def filter_records(input_records, min_short_side, min_aesthetic_clip, min_aesthetic_portrait, questions_file=None,
-                   question_info_by_uid=None, log_stats=True):
+def filter_records(input_records, min_short_side, min_aesthetic_clip, min_aesthetic_portrait, log_stats=True):
     """筛选满足条件的记录
     必须 image_in_taxonomy.in_taxonomy is True；缺失、待检查、错误、失败均筛除。
+    与 04 一样只读取字段进行筛选，不将 .get() 的默认值写回记录。
 
     07/03 的筛选条件：
       - is_human_centric = True（来自 label）
@@ -374,7 +367,7 @@ def filter_records(input_records, min_short_side, min_aesthetic_clip, min_aesthe
       - in_taxonomy = True（06/01 的分类结果）
       - is_portrait = True（06/02 的图片质量判断）
       - aesthetic_score >= min_aesthetic_portrait（06/02 的美感分）
-      - forward_info.summary.forward_verdict == "pass"；缺少该字段或值不为 "pass" 均筛除
+      - forward_info.summary.forward_verdict == "pass"；缺少该字段也筛除
       - 候选图列表非空；不设候选数量下限
 
     返回：
@@ -391,21 +384,12 @@ def filter_records(input_records, min_short_side, min_aesthetic_clip, min_aesthe
         "fail_forward_verdict": 0, "fail_candidates": 0, "passed": 0,
     }
 
-    # 读取独立题目并随当前输入保留；空候选被筛掉时，04 仍可复用题目补图。
-    questions_uid2info_dict = question_info_by_uid
-    if questions_file:
-        if not Path(questions_file).is_file():
-            raise FileNotFoundError(questions_file)
-        questions_uid2info_dict = load_question_info_map(questions_file)
-
     for r in input_records:
         body_check = r.get("image_in_taxonomy")
         if not isinstance(body_check, dict) or body_check.get("in_taxonomy") is not True:
             stats["fail_body_visual_region"] += 1
             filtered_out_records.append(r)
             continue
-        if questions_uid2info_dict is not None:
-            r["question_generation_info"] = questions_uid2info_dict.get(r.get("uid"))
         # 检查 is_human_centric（布尔值，来自 label）
         if "label" not in r or "is_human_centric" not in r["label"] or not r["label"]["is_human_centric"]:
             stats["fail_human_centric"] += 1
@@ -430,7 +414,7 @@ def filter_records(input_records, min_short_side, min_aesthetic_clip, min_aesthe
         elif r.get("real_image_ref_portrait_info", {}).get("aesthetic_score", 0) < min_aesthetic_portrait:
             stats["fail_aesthetic_portrait"] += 1
             filtered_out_records.append(r)
-        # 07 只评估通过 06 forward review 的指令
+        # 07 只处理通过 06 forward review 的指令
         elif r.get("forward_info", {}).get("summary", {}).get("forward_verdict") != "pass":
             stats["fail_forward_verdict"] += 1
             filtered_out_records.append(r)
@@ -443,7 +427,7 @@ def filter_records(input_records, min_short_side, min_aesthetic_clip, min_aesthe
             passed_records.append(r)
 
     if log_stats:
-        log.info("身体可见区域检查未通过/缺失：%d 条", stats["fail_body_visual_region"])
+        log.info("身体可见区域检查未通过：%d 条", stats["fail_body_visual_region"])
         log.info("阈值筛选：%d 条通过，%d 条筛掉（人像检测 %d，短边 %d，CLIP美学 %d，分类 %d，肖像判断 %d，VLM美感 %d，forward 判定 %d，空候选 %d）",
                  stats["passed"], len(filtered_out_records), stats["fail_human_centric"],
                  stats["fail_short_side"], stats["fail_aesthetic_clip"], stats["fail_in_taxonomy"],
@@ -475,32 +459,24 @@ def main():
                     help="记录里存原图文件名的字段名")
     ap.add_argument("--output_scan_root",
                     help="兼容旧命令的参数；07 不再跨 subset 扫描，传入时忽略")
-    ap.add_argument("--questions_file",
-                    help="01_generate_questions 的 JSONL；按 uid 读取已通过审查的题目，不生成题目")
     # 输出
     ap.add_argument("--auxiliary_root", required=True,
                     help="辅助图根目录，按 uid 保存各候选的辅助图")
     ap.add_argument("--output_file", required=True)
     # 评估参数
-    ap.add_argument("--question_engine", default="gpt-6-luna",
-                    help="兼容旧配置；有独立题目时使用其保存的模型配置，不调用出题")
-    ap.add_argument("--question_review_engine", default="gpt-6-sol",
-                    help="兼容旧题目配置，不在回答阶段审查题目")
     ap.add_argument("--judge_engine", default="gpt-6-luna",
                     help="答案生成模型")
     ap.add_argument("--answer_review_engine", default="gpt-6-sol",
                     help="答案审查模型")
-    ap.add_argument("--max_question_revisions", type=int, default=3,
-                    help="兼容旧题目配置，不在回答阶段修改题目")
     ap.add_argument("--max_answer_revisions", type=int, default=3,
                     help="答案最大修改次数；0 表示只审查")
-    ap.add_argument("--Q_threshold", type=float, default=6.0,
+    ap.add_argument("--Q_threshold", type=float, default=5.0,
                     help="全部题目的质量分数门槛")
-    ap.add_argument("--C_threshold", type=float, default=7.0,
+    ap.add_argument("--C_threshold", type=float, default=6.0,
                     help="correctness=True 题目的分数门槛")
-    ap.add_argument("--E_threshold", type=float, default=7.0,
+    ap.add_argument("--E_threshold", type=float, default=6.0,
                     help="每个 edit_visual_quality 子项的最低分数门槛")
-    ap.add_argument("--P_threshold", type=float, default=7.0,
+    ap.add_argument("--P_threshold", type=float, default=6.0,
                     help="每个 preserve_quality 子项的最低分数门槛")
     ap.add_argument("--photo_format", choices=("jpeg", "png"), default="jpeg",
                     help="辅助图格式")
@@ -519,7 +495,7 @@ def main():
     args = ap.parse_args()
     if args.workers < 1:
         ap.error("workers 必须至少为 1")
-    if min(args.max_question_revisions, args.max_answer_revisions) < 0:
+    if args.max_answer_revisions < 0:
         ap.error("修改次数上限不能为负数")
     if not 1 <= args.jpeg_quality <= 100:
         ap.error("jpeg_quality 必须为 1～100")
@@ -541,47 +517,55 @@ def main():
     log.info("临时输出文件: %s", out_path_tmp)
     log.info("最终输出文件: %s", args.output_file)
 
-    # 先在磁盘上合并正式输出和恢复备份；正式输出优先。
-    # 后续内存中只保留这一份合并结果。
-    input_count = complete_count = filtered_count = 0
-    question_info_by_uid = QuestionInfoIndex(args.questions_file) if args.questions_file else None
-    filter_totals = {}
-    pending_path = Path(f"{args.output_file}.pending_{timestamp}.jsonl")
+    # 1. 先在磁盘上合并正式输出和恢复备份；正式输出优先。
     log.info("合并正式输出与恢复备份：正式输出优先")
     merge_history_files(args.output_file, history_backup_path, history_backup_tmp_path)
     os.replace(str(history_backup_tmp_path), str(history_backup_path))
+    log.info("建立历史 UID 文件位置索引（不加载完整历史）...")
     history = JsonlOffsetIndex(history_backup_path)
-    log.info("合并历史已有 %d 个 UID", len(history))
+    log.info("历史索引已有 %d 条记录，开始逐行筛选输入", len(history))
 
-    passed_count = 0
+    # 待处理记录也留在磁盘，避免筛选后或提交所有 Future 时再次堆积整份数据。
+    pending_path = Path(f"{args.output_file}.pending_{timestamp}.jsonl")
+    input_count = complete_count = filtered_count = passed_count = 0
+    filter_stats = {}
     with open(out_path_tmp, "w", encoding="utf-8") as target, pending_path.open("w", encoding="utf-8") as pending:
         for record in iter_jsonl(args.input_file):
             input_count += 1
-            completed, todo = split_has_complete_and_todo(
-                [record], history, E_threshold=args.E_threshold, P_threshold=args.P_threshold)
-            complete_count += len(completed)
+            complete, todo = split_has_complete_and_todo(
+                [record], history,
+                E_threshold=args.E_threshold, P_threshold=args.P_threshold,
+                Q_threshold=args.Q_threshold, C_threshold=args.C_threshold)
+            complete_count += len(complete)
+            for item in complete:
+                if "target_image_info" in item:
+                    item["target_image_info"] = keep_only_image_id_path_and_model_in_candidates(
+                        item["target_image_info"])
+                target.write(json.dumps(item, ensure_ascii=False) + "\n")
             passed, filtered, stats = filter_records(
-                todo, args.min_short_side, args.min_aesthetic_clip, args.min_aesthetic_portrait,
-                question_info_by_uid=question_info_by_uid, log_stats=False)
+                todo, args.min_short_side, args.min_aesthetic_clip,
+                args.min_aesthetic_portrait, log_stats=False)
             for key, value in stats.items():
-                filter_totals[key] = filter_totals.get(key, 0) + value
+                filter_stats[key] = filter_stats.get(key, 0) + value
             filtered_count += len(filtered)
-            for record in completed + filtered:
-                target.write(json.dumps(record, ensure_ascii=False) + "\n")
+            passed_count += len(passed)
+            for item in filtered:
+                if "target_image_info" in item:
+                    item["target_image_info"] = keep_only_image_id_path_and_model_in_candidates(
+                        item["target_image_info"])
+                target.write(json.dumps(item, ensure_ascii=False) + "\n")
             for item in passed:
                 pending.write(json.dumps(item, ensure_ascii=False) + "\n")
-                passed_count += 1
             if input_count % 10000 == 0:
-                log.info("已扫描 %d 条：复用 %d，筛掉 %d，待评估 %d",
+                log.info("已扫描 %d 条：复用 %d，筛掉 %d，待处理 %d",
                          input_count, complete_count, filtered_count, passed_count)
         target.flush()
         os.fsync(target.fileno())
         pending.flush()
         os.fsync(pending.fileno())
-    log.info("读入 %d 条记录：复用 %d，筛掉 %d，待评估 %d",
+    log.info("读入 %d 条：复用 %d，筛掉 %d，待处理 %d",
              input_count, complete_count, filtered_count, passed_count)
-    log.info("筛选统计：%s", filter_totals)
-    del question_info_by_uid
+    log.info("筛选统计：%s", filter_stats)
 
     # =====================================================================
     # 原子写入：rename 临时文件到最终文件
@@ -613,12 +597,7 @@ def main():
     with open(args.output_file, "a", encoding="utf-8") as fout:
         with ThreadPoolExecutor(max_workers=args.workers) as pool:
             def submit_record(r):
-                previous = history.get(r.get("uid")) or {}
-                previous_info = dict(previous.get("select_edited_image_info") or {})
-                if "question_generation_info" in r:
-                    previous_info["question_generation_info"] = r["question_generation_info"]
-                # 异常返回前也保留已加载的题目和历史答案。
-                r["select_edited_image_info"] = previous_info
+                previous_info = dict(r.get("select_edited_image_info") or {})
 
                 return pool.submit(
                     evaluator.judge_and_select,
@@ -629,6 +608,7 @@ def main():
                     previous_info=previous_info,
                     # 每个 worker 共用同一 checkpoint 对象；对象内部加锁，避免并发追加互相覆盖。
                     checkpoint=candidate_checkpoint,
+                    question_generation_info=r.get("question_generation_info"),
                 )
             tasks = bounded_completed(iter_jsonl(pending_path), submit_record, args.workers)
             for i, (fut, original_r) in enumerate(tasks, 1):
@@ -658,7 +638,10 @@ def main():
 
                 with lock:
                     # 【写文件】不论成功失败都写，保证「不删记录」；
-                    # error 记录也会包含目前已有的成功候选评分。若 worker 本身抛异常，则保留原记录。
+                    # worker 本身抛异常时，与 04 一样保留当前输入记录。
+                    if "target_image_info" in original_r:
+                        original_r["target_image_info"] = keep_only_image_id_path_and_model_in_candidates(
+                            original_r["target_image_info"])
                     fout.write(json.dumps(original_r, ensure_ascii=False) + "\n")
                     fout.flush()
                     n_written += 1

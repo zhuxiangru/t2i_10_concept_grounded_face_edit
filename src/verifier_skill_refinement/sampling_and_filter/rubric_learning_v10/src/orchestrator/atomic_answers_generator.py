@@ -243,7 +243,7 @@ Input image order and roles (file names and paths are not relevant):
 3. chroma_change: Lab a/b chroma-change magnitude; INFERNO colors show magnitude, not hue direction.
 4. overlay_brightness: target minus source Lab lightness; warm means lighter and cool means darker.
 5. canny_overlay: source edges are red, target edges cyan, and coincident edges white.
-6. overlay_color: equal-weight source/target blend on the source image grid.
+6. overlay_color: equal-weight source/target blend on the smaller input image grid.
 7. diff_heatmap: mean absolute pixel difference, with colors normalized separately for this image pair.
 8. canny_black: edges on black; source-only edges are red, target-only edges cyan, and shared edges white.
 Use this order and these interpretations when consulting a view. Tool colors and
@@ -447,6 +447,7 @@ Output template (replace the placeholders for each question; return valid JSON):
         # expected_indices 仅传给本地校验回调，要求每道题恰好回答一次。
         prompt = self.build_prompt(instruction, list(questions.values()), image_paths)
         response = call_mllm_refine(
+            max_image_size=2048,
             prompt=prompt, image_paths=image_paths, engine=self.generator_engine,
             post_verification_func=self._validate_results,
             kwargs={"expected_indices": list(questions)},
@@ -533,6 +534,7 @@ Return JSON only: {"answer_reviews": [{"question_index": 1, "status": "pass",
         prompt += "\nConfirmed answers (read-only): " + json.dumps(list(passed.values()), ensure_ascii=False)
         prompt += "\nFull review history: " + json.dumps(history, ensure_ascii=False)
         response = call_mllm_refine(
+            max_image_size=2048,
             prompt=prompt, image_paths=image_paths, engine=self.reviewer_engine,
             post_verification_func=self._validate_answer_review_response,
             kwargs={"expected_indices": list(pending)},
@@ -563,6 +565,7 @@ any correction that cannot be supported and express uncertainty honestly.
         prompt += "\nFailed reviews: " + json.dumps(
             [row for row in reviews if row["status"] == "fail"], ensure_ascii=False)
         response = call_mllm_refine(
+            max_image_size=2048,
             prompt=prompt, image_paths=image_paths, engine=self.generator_engine,
             post_verification_func=self._validate_results,
             kwargs={"expected_indices": list(pending)},
@@ -788,7 +791,7 @@ Input image order and roles (file names and paths are not relevant):
 3. chroma_change: Lab a/b chroma-change magnitude; INFERNO colors show magnitude, not hue direction.
 4. overlay_brightness: target minus source Lab lightness; warm means lighter and cool means darker.
 5. canny_overlay: source edges are red, target edges cyan, and coincident edges white.
-6. overlay_color: equal-weight source/target blend on the source image grid.
+6. overlay_color: equal-weight source/target blend on the smaller input image grid.
 7. diff_heatmap: mean absolute pixel difference, with colors normalized separately for this image pair.
 8. canny_black: edges on black; source-only edges are red, target-only edges cyan, and shared edges white.
 Use this order and these interpretations when consulting a view. Tool colors and
@@ -930,6 +933,7 @@ Output template (replace the placeholders for each question; return valid JSON):
         # expected_indices 仅传给本地校验回调，要求每道题恰好回答一次。
         prompt = self.build_prompt(instruction, list(questions.values()), image_paths)
         response = call_mllm_refine(
+            max_image_size=2048,
             prompt=prompt, image_paths=image_paths, engine=self.generator_engine,
             post_verification_func=self._validate_results,
             kwargs={"expected_indices": list(questions)},

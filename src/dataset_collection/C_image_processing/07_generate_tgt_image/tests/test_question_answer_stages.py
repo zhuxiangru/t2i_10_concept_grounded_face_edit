@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "verifier_skill_refinement" / "sampling_and_filter"))
 questions = importlib.import_module("src.01_generate_questions")
 answers = importlib.import_module("src.03_judge_and_select_best")
-evaluator = importlib.import_module("src.candidate_evaluator")
+evaluator = importlib.import_module("src.candidate_evaluator_new")
 QUESTION_FIELD = "question_generation_info"
 
 
@@ -30,7 +30,8 @@ class SplitStagesTest(unittest.TestCase):
             max_question_revisions=3, workers=1, min_short_side=512,
             min_aesthetic_clip=5.5, min_aesthetic_portrait=7,
             judge_engine="answer", answer_review_engine="answer-review", max_answer_revisions=3,
-            Q_threshold=6, C_threshold=7, photo_format="jpeg", jpeg_quality=90,
+            Q_threshold=6, C_threshold=7, E_threshold=7, P_threshold=7,
+            photo_format="jpeg", jpeg_quality=90,
             auxiliary_root=str(root / "auxiliary"),
         )
         self.record = {
@@ -229,8 +230,10 @@ class SplitStagesTest(unittest.TestCase):
                 entries = [{
                     "image_paths": {"target": targets[0]},
                     "results": [
-                        {"quality_score": 8, "cep_usage": {"edit_visual_quality": True}},
-                        {"quality_score": 8, "cep_usage": {"preserve_quality": True}},
+                        {"quality_score": 8, "cep_usage": {"correctness": False,
+                            "edit_visual_quality": True, "preserve_quality": False}},
+                        {"quality_score": 8, "cep_usage": {"correctness": False,
+                            "edit_visual_quality": False, "preserve_quality": True}},
                     ],
                     "score": {"Q": True, "C": True},
                     "rating": ((0, 0), 0, 0.9, 0.9),
@@ -370,12 +373,12 @@ class SplitStagesTest(unittest.TestCase):
             record, self.candidates, E_threshold=8.0, P_threshold=7.0))
 
     def test_answer_main_preserves_question_file_on_failure(self):
-        record = {**self.record, "target_image_info": {"candidates": self.candidates}}
+        record = {**self.record, "target_image_info": {"candidates": self.candidates}, QUESTION_FIELD: self.info}
         self.write_input([record])
         Path(self.args.output_file).write_text(json.dumps({**self.record, QUESTION_FIELD: self.info}) + "\n")
         before = Path(self.args.output_file).read_bytes()
         answer_output = str(Path(self.temp.name) / "answers.jsonl")
-        argv = ["answers", "--input_file", self.args.input_file, "--questions_file", self.args.output_file,
+        argv = ["answers", "--input_file", self.args.input_file,
                 "--input_image_dir", self.args.input_image_dir, "--output_file", answer_output,
                 "--auxiliary_root", self.args.auxiliary_root, "--min_short_side", "512",
                 "--min_aesthetic_clip", "5.5", "--min_aesthetic_portrait", "7", "--workers", "1"]
@@ -387,7 +390,7 @@ class SplitStagesTest(unittest.TestCase):
         self.assertFalse(Path(answer_output + ".resume.jsonl").exists())
 
     def make_loop(self):
-        loop = importlib.import_module("src.04_loop_generate_until_pass")
+        loop = importlib.import_module("src.04_loop_generate_until_pass_new")
         args = SimpleNamespace(**{
             key: value for key, value in vars(self.args).items()
             if key not in ("question_engine", "question_review_engine", "max_question_revisions")
@@ -461,9 +464,6 @@ class SplitStagesTest(unittest.TestCase):
             terminal, max_images=2,
             candidates=self.candidates + [{"image_id": "gen2", "image_path": "/new.png"}]))
         self.assertFalse(loop.has_complete_field(
-            terminal, max_images=2, candidates=self.candidates,
-            E_threshold=8.0, P_threshold=7.0))
-        self.assertFalse(loop.has_complete_field(
             {"loop_edited_image_info": {"final_status": "exhausted", "image_limit": 2},
              "pipeline_drop": {"stage": "07_generate_tgt_image"}}, max_images=4))
         self.assertFalse(loop.has_complete_field({"loop_edited_image_info": {"final_status": "exhausted"}}))
@@ -477,6 +477,10 @@ class SplitStagesTest(unittest.TestCase):
         previous_loop["image_limit"] = 2
         previous = {**self.info, "status": "exhausted", "selected": None,
                     "judged_candidates": candidates,
+                    "results": [{"image_paths": {"target": candidate["image_path"]},
+                                 "results": [{"quality_score": 4, "cep_usage": {
+                                     "correctness": True, "edit_visual_quality": True,
+                                     "preserve_quality": True}}]} for candidate in candidates],
                     "evaluation_config": {"E_threshold": 7.0, "P_threshold": 7.0}}
         with patch.object(looper.evaluator, "judge_and_select") as judge:
             result, passed, reason = looper.process_one_record(
@@ -616,7 +620,7 @@ class SplitStagesTest(unittest.TestCase):
 
     def test_all_07_stages_disable_cross_subset_scans(self):
         for name in ("01_generate_questions.py", "02_collect_and_generate_candidates.py",
-                     "03_judge_and_select_best.py", "04_loop_generate_until_pass.py"):
+                     "03_judge_and_select_best.py", "04_loop_generate_until_pass_new.py"):
             source = (Path(answers.__file__).parent / name).read_text()
             tree = ast.parse(source)
             self.assertFalse(any(isinstance(node, ast.FunctionDef)
@@ -652,7 +656,7 @@ class SplitStagesTest(unittest.TestCase):
     def test_filtered_empty_candidates_keep_questions_for_loop(self):
         Path(self.args.output_file).write_text(json.dumps({**self.record, QUESTION_FIELD: self.info}) + "\n")
         passed, filtered, _ = answers.filter_records(
-            [dict(self.record)], 512, 5.5, 7, questions_file=self.args.output_file)
+            [{**self.record, QUESTION_FIELD: self.info}], 512, 5.5, 7)
         self.assertFalse(passed)
         self.assertEqual(filtered[0][QUESTION_FIELD], self.info)
 

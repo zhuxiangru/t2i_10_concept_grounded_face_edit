@@ -54,8 +54,13 @@ class AuxiliaryToolsTest(unittest.TestCase):
 
     def test_generate_only_selected_tools(self):
         import numpy as np
+        import cv2
         with TemporaryDirectory() as directory:
-            generator = AuxiliaryImageGenerator('source', 'target', Path(directory) / 'views')
+            root = Path(directory)
+            source, target = root / 'source.png', root / 'target.png'
+            cv2.imwrite(str(source), np.zeros((4, 4, 3), dtype=np.uint8))
+            cv2.imwrite(str(target), np.zeros((4, 4, 3), dtype=np.uint8))
+            generator = AuxiliaryImageGenerator(str(source), str(target), root / 'views')
             with patch.dict(generator._TOOLS, {name: unittest.mock.Mock(return_value=np.zeros((4, 4, 3), dtype=np.uint8)) for name in AUXILIARY_DESCRIPTIONS}):
                 self.assertEqual(generator.generate_auxiliary_images([]), {})
                 self.assertFalse(generator.auxiliary_image_dir.exists())
@@ -66,6 +71,25 @@ class AuxiliaryToolsTest(unittest.TestCase):
                     self.assertEqual(tool.call_count, int(name == 'diff_heatmap'))
                 generator.generate_auxiliary_images(['diff_heatmap'])
                 self.assertEqual(generator._TOOLS['diff_heatmap'].call_count, 1)
+
+    def test_all_auxiliary_images_use_smaller_input_dimensions_and_replace_old_cache(self):
+        import cv2
+        import numpy as np
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            source, target = root / 'source.png', root / 'target.png'
+            cv2.imwrite(str(source), np.full((80, 120, 3), 30, dtype=np.uint8))
+            cv2.imwrite(str(target), np.full((60, 40, 3), 180, dtype=np.uint8))
+            views = root / 'views'
+            views.mkdir()
+            cv2.imwrite(str(views / 'diff_heatmap.jpg'), np.zeros((80, 120, 3), dtype=np.uint8))
+
+            paths = AuxiliaryImageGenerator(str(source), str(target), views).generate_six_auxiliary_images()
+
+            self.assertEqual(list(paths), list(AUXILIARY_DESCRIPTIONS))
+            for path in paths.values():
+                image = cv2.imread(path, cv2.IMREAD_COLOR)
+                self.assertEqual((image.shape[1], image.shape[0]), (40, 60))
 
     def test_simple_pipeline_sends_only_originals_once(self):
         with TemporaryDirectory() as directory:

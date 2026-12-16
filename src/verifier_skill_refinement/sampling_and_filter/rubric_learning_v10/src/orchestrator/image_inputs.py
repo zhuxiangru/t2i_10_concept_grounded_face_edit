@@ -6,7 +6,7 @@ AUXILIARY_DESCRIPTIONS = {
     "chroma_change": "Lab a/b chroma-change magnitude; INFERNO colors show magnitude, not hue direction.",
     "overlay_brightness": "target minus source Lab lightness; warm means lighter and cool means darker.",
     "canny_overlay": "source edges are red, target edges cyan, and coincident edges white.",
-    "overlay_color": "equal-weight source/target blend on the source image grid.",
+    "overlay_color": "equal-weight source/target blend on the smaller input image grid.",
     "diff_heatmap": "mean absolute pixel difference, with colors normalized separately for this image pair.",
     "canny_black": "edges on black; source-only edges are red, target-only edges cyan, and shared edges white.",
 }

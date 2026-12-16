@@ -5,8 +5,8 @@ from typing import Dict, List, Optional
 class RubricAggregator:
     """只按分数和 cep_usage 聚合，不重新审查题目或答案。"""
 
-    def __init__(self, Q_threshold: float = 6.0, C_threshold: float = 7.0,
-                 E_threshold: float = 7.0, P_threshold: float = 7.0) -> None:
+    def __init__(self, Q_threshold: float = 5.0, C_threshold: float = 6.0,
+                 E_threshold: float = 6.0, P_threshold: float = 6.0) -> None:
         """Q 阈值用于全部题目，C 阈值仅用于 correctness=True 的题目。"""
         self.Q_threshold = Q_threshold
         self.C_threshold = C_threshold
@@ -14,24 +14,29 @@ class RubricAggregator:
         self.P_threshold = P_threshold
 
     def rating(self, atomic_question_results: List[Dict]) -> tuple:
-        """单图四元组 (Q缺口(max,sum), C缺口, E, P)，不依赖候选组。
+        """返回 (最大缺口, 未达标题数, E均分, P均分)。
 
-        Q/C 缺口越小越好，达到现有阈值后不再奖励；E/P 仍为现有
-        0～1 均分，越大越好。E 容差由偏好模块处理，不在这里分档。
-        没有 E/P 题目时保留 None；空答案不是可评分的图片。
+        同题多标签只计一个未达标题；E/P 均分为 0～1。
+        缺少的 E/P 维度返回 None；仅对实际题目计算缺口。
         """
         if not atomic_question_results:
             raise ValueError("cannot rate empty atomic answers")
-        gaps = [max(0.0, self.Q_threshold - row["quality_score"])
-                for row in atomic_question_results]
-        c_gap = sum(max(0.0, self.C_threshold - row["quality_score"])
-                    for row in atomic_question_results
-                    if row["cep_usage"]["correctness"])
-        return (
-            (max(gaps), sum(gaps)), c_gap,
-            self._aggregate_usage(atomic_question_results, "edit_visual_quality"),
-            self._aggregate_usage(atomic_question_results, "preserve_quality"),
-        )
+        e = self._aggregate_usage(atomic_question_results, "edit_visual_quality")
+        p = self._aggregate_usage(atomic_question_results, "preserve_quality")
+        gap = 0.0
+        deficient_questions = 0
+        for row in atomic_question_results:
+            required = [self.Q_threshold]
+            for usage, threshold in (("correctness", self.C_threshold),
+                                     ("edit_visual_quality", self.E_threshold),
+                                     ("preserve_quality", self.P_threshold)):
+                if row["cep_usage"][usage]:
+                    required.append(threshold)
+            deficit = max(required) - row["quality_score"]
+            if deficit > 0:
+                deficient_questions += 1
+                gap = max(gap, deficit)
+        return gap, deficient_questions, e, p
 
     def cep_aggregate(self, atomic_question_results: List[Dict]) -> Dict:
         """Q/C 判定 → E/P 聚合，返回各层结果。
@@ -67,6 +72,7 @@ class RubricAggregator:
                 "threshold": self.Q_threshold,
             },
             "C": {
+                "applicable": any(row["cep_usage"]["correctness"] for row in atomic_question_results),
                 "qualified": all(
                     question["quality_score"] >= self.C_threshold
                     for question in atomic_question_results
@@ -76,14 +82,16 @@ class RubricAggregator:
             },
             # 【2. E/P 聚合】各自按对应标记选题，取平均分后除以 10。
             "E": {"score": self._aggregate_usage(atomic_question_results, "edit_visual_quality"),
+                  "applicable": any(row["cep_usage"]["edit_visual_quality"] for row in atomic_question_results),
                   "qualified": self._passes_usage(atomic_question_results, "edit_visual_quality", self.E_threshold)},
             "P": {"score": self._aggregate_usage(atomic_question_results, "preserve_quality"),
+                  "applicable": any(row["cep_usage"]["preserve_quality"] for row in atomic_question_results),
                   "qualified": self._passes_usage(atomic_question_results, "preserve_quality", self.P_threshold)},
         }
 
     @staticmethod
     def score(cep: Dict) -> Dict[str, bool | float | None]:
-        """提取供候选图筛选使用的简洁结果，如 Q=True、C=True、E=0.8、P=None。"""
+        """生成 Q/C/E/P 汇总供报告或兼容展示；候选排序使用 rating()，不读取此汇总。"""
         return {
             "Q": cep["Q"]["qualified"],
             "C": cep["C"]["qualified"],
@@ -104,7 +112,7 @@ class RubricAggregator:
     @staticmethod
     def _passes_usage(rows, usage, threshold):
         scores = [row["quality_score"] for row in rows if row["cep_usage"][usage]]
-        return bool(scores) and all(score >= threshold for score in scores)
+        return all(score >= threshold for score in scores) if scores else None
 
 
 # 固定输入的手动示例：不读取历史结果，也不调用模型。
@@ -112,8 +120,8 @@ def test() -> None:
     import json
     from pathlib import Path
 
-    Q_threshold = 6.0
-    C_threshold = 7.0
+    Q_threshold = 5.0
+    C_threshold = 6.0
     # 只列出聚合所需字段；完整的答案列表可直接作为输入。
     atomic_question_results = [
         {

@@ -61,10 +61,10 @@ class FullJudgeOnePair:
         src_path: str,
         tgt_path: str,
         auxiliary_image_dir: str,
-        Q_threshold: float = 6.0,
-        C_threshold: float = 7.0,
-        E_threshold: float = 7.0,
-        P_threshold: float = 7.0,
+        Q_threshold: float = 5.0,
+        C_threshold: float = 6.0,
+        E_threshold: float = 6.0,
+        P_threshold: float = 6.0,
         photo_format: str = "jpeg",
         jpeg_quality: int = 90,
         *,
@@ -139,9 +139,9 @@ class SimpleJudgeOnePair:
         ).determine_atomic_questions(instruction, src_path)
 
     def judge_one_pair(self, instruction: str, src_path: str, tgt_path: str,
-                       auxiliary_image_dir: str, Q_threshold: float = 6.0,
-                       C_threshold: float = 7.0, E_threshold: float = 7.0,
-                       P_threshold: float = 7.0, photo_format: str = "jpeg",
+                       auxiliary_image_dir: str, Q_threshold: float = 5.0,
+                       C_threshold: float = 6.0, E_threshold: float = 6.0,
+                       P_threshold: float = 6.0, photo_format: str = "jpeg",
                        jpeg_quality: int = 90, *, question_infos: Sequence[Dict],
                        auxiliary_tools: Sequence[str] | None = None,
                        ) -> Tuple[Optional[Dict], bool, str]:
@@ -184,8 +184,8 @@ def test() -> None:
     answer_review_engine = "gpt-6-sol"
     max_question_revisions = 3
     max_answer_revisions = 3
-    Q_threshold = 6.0
-    C_threshold = 7.0
+    Q_threshold = 5.0
+    C_threshold = 6.0
     photo_format = "jpeg"
     jpeg_quality = 90
 
