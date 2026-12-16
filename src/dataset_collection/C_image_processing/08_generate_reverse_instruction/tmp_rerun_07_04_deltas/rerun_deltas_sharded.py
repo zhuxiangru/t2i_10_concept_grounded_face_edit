@@ -492,7 +492,8 @@ def make_generate_reverse_verifier():
 # 2. 生成反向指令（06 已有正向指令，08 需要先生成反向初稿）
 # ---------------------------------------------------------------------------
 
-def generate_reverse_instruction(instruction, image_paths, generator_engine, interaction_logger):
+def generate_reverse_instruction(instruction, image_paths, generator_engine, interaction_logger,
+                                 max_image_size=None):
     """生成一次 tgt → src 的反向初稿及逐项源/目标状态清单。"""
     prompt = GENERATE_REVERSE_PROMPT.format(forward_instruction=instruction)
     return call_mllm_refine(
@@ -502,6 +503,7 @@ def generate_reverse_instruction(instruction, image_paths, generator_engine, int
         post_verification_func=make_generate_reverse_verifier(),
         interaction_logger=interaction_logger,
         logger_stage="generate_reverse",
+        max_image_size=max_image_size,
     )
 
 
@@ -581,7 +583,7 @@ def verify_judge_reverse_response(json_obj, restored_state=None,
 
 
 def judge_single_model(instruction, reverse_instruction, restored_state, image_paths,
-                       model, interaction_logger, attempt):
+                       model, interaction_logger, attempt, max_image_size=None):
     """用单个模型逐项判定当前 reverse 指令。"""
     return call_mllm_refine(
         prompt=build_judge_prompt(instruction, reverse_instruction, restored_state),
@@ -593,19 +595,20 @@ def judge_single_model(instruction, reverse_instruction, restored_state, image_p
         interaction_logger=interaction_logger,
         logger_stage="judge_reverse",
         logger_round_info={"attempt": attempt},
+        max_image_size=max_image_size,
     )
 
 
 
 
 def judge_reverse_with_ensemble(instruction, reverse_instruction, restored_state, image_paths,
-                                review_models, interaction_logger, attempt):
+                                review_models, interaction_logger, attempt, max_image_size=None):
     """多模型投票式 review，逐项汇总，结构与 06/04 的 ensemble 函数一致。"""
     model_results = []
     for model in review_models:
         judge_info = judge_single_model(
             instruction, reverse_instruction, restored_state, image_paths,
-            model, interaction_logger, attempt)
+            model, interaction_logger, attempt, max_image_size=max_image_size)
         model_results.append({"model": model, **judge_info})
 
     if not model_results:
@@ -751,7 +754,7 @@ def verify_fix_reverse_response(json_obj, n_steps=None, original_steps=None, **k
 
 
 def fix_reverse_instruction(instructions, instruction, image_paths, judge_info,
-                            fix_model, interaction_logger, attempt):
+                            fix_model, interaction_logger, attempt, max_image_size=None):
     """用单个模型改写 reverse 指令。"""
     return call_mllm_refine(
         prompt=build_fix_prompt(instructions, instruction, judge_info),
@@ -763,6 +766,7 @@ def fix_reverse_instruction(instructions, instruction, image_paths, judge_info,
         interaction_logger=interaction_logger,
         logger_stage="fix_reverse",
         logger_round_info={"attempt": attempt},
+        max_image_size=max_image_size,
     )
 
 
@@ -772,7 +776,7 @@ def fix_reverse_instruction(instructions, instruction, image_paths, judge_info,
 
 def process_one_record(uid, src_image_path, tgt_image_path, instruction,
                        generator_engine, review_models, fix_model, max_fix_retries,
-                       existing_reverse_info=None):
+                       existing_reverse_info=None, max_image_size=None):
     """
     处理单条记录：生成 reverse → 多模型 review → 单模型 fix（循环）
 
@@ -890,7 +894,8 @@ def process_one_record(uid, src_image_path, tgt_image_path, instruction,
     else:
         log.info("  [%s] generate reverse（用 %s）...", uid, generator_engine)
         generate_info = generate_reverse_instruction(
-            instruction, image_paths, generator_engine, interaction_logger)
+            instruction, image_paths, generator_engine, interaction_logger,
+            max_image_size=max_image_size)
         instructions = [generate_info["instruction"]]
         restored_state = generate_info["restored_state"]
 
@@ -904,7 +909,8 @@ def process_one_record(uid, src_image_path, tgt_image_path, instruction,
     log.info("  [%s] review 原始指令（%d 个模型）...", uid, len(review_models))
 
     judge_info = judge_reverse_with_ensemble(
-        instruction, instructions[0], restored_state, image_paths, review_models, interaction_logger, 0
+        instruction, instructions[0], restored_state, image_paths, review_models, interaction_logger, 0,
+        max_image_size=max_image_size
     )
 
     # 记录第 0 轮历史
@@ -976,7 +982,7 @@ def process_one_record(uid, src_image_path, tgt_image_path, instruction,
         log.info("  [%s] fix #%d（用 %s）...", uid, attempt, fix_model)
         fix_result = fix_reverse_instruction(
             current_instructions, instruction, image_paths, judge_info,
-            fix_model, interaction_logger, attempt
+            fix_model, interaction_logger, attempt, max_image_size=max_image_size
         )
 
         log.info("  [%s] fix #%d 完成: %s", uid, attempt,
@@ -991,7 +997,7 @@ def process_one_record(uid, src_image_path, tgt_image_path, instruction,
         log.info("  [%s] review fix #%d 后的指令（%d 个模型）...", uid, attempt, len(review_models))
         judge_info = judge_reverse_with_ensemble(
             instruction, current_instructions[0], restored_state, image_paths,
-            review_models, interaction_logger, attempt
+            review_models, interaction_logger, attempt, max_image_size=max_image_size
         )
 
         # 记录这一轮的历史
@@ -1363,10 +1369,12 @@ def sharded_main():
     ap.add_argument("--shard_size", type=int, default=1000,
                     help="目标每片待处理记录数；少于此数量时自动使用单片")
     ap.add_argument("--workers", type=int, default=10)
+    ap.add_argument("--max_image_size", type=int, default=None,
+                    help="可选：缩放请求图片，使宽高均不超过该值")
     ap.add_argument("--generator_engine", default="gpt-6.1-sol-tiantoken")
     # ap.add_argument("--generator_engine", default="deepseek-v4.1-flash-1214")
-    ap.add_argument("--review_models", default="qwen3.8-flash,MiniMax-M3.1-Flash,gpt-6.2-sol-tiantoken")
-    # ap.add_argument("--review_models", default="qwen3.8-flash,gemini-3.8-flash,gpt-6.2-sol-tiantoken")
+    # ap.add_argument("--review_models", default="qwen3.8-flash,MiniMax-M3.1-Flash,gpt-6.2-sol-tiantoken")
+    ap.add_argument("--review_models", default="qwen3.8-flash,gemini-3.8-flash,gpt-6.2-sol-tiantoken")
     # ap.add_argument("--review_models", default="gemini-3.8-flash,MiniMax-M3.1-Flash,gpt-6.2-sol-tiantoken")
     ap.add_argument("--fix_model", default="gpt-6.1-sol-tiantoken")
     # ap.add_argument("--fix_model", default="deepseek-v4.1-flash-1214")
@@ -1483,6 +1491,7 @@ def sharded_main():
         if args.part is None or not 1 <= args.part <= shard_count:
             raise SystemExit(f"--part must be between 1 and {shard_count}")
         config = resolve_shard_run_config(args, manifest["config"])
+        config["max_image_size"] = args.max_image_size
         d=work_root/f"shard_{args.part-1:04d}"
         lock_fd=os.open(d/"run.lock", os.O_CREAT|os.O_RDWR, 0o600)
         try:
@@ -1547,7 +1556,8 @@ def sharded_main():
                     generator_engine=args.generator_engine,
                     review_models=[x.strip() for x in args.review_models.split(",") if x.strip()],
                     fix_model=args.fix_model,max_fix_retries=args.max_fix_retries,
-                    existing_reverse_info=item.get("existing_reverse_info"))
+                    existing_reverse_info=item.get("existing_reverse_info"),
+                    max_image_size=args.max_image_size)
                 futures[fut]=item
                 if len(futures)>=2*args.workers:
                     done,_=wait(futures,return_when=FIRST_COMPLETED);collect(done)

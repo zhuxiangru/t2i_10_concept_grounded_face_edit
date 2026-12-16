@@ -258,6 +258,7 @@ def call_image_edit_refine(
     while try_time < max_retries:
         try:
             try_time += 1
+            response = None
 
             # ========== 按协议发送请求并提取图片 ==========
             headers = {"Authorization": f"Bearer {api_key}"}
@@ -323,6 +324,40 @@ def call_image_edit_refine(
                 if not match:
                     raise ValueError("No base64 image in chat response content")
                 image_bytes = base64.b64decode(match.group(1), validate=True)
+            elif endpoint.rstrip("/").endswith(":generateContent"):
+                # Gemini 原生 generateContent 协议：图片作为 inline_data 输入，
+                # 生成结果从 candidates[].content.parts[].inlineData 中提取。
+                mime = MIME.get(src_path.suffix.lower(), "image/jpeg")
+                payload = {
+                    "contents": [{
+                        "parts": [
+                            {"text": current_instruction},
+                            {"inline_data": {
+                                "mime_type": mime,
+                                "data": base64.b64encode(src_bytes).decode("ascii"),
+                            }},
+                        ],
+                    }],
+                    "generationConfig": {"responseModalities": ["TEXT", "IMAGE"]},
+                }
+                response = requests.post(
+                    url, headers={**headers, "Content-Type": "application/json"},
+                    json=payload, timeout=DEFAULT_TIMEOUT,
+                )
+                response.raise_for_status()
+                candidates = response.json().get("candidates", [])
+                image_bytes = None
+                for candidate in candidates:
+                    parts = candidate.get("content", {}).get("parts", [])
+                    for part in parts:
+                        inline_data = part.get("inlineData") or part.get("inline_data")
+                        if inline_data and inline_data.get("data"):
+                            image_bytes = base64.b64decode(inline_data["data"], validate=True)
+                            break
+                    if image_bytes is not None:
+                        break
+                if image_bytes is None:
+                    raise ValueError("No inline image in Gemini generateContent response")
             else:
                 # Images 协议：multipart/form-data 输入，data 数组返回图片。
                 files_payload = {
@@ -367,9 +402,8 @@ def call_image_edit_refine(
                     verification_retry_count += 1
 
                     if try_time < max_retries:
-                        # 验证失败，准备重试
+                        # 验证失败，准备重试；用户明确要求保留此提示。
                         if enable_error_hint:
-                            # 在 instruction 中加入错误提示
                             current_instruction = (
                                 f"{generation_instruction}\n\n"
                                 f"[RETRY {verification_retry_count}] Previous attempt failed: {error_msg}. "
@@ -436,8 +470,14 @@ def call_image_edit_refine(
                 time.sleep(3)
 
         except json.JSONDecodeError as e:
-            log.error(f"json.JSONDecodeError: {e}")
-            last_error_msg = f"JSONDecodeError: {e}"
+            status = getattr(response, "status_code", None)
+            content_type = getattr(response, "headers", {}).get("Content-Type") if response is not None else None
+            body = getattr(response, "text", "")[:500] if response is not None else ""
+            log.error(
+                "json.JSONDecodeError: %s | HTTP %s | content-type=%s | body=%r",
+                e, status, content_type, body,
+            )
+            last_error_msg = f"JSONDecodeError: {e} (HTTP {status}, content-type={content_type}, body={body!r})"
             time.sleep(2)
 
         except ValueError as e:

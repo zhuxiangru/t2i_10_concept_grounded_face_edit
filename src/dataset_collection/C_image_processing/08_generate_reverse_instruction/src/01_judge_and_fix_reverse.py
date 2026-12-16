@@ -481,6 +481,7 @@ def generate_reverse_instruction(instruction, image_paths, generator_engine, int
     return call_mllm_refine(
         prompt=prompt,
         image_paths=image_paths,
+        max_image_size=2048,
         engine=generator_engine,
         post_verification_func=make_generate_reverse_verifier(),
         interaction_logger=interaction_logger,
@@ -569,6 +570,7 @@ def judge_single_model(instruction, reverse_instruction, restored_state, image_p
     return call_mllm_refine(
         prompt=build_judge_prompt(instruction, reverse_instruction, restored_state),
         image_paths=image_paths,
+        max_image_size=2048,
         engine=model,
         temperature=0.0,
         post_verification_func=verify_judge_reverse_response,
@@ -739,6 +741,7 @@ def fix_reverse_instruction(instructions, instruction, image_paths, judge_info,
     return call_mllm_refine(
         prompt=build_fix_prompt(instructions, instruction, judge_info),
         image_paths=image_paths,
+        max_image_size=2048,
         engine=fix_model,
         temperature=0.0,
         post_verification_func=verify_fix_reverse_response,

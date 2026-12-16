@@ -152,8 +152,30 @@ def _is_image_patch_limit_error(status_code, body):
             and "limit" in text and ("exceed" in text or "too many" in text))
 
 
+def _is_request_image_size_limit_error(status_code, body):
+    """Recognize provider request/image-string size errors returned as 400 or 429."""
+    text = body.lower()
+    request_body_limit = (
+        status_code == 429
+        and (("请求体超过" in body and "32 mib" in text)
+             or ("request body" in text and "32 mib" in text))
+    )
+    data_uri_limit = (
+        status_code == 400
+        and "max bytes per data-uri item" in text
+        and ("exceeded" in text or "exceed" in text or "超过" in body)
+    )
+    string_length_limit = (
+        status_code == 400
+        and "string value length" in text
+        and "exceeds the maximum allowed" in text
+        and "getmaxstringlength()" in text
+    )
+    return request_body_limit or data_uri_limit or string_length_limit
+
+
 def _shrink_largest_local_image(payloads, jpeg_quality=90, by_pixels=False):
-    """Halve only the largest current image payload; return resize metadata."""
+    """Halve the largest current image payload, keeping its long side >= 512."""
     def weight(index):
         if by_pixels:
             with Image.open(io.BytesIO(payloads[index]["data"])) as image:
@@ -166,7 +188,7 @@ def _shrink_largest_local_image(payloads, jpeg_quality=90, by_pixels=False):
             source = _jpeg_rgb(source)
             current_size = payload["size"] or source.size
             target_size = (max(1, current_size[0] // 2), max(1, current_size[1] // 2))
-            if target_size == current_size:
+            if target_size == current_size or max(target_size) < 512:
                 continue
             source.thumbnail(target_size, Image.Resampling.LANCZOS)
             output = io.BytesIO()
@@ -549,7 +571,8 @@ def call_mllm_refine(
             # 仅缩小请求副本，不修改磁盘原图。
             # 宽高各减半后立即重试；若仍为 413，下轮会重新选择当时最大的图片。
             patch_limit = _is_image_patch_limit_error(status_code, resp_body)
-            if (status_code == 413 or patch_limit) and local_payloads:
+            request_image_size_limit = _is_request_image_size_limit_error(status_code, resp_body)
+            if (status_code == 413 or patch_limit or request_image_size_limit) and local_payloads:
                 resized = _shrink_largest_local_image(local_payloads, by_pixels=patch_limit)
                 if resized:
                     logging.warning(
