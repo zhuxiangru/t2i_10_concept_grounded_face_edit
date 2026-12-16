@@ -1365,7 +1365,7 @@ def sharded_main():
     ap.add_argument("--workers", type=int, default=10)
     ap.add_argument("--generator_engine", default="gpt-6.1-sol-tiantoken")
     # ap.add_argument("--generator_engine", default="deepseek-v4.1-flash-1214")
-    ap.add_argument("--review_models", default="deepseek-v4.1-flash-1214,gemini-3.8-flash,gpt-6.2-sol-tiantoken")
+    ap.add_argument("--review_models", default="qwen3.8-flash,MiniMax-M3.1-Flash,gpt-6.2-sol-tiantoken")
     # ap.add_argument("--review_models", default="qwen3.8-flash,gemini-3.8-flash,gpt-6.2-sol-tiantoken")
     # ap.add_argument("--review_models", default="gemini-3.8-flash,MiniMax-M3.1-Flash,gpt-6.2-sol-tiantoken")
     ap.add_argument("--fix_model", default="gpt-6.1-sol-tiantoken")
