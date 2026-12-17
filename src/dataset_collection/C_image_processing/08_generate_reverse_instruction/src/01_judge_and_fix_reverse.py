@@ -36,7 +36,7 @@ target_image_info.candidates 图片；没有合格候选时不处理，不回退
 **不删记录**，reverse 是否合格看 reverse_info.summary.reverse_verdict。
 pass 表示审查通过，fail 表示达到修改上限仍未通过。
 只有 pass 可以作为合格训练指令；运行异常由主线程记录并原样写出，不新增 reverse_info。
-续跑检查 08 输出是否完整：pass/fail 表示正常结算并复用，缺少完整结果时重新处理。
+续跑时只复用 reverse pass；reverse fail 会重新进入待处理并从本轮 fix #1 开始。
 
 reverse_info 结构：
   {
@@ -189,7 +189,7 @@ def has_complete_field(r):
     完整的定义：
       - 有 reverse_info 和 summary，且结构正确
       - summary 包含 instruction 和 reverse_verdict
-      - reverse_verdict 为 pass 或 fail，表示正常结算；error 需要重跑
+      - 仅 reverse_verdict == "pass" 视为可复用；fail 在下次运行时重新处理
     """
     if not isinstance(r, dict):
         return False
@@ -210,11 +210,8 @@ def has_complete_field(r):
     if not ("instruction" in summary and "reverse_verdict" in summary):
         return False
 
-    # 通过审查或达到修改上限均为正常结束，运行失败不算完成
-    if summary["reverse_verdict"] not in ("pass", "fail"): 
-        return False
-
-    return True
+    # fail 是本轮 review 的结论，但不能作为后续运行的可复用结果。
+    return summary["reverse_verdict"] == "pass"
 
 
 def filter_records(input_records, min_short_side,
@@ -329,8 +326,7 @@ def split_has_complete_and_todo(input_records, completed_uid2info_dict, uid_key=
       - has_complete: 在输入中、在输出中且字段完整的记录（用输出中的版本）
       - to_process: 需要处理的记录（用输入中的版本）
 
-    已有输出且 has_complete_field 判定完整时，复用已有输出。
-    没有已有输出，或已有输出不完整、运行失败时，使用当前输入待处理。
+    只有已有 pass 结果可以复用；fail、error、缺少结果或状态变化都进入待处理。
     """
     has_complete_results = []
     to_process_records = []
@@ -338,7 +334,7 @@ def split_has_complete_and_todo(input_records, completed_uid2info_dict, uid_key=
     for r in input_records:
         uid = r[uid_key]
         if uid in completed_uid2info_dict and has_complete_field(completed_uid2info_dict[uid]):
-            # 已有且完整，直接复用输出中的整条记录，不重复 review/fix。
+            # 只有 pass 结果可复用；fail 会进入待处理，重新 review/fix。
             previous = completed_uid2info_dict[uid]
             reverse = previous["reverse_info"]
             # uid 相同也可能重新选过目标图或修改过正向指令。
@@ -349,7 +345,7 @@ def split_has_complete_and_todo(input_records, completed_uid2info_dict, uid_key=
                 continue
             has_complete_results.append({**r, "reverse_info": reverse})
         else:
-            # 需要处理（输出中不存在，或 reverse_info 尚未完整），使用输入记录。
+            # fail、输出缺失或结构不完整时，使用输入记录重新处理。
             to_process_records.append(r)
     return has_complete_results, to_process_records
 
