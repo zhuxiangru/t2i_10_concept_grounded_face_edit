@@ -4,10 +4,10 @@
 文件用途与用法：
   为 07/04 delta 流程准备独立分片、运行单片并把完成的结果合并回 08 输出。
   在本目录上级（08_generate_reverse_instruction）按顺序运行，例如：
-    python tmp_rerun_07_04_deltas/rerun_deltas_sharded.py --dataset imgedit --subset action --action prepare
-    python tmp_rerun_07_04_deltas/rerun_deltas_sharded.py --dataset imgedit --subset action --action run --part 1
-    python tmp_rerun_07_04_deltas/rerun_deltas_sharded.py --dataset imgedit --subset action --action status
-    python tmp_rerun_07_04_deltas/rerun_deltas_sharded.py --dataset imgedit --subset action --action merge
+    python scripts/reverse_instruction_delta_rerun/rerun_deltas_sharded.py --dataset imgedit --subset action --action prepare
+    python scripts/reverse_instruction_delta_rerun/rerun_deltas_sharded.py --dataset imgedit --subset action --action run --part 1
+    python scripts/reverse_instruction_delta_rerun/rerun_deltas_sharded.py --dataset imgedit --subset action --action status
+    python scripts/reverse_instruction_delta_rerun/rerun_deltas_sharded.py --dataset imgedit --subset action --action merge
   run 中断后用相同 work_id 和 part 重跑；非分片参数可在 run 时通过模型、workers、
   max_fix_retries、max_image_size 等选项指定。具体选项见 --help。
 
@@ -46,7 +46,8 @@ target_image_info.candidates 图片；没有合格候选时不处理，不回退
 **不删记录**，reverse 是否合格看 reverse_info.summary.reverse_verdict。
 pass 表示审查通过，fail 表示达到修改上限仍未通过。
 只有 pass 可以作为合格训练指令；运行异常由主线程记录并原样写出，不新增 reverse_info。
-续跑检查 08 输出是否完整：pass/fail 表示正常结算并复用，缺少完整结果时重新处理。
+新一批 prepare 只复用 reverse pass；reverse fail 会进入新批次重跑并从本轮 fix #1 开始。
+同一批次 run 时，已得到 pass/fail 的记录作为该批次 checkpoint 恢复，避免重复处理。
 
 reverse_info 结构：
   {
@@ -97,7 +98,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 from pathlib import Path
 import sys as _image_path_sys
-_image_path_sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+_image_path_sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from image_paths import resolve_image_path
 
 try:
@@ -110,7 +111,7 @@ try:
     )
 except ImportError:
     # Direct execution of this temporary copy from the 08 project root.
-    _module_root = Path(__file__).resolve().parents[1]
+    _module_root = Path(__file__).resolve().parents[2]
     _image_path_sys.path.insert(0, str(_module_root))
     from src.llm_client.llm_client import call_mllm_refine
     from src.llm_client.interaction_logger import InteractionLogger
@@ -216,7 +217,7 @@ def has_complete_field(r):
     完整的定义：
       - 有 reverse_info 和 summary，且结构正确
       - summary 包含 instruction 和 reverse_verdict
-      - reverse_verdict 为 pass 或 fail，表示正常结算；error 需要重跑
+      - 仅 reverse_verdict == "pass" 可以跨批次复用；fail 和 error 进入新待处理批次
     """
     if not isinstance(r, dict):
         return False
@@ -237,11 +238,7 @@ def has_complete_field(r):
     if not ("instruction" in summary and "reverse_verdict" in summary):
         return False
 
-    # 通过审查或达到修改上限均为正常结束，运行失败不算完成
-    if summary["reverse_verdict"] not in ("pass", "fail"): 
-        return False
-
-    return True
+    return summary["reverse_verdict"] == "pass"
 
 
 def filter_records(input_records, min_short_side,
@@ -1328,7 +1325,7 @@ def resolve_shard_run_config(args, prepared):
 
 
 def load_shard_checkpoint(path, expected):
-    """Read completed records from a shard journal; recover an interrupted last line."""
+    """Recover this batch's completed records; a fresh prepare queues prior fail results again."""
     completed = {}
     if not path.exists():
         return completed
@@ -1429,6 +1426,7 @@ def sharded_main():
                     old = json.loads(raw)
                     if old.get("uid") is not None: old_offsets[old["uid"]] = off
         todo = []
+        rerun_fail_count = 0
         counts = {"input": 0, "filtered": 0, "reused": 0, "rerun": 0}
         base_path = work_root / "base.jsonl"
         with input_path.open("rb") as source, output_path.open("rb") as old_file, base_path.open("wb") as base:
@@ -1458,6 +1456,8 @@ def sharded_main():
                     todo.append({"record": record,
                                  "existing_reverse_info": previous_reverse if isinstance(previous_reverse, dict) else None})
                     counts["rerun"] += 1
+                    if old_verdict == "fail":
+                        rerun_fail_count += 1
             base.flush(); os.fsync(base.fileno())
         shard_count = max(1, min(args.max_shards, math.ceil(counts["rerun"] / args.shard_size)))
         shard_inputs = [[] for _ in range(shard_count)]
@@ -1472,9 +1472,9 @@ def sharded_main():
                     "config": config, "max_shards": args.max_shards,
                     "shard_size": args.shard_size}
         manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2)+"\n")
-        log.info("Prepared %d independent shards (%d max); records per shard=%s; filtered=%d reused=%d rerun=%d",
+        log.info("Prepared %d independent shards (%d max); records per shard=%s; filtered=%d reused_pass=%d rerun=%d (previous_fail=%d)",
                  shard_count, args.max_shards, [len(x) for x in shard_inputs],
-                 counts["filtered"], counts["reused"], counts["rerun"])
+                 counts["filtered"], counts["reused"], counts["rerun"], rerun_fail_count)
         log.info("Work root: %s", work_root)
         return
 
@@ -1576,7 +1576,11 @@ def sharded_main():
             while futures:
                 done,_=wait(futures,return_when=FIRST_COMPLETED);collect(done)
             out.flush();os.fsync(out.fileno())
-        if errors: raise SystemExit(f"Shard had {errors} model errors; completed records are saved, rerun this shard")
+        if errors:
+            raise SystemExit(
+                f"Shard had {errors} model errors; completed records are saved. "
+                "Re-run this work_id to retry incomplete/error records; prepare a new work_id "
+                "to rerun records whose reverse_verdict is fail.")
         if len(saved)!=len(items):
             raise SystemExit(f"Shard incomplete: saved {len(saved)} of {len(items)}")
         finalizing=Path(str(shard_output)+".finalizing")

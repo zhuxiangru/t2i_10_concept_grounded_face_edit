@@ -5,7 +5,7 @@
   对指定数据集和子集运行非分片的 07/04 delta 反向指令流程；按 UID 和目标图路径
   复用已有完整结果，执行时逐条保存，支持中断后续跑。默认只预览待处理数量，不调用模型。
   先在本目录上级（08_generate_reverse_instruction）运行：
-    python tmp_rerun_07_04_deltas/rerun_deltas.py --dataset imgedit --subset action
+    python scripts/reverse_instruction_delta_rerun/rerun_deltas.py --dataset imgedit --subset action
   确认后加 --execute 执行；可用 --generator_engine、--review_models、--fix_model、
   --max_fix_retries、--workers 和 --max_image_size 设置模型、并发及图片缩放。
 
@@ -44,7 +44,7 @@ target_image_info.candidates 图片；没有合格候选时不处理，不回退
 **不删记录**，reverse 是否合格看 reverse_info.summary.reverse_verdict。
 pass 表示审查通过，fail 表示达到修改上限仍未通过。
 只有 pass 可以作为合格训练指令；运行异常由主线程记录并原样写出，不新增 reverse_info。
-续跑检查 08 输出是否完整：pass/fail 表示正常结算并复用，缺少完整结果时重新处理。
+续跑时只复用 reverse pass；reverse fail 会重新进入待处理并从本轮 fix #1 开始。
 
 reverse_info 结构：
   {
@@ -94,7 +94,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 from pathlib import Path
 import sys as _image_path_sys
-_image_path_sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+_image_path_sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from image_paths import resolve_image_path
 
 try:
@@ -107,7 +107,7 @@ try:
     )
 except ImportError:
     # Direct execution of this temporary copy from the 08 project root.
-    _module_root = Path(__file__).resolve().parents[1]
+    _module_root = Path(__file__).resolve().parents[2]
     _image_path_sys.path.insert(0, str(_module_root))
     from src.llm_client.llm_client import call_mllm_refine
     from src.llm_client.interaction_logger import InteractionLogger
@@ -213,7 +213,7 @@ def has_complete_field(r):
     完整的定义：
       - 有 reverse_info 和 summary，且结构正确
       - summary 包含 instruction 和 reverse_verdict
-      - reverse_verdict 为 pass 或 fail，表示正常结算；error 需要重跑
+      - 仅 reverse_verdict == "pass" 可以复用；fail 和 error 需要重跑
     """
     if not isinstance(r, dict):
         return False
@@ -234,11 +234,7 @@ def has_complete_field(r):
     if not ("instruction" in summary and "reverse_verdict" in summary):
         return False
 
-    # 通过审查或达到修改上限均为正常结束，运行失败不算完成
-    if summary["reverse_verdict"] not in ("pass", "fail"): 
-        return False
-
-    return True
+    return summary["reverse_verdict"] == "pass"
 
 
 def filter_records(input_records, min_short_side,

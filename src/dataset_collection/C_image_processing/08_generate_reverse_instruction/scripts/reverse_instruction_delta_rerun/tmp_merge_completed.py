@@ -3,8 +3,8 @@
 文件用途与用法：
   从分片检查点收集已经有完整 pass/fail 结论的记录，并安全写回 08 输出；未完成、
   未通过筛选或缺少完整结论的记录会跳过。默认只预览，不改输出。示例：
-    python tmp_rerun_07_04_deltas/tmp_merge_completed.py --work_root tmp_rerun_07_04_deltas/work/imgedit/action/batch1 --min_short_side 512
-    python tmp_rerun_07_04_deltas/tmp_merge_completed.py --work_root tmp_rerun_07_04_deltas/work/imgedit/action/batch1 --min_short_side 512 --execute
+    python scripts/reverse_instruction_delta_rerun/tmp_merge_completed.py --work_root scripts/reverse_instruction_delta_rerun/work/imgedit/action/batch1 --min_short_side 512
+    python scripts/reverse_instruction_delta_rerun/tmp_merge_completed.py --work_root scripts/reverse_instruction_delta_rerun/work/imgedit/action/batch1 --min_short_side 512 --execute
   仅用于需要从中断分片回收已完成记录的恢复场景；合并前应停止 shard worker。
 """
 
