@@ -1005,6 +1005,36 @@ def process_one_record(uid, src_image_path, tgt_image_path, instruction,
 # main
 # ---------------------------------------------------------------------------
 
+def merge_history_files(output_file, resume_file, merged_file):
+    """合并历史输出：正式输出优先，resume 只补缺失 UID。"""
+    output_uids = set()
+    with open(merged_file, "w", encoding="utf-8") as target:
+        if Path(output_file).exists():
+            with open(output_file, "r", encoding="utf-8") as source:
+                for line in source:
+                    if not line.strip():
+                        continue
+                    record = json.loads(line)
+                    uid = record.get("uid")
+                    if uid is not None:
+                        output_uids.add(uid)
+                    target.write(json.dumps(record, ensure_ascii=False) + "\n")
+        seen_uids = set(output_uids)
+        if Path(resume_file).exists():
+            with open(resume_file, "r", encoding="utf-8") as source:
+                for line in source:
+                    if not line.strip():
+                        continue
+                    record = json.loads(line)
+                    uid = record.get("uid")
+                    if uid not in seen_uids:
+                        target.write(json.dumps(record, ensure_ascii=False) + "\n")
+                        if uid is not None:
+                            seen_uids.add(uid)
+        target.flush()
+        os.fsync(target.fileno())
+
+
 def main():
     ap = argparse.ArgumentParser(
         description="生成反向指令 + 审查与修复，写进 reverse_info")
@@ -1046,6 +1076,9 @@ def main():
     timestamp = int(time.time())
     out_path_tmp = Path(f"{args.output_file}.tmp_{timestamp}")
     out_path_tmp.parent.mkdir(parents=True, exist_ok=True)
+    history_backup_path = Path(f"{args.output_file}.resume.jsonl")
+    history_backup_tmp_path = Path(f"{history_backup_path}.tmp_{timestamp}")
+    pending_path = Path(f"{args.output_file}.pending_{timestamp}.jsonl")
 
     log.info("临时输出文件: %s", out_path_tmp)
     log.info("最终输出文件: %s", args.output_file)
@@ -1061,12 +1094,16 @@ def main():
     log.info("Fix 模型: %s", args.fix_model)
     log.info("Fix 最大次数: %d", args.max_fix_retries)
 
+    # 先合并正式输出和 resume；正式输出优先，resume 只补齐缺失 UID。
+    merge_history_files(args.output_file, history_backup_path, history_backup_tmp_path)
+    os.replace(str(history_backup_tmp_path), str(history_backup_path))
+
     # Index only byte offsets: full records and model interactions are too large
     # to retain in memory for action-sized JSONL files.
     existing_offsets = {}
     existing_file = None
-    if Path(args.output_file).exists():
-        existing_file = open(args.output_file, "rb")
+    if history_backup_path.exists():
+        existing_file = open(history_backup_path, "rb")
         while True:
             offset = existing_file.tell()
             line = existing_file.readline()
@@ -1079,9 +1116,9 @@ def main():
     log.info("输出文件已有 %d 条记录", len(existing_offsets))
 
     input_count = complete_count = filtered_count = 0
-    todo_offsets = []
+    todo_count = 0
     filter_stats = None
-    with open(args.input_file, "rb") as fin, open(out_path_tmp, "w", encoding="utf-8") as fout:
+    with open(args.input_file, "rb") as fin, open(out_path_tmp, "w", encoding="utf-8") as fout, pending_path.open("w", encoding="utf-8") as pending:
         while True:
             offset = fin.tell()
             line = fin.readline()
@@ -1112,13 +1149,17 @@ def main():
                     complete_count += 1
                     fout.write(json.dumps(complete[0], ensure_ascii=False) + "\n")
                     continue
-            todo_offsets.append(offset)
+            pending.write(json.dumps(record, ensure_ascii=False) + "\n")
+            todo_count += 1
         fout.flush()
+        os.fsync(fout.fileno())
+        pending.flush()
+        os.fsync(pending.fileno())
     if existing_file is not None:
         existing_file.close()
     del existing_offsets
     log.info("读入 %d 条记录；筛掉 %d，复用 %d，需要处理 %d",
-             input_count, filtered_count, complete_count, len(todo_offsets))
+             input_count, filtered_count, complete_count, todo_count)
     if filter_stats:
         log.info("筛选统计: %s", filter_stats)
 
@@ -1143,14 +1184,15 @@ def main():
     }
 
     images_dir = Path(args.input_image_dir)
-    log.info("开始处理 %d 条记录...", len(todo_offsets))
-    with open(args.input_file, "rb") as fin, open(args.output_file, "a", encoding="utf-8") as fout:
+    log.info("开始处理 %d 条记录...", todo_count)
+    n_written = complete_count + filtered_count
+    with pending_path.open("r", encoding="utf-8") as todo, open(args.output_file, "a", encoding="utf-8") as fout:
         with ThreadPoolExecutor(max_workers=args.workers) as pool:
             futures = {}
             completed = 0
 
             def collect_done(done):
-                nonlocal completed
+                nonlocal completed, n_written
                 for fut in done:
                     original_r = futures.pop(fut)
                     completed += 1
@@ -1166,18 +1208,20 @@ def main():
                         else:
                             counters["reverse_fail"] += 1
                         log.info("[%d/%d] %s: reverse %s（fix %d 次）",
-                                 completed, len(todo_offsets), original_r.get("uid"),
+                                 completed, todo_count, original_r.get("uid"),
                                  summary["reverse_verdict"], summary["fix_attempts"])
                     except Exception as e:
                         counters["error"] += 1
                         log.error("[%d/%d] %s 处理失败：%s",
-                                  completed, len(todo_offsets), original_r.get("uid"), e)
+                                  completed, todo_count, original_r.get("uid"), e)
                     fout.write(json.dumps(original_r, ensure_ascii=False) + "\n")
                     fout.flush()
+                    n_written += 1
 
-            for offset in todo_offsets:
-                fin.seek(offset)
-                r = json.loads(fin.readline())
+            for line in todo:
+                if not line.strip():
+                    continue
+                r = json.loads(line)
                 fut = pool.submit(
                     process_one_record,
                     uid=r["uid"],
@@ -1196,18 +1240,22 @@ def main():
             while futures:
                 done, _ = wait(futures, return_when=FIRST_COMPLETED)
                 collect_done(done)
+        fout.flush()
+        os.fsync(fout.fileno())
 
     log.info("→ %s", args.output_file)
     log.info("处理完成：reverse 初稿 pass %d，fix 后 pass %d，fix 后仍 fail %d，错误 %d",
              counters["reverse_pass"], counters["reverse_fixed"], counters["reverse_fail"],
              counters["error"])
     log.info("总计写出 %d 条：交集 %d + 筛掉 %d + 差集 %d",
-             complete_count + filtered_count + len(todo_offsets),
-             complete_count, filtered_count, len(todo_offsets))
-    if input_count == complete_count + filtered_count + len(todo_offsets):
+             n_written, complete_count, filtered_count, todo_count)
+    if input_count == n_written:
         log.info("输入输出数目匹配")
+        history_backup_path.unlink(missing_ok=True)
+        pending_path.unlink(missing_ok=True)
     else:
-        log.info("输入输出数目不匹配！！！")
+        log.error("输入输出数目不匹配，保留恢复备份：%s 和 %s",
+                  history_backup_path, pending_path)
 
 
 if __name__ == "__main__":

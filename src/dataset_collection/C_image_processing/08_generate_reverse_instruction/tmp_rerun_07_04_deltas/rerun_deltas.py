@@ -1,6 +1,14 @@
 # encoding=utf-8
 """单模型 generate + 多模型投票式 review + 单模型 fix，循环审查 tgt → src 的反向指令。
 
+文件用途与用法：
+  对指定数据集和子集运行非分片的 07/04 delta 反向指令流程；按 UID 和目标图路径
+  复用已有完整结果，执行时逐条保存，支持中断后续跑。默认只预览待处理数量，不调用模型。
+  先在本目录上级（08_generate_reverse_instruction）运行：
+    python tmp_rerun_07_04_deltas/rerun_deltas.py --dataset imgedit --subset action
+  确认后加 --execute 执行；可用 --generator_engine、--review_models、--fix_model、
+  --max_fix_retries、--workers 和 --max_image_size 设置模型、并发及图片缩放。
+
 三个阶段，一次调用里完成：
 
   1. **单模型 generate reverse** —— 读取 07 已选出的真实目标图 tgt、原图 src，
@@ -491,7 +499,8 @@ def make_generate_reverse_verifier():
 # 2. 生成反向指令（06 已有正向指令，08 需要先生成反向初稿）
 # ---------------------------------------------------------------------------
 
-def generate_reverse_instruction(instruction, image_paths, generator_engine, interaction_logger):
+def generate_reverse_instruction(instruction, image_paths, generator_engine, interaction_logger,
+                                 max_image_size=None):
     """生成一次 tgt → src 的反向初稿及逐项源/目标状态清单。"""
     prompt = GENERATE_REVERSE_PROMPT.format(forward_instruction=instruction)
     return call_mllm_refine(
@@ -501,6 +510,7 @@ def generate_reverse_instruction(instruction, image_paths, generator_engine, int
         post_verification_func=make_generate_reverse_verifier(),
         interaction_logger=interaction_logger,
         logger_stage="generate_reverse",
+        max_image_size=max_image_size,
     )
 
 
@@ -580,7 +590,7 @@ def verify_judge_reverse_response(json_obj, restored_state=None,
 
 
 def judge_single_model(instruction, reverse_instruction, restored_state, image_paths,
-                       model, interaction_logger, attempt):
+                       model, interaction_logger, attempt, max_image_size=None):
     """用单个模型逐项判定当前 reverse 指令。"""
     return call_mllm_refine(
         prompt=build_judge_prompt(instruction, reverse_instruction, restored_state),
@@ -592,19 +602,20 @@ def judge_single_model(instruction, reverse_instruction, restored_state, image_p
         interaction_logger=interaction_logger,
         logger_stage="judge_reverse",
         logger_round_info={"attempt": attempt},
+        max_image_size=max_image_size,
     )
 
 
 
 
 def judge_reverse_with_ensemble(instruction, reverse_instruction, restored_state, image_paths,
-                                review_models, interaction_logger, attempt):
+                                review_models, interaction_logger, attempt, max_image_size=None):
     """多模型投票式 review，逐项汇总，结构与 06/04 的 ensemble 函数一致。"""
     model_results = []
     for model in review_models:
         judge_info = judge_single_model(
             instruction, reverse_instruction, restored_state, image_paths,
-            model, interaction_logger, attempt)
+            model, interaction_logger, attempt, max_image_size=max_image_size)
         model_results.append({"model": model, **judge_info})
 
     if not model_results:
@@ -750,7 +761,7 @@ def verify_fix_reverse_response(json_obj, n_steps=None, original_steps=None, **k
 
 
 def fix_reverse_instruction(instructions, instruction, image_paths, judge_info,
-                            fix_model, interaction_logger, attempt):
+                            fix_model, interaction_logger, attempt, max_image_size=None):
     """用单个模型改写 reverse 指令。"""
     return call_mllm_refine(
         prompt=build_fix_prompt(instructions, instruction, judge_info),
@@ -762,6 +773,7 @@ def fix_reverse_instruction(instructions, instruction, image_paths, judge_info,
         interaction_logger=interaction_logger,
         logger_stage="fix_reverse",
         logger_round_info={"attempt": attempt},
+        max_image_size=max_image_size,
     )
 
 
@@ -771,7 +783,7 @@ def fix_reverse_instruction(instructions, instruction, image_paths, judge_info,
 
 def process_one_record(uid, src_image_path, tgt_image_path, instruction,
                        generator_engine, review_models, fix_model, max_fix_retries,
-                       existing_reverse_info=None):
+                       existing_reverse_info=None, max_image_size=None):
     """
     处理单条记录：生成 reverse → 多模型 review → 单模型 fix（循环）
 
@@ -889,7 +901,8 @@ def process_one_record(uid, src_image_path, tgt_image_path, instruction,
     else:
         log.info("  [%s] generate reverse（用 %s）...", uid, generator_engine)
         generate_info = generate_reverse_instruction(
-            instruction, image_paths, generator_engine, interaction_logger)
+            instruction, image_paths, generator_engine, interaction_logger,
+            max_image_size=max_image_size)
         instructions = [generate_info["instruction"]]
         restored_state = generate_info["restored_state"]
 
@@ -903,7 +916,8 @@ def process_one_record(uid, src_image_path, tgt_image_path, instruction,
     log.info("  [%s] review 原始指令（%d 个模型）...", uid, len(review_models))
 
     judge_info = judge_reverse_with_ensemble(
-        instruction, instructions[0], restored_state, image_paths, review_models, interaction_logger, 0
+        instruction, instructions[0], restored_state, image_paths, review_models, interaction_logger, 0,
+        max_image_size=max_image_size
     )
 
     # 记录第 0 轮历史
@@ -975,7 +989,7 @@ def process_one_record(uid, src_image_path, tgt_image_path, instruction,
         log.info("  [%s] fix #%d（用 %s）...", uid, attempt, fix_model)
         fix_result = fix_reverse_instruction(
             current_instructions, instruction, image_paths, judge_info,
-            fix_model, interaction_logger, attempt
+            fix_model, interaction_logger, attempt, max_image_size=max_image_size
         )
 
         log.info("  [%s] fix #%d 完成: %s", uid, attempt,
@@ -990,7 +1004,7 @@ def process_one_record(uid, src_image_path, tgt_image_path, instruction,
         log.info("  [%s] review fix #%d 后的指令（%d 个模型）...", uid, attempt, len(review_models))
         judge_info = judge_reverse_with_ensemble(
             instruction, current_instructions[0], restored_state, image_paths,
-            review_models, interaction_logger, attempt
+            review_models, interaction_logger, attempt, max_image_size=max_image_size
         )
 
         # 记录这一轮的历史
@@ -1093,106 +1107,178 @@ def reverse_tgt_path(record):
 
 
 
+def merge_history_files(output_file, resume_file, merged_file):
+    """Merge history: formal output has priority; resume fills absent UIDs."""
+    output_uids = set()
+    with open(merged_file, "w", encoding="utf-8") as target:
+        if Path(output_file).exists():
+            with open(output_file, "r", encoding="utf-8") as source:
+                for line in source:
+                    if not line.strip():
+                        continue
+                    record = json.loads(line)
+                    uid = record.get("uid")
+                    if uid is not None:
+                        output_uids.add(uid)
+                    target.write(json.dumps(record, ensure_ascii=False) + "\n")
+        seen_uids = set(output_uids)
+        if Path(resume_file).exists():
+            with open(resume_file, "r", encoding="utf-8") as source:
+                for line in source:
+                    if not line.strip():
+                        continue
+                    record = json.loads(line)
+                    uid = record.get("uid")
+                    if uid not in seen_uids:
+                        target.write(json.dumps(record, ensure_ascii=False) + "\n")
+                        if uid is not None:
+                            seen_uids.add(uid)
+        target.flush()
+        os.fsync(target.fileno())
+
+
+def index_jsonl_offsets(path):
+    offsets = {}
+    with open(path, "rb") as stream:
+        while True:
+            offset = stream.tell()
+            raw = stream.readline()
+            if not raw:
+                break
+            if not raw.endswith(b"\n"):
+                break
+            if raw.strip():
+                record = json.loads(raw)
+                uid = record.get("uid")
+                if uid is not None:
+                    offsets[uid] = offset
+    return offsets
+
+
 def main():
     ap = argparse.ArgumentParser(description="07/04 tgt-path delta rerun using the 08/01 pipeline (unsharded)")
     ap.add_argument("--dataset", required=True, choices=("pico", "imgedit", "omniedit_original", "gie"))
     ap.add_argument("--subset", required=True)
     ap.add_argument("--execute", action="store_true")
     ap.add_argument("--image_key", default="real_image_ref")
-    ap.add_argument("--generator_engine", default="gpt-6-sol-tiantoken")
+    ap.add_argument("--generator_engine", default="gpt-6.1-sol-tiantoken")
     # ap.add_argument("--generator_engine", default="deepseek-v4.1-flash-1017")
     # ap.add_argument("--review_models", default="deepseek-v4.1-flash-1017,gemini-3.8-flash,gpt-6.2-sol-tiantoken")
-    # ap.add_argument("--review_models", default="deepseek-v4.1-flash-1017,gemini-3.8-flash,gpt-6.2-sol-tiantoken")
-    ap.add_argument("--review_models", default="qwen3.8-flash,MiniMax-M3.1-Flash,gpt-6.2-sol-tiantoken")
-    ap.add_argument("--fix_model", default="gpt-6-sol-tiantoken")
+    # ap.add_argument("--review_models", default="deepseek-v4.1-flash-1017,qwen3.8-flash,gpt-6.2-sol-tiantoken")
+    ap.add_argument("--review_models", default="gemini-3.8-flash,MiniMax-M3.1-Flash,gpt-6.2-sol-tiantoken")
+    ap.add_argument("--fix_model", default="gpt-6.1-sol-tiantoken")
     # ap.add_argument("--fix_model", default="deepseek-v4.1-flash-1017")
     ap.add_argument("--max_fix_retries", type=int, default=6)
     ap.add_argument("--min_short_side", type=int, default=512)
     ap.add_argument("--min_aesthetic_clip", type=float, default=5.5)
     ap.add_argument("--min_aesthetic_portrait", type=int, default=7)
     ap.add_argument("--workers", type=int, default=10)
+    ap.add_argument("--max_image_size", type=int, default=None,
+                    help="模型调用前将图片最长边缩放到该尺寸；默认不缩放")
     args = ap.parse_args()
 
-    if args.workers < 1:
-        ap.error("--workers must be positive")
+    if args.workers < 1 or args.max_fix_retries < 0:
+        ap.error("--workers must be positive and --max_fix_retries must be non-negative")
+    if args.max_image_size is not None and args.max_image_size < 1:
+        ap.error("--max_image_size must be positive")
     input_path, output_path, images_dir = dataset_paths(args.dataset, args.subset)
     if not input_path.is_file():
         raise FileNotFoundError(input_path)
     if not output_path.is_file():
         raise FileNotFoundError(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
 
     review_models = [m.strip() for m in args.review_models.split(",") if m.strip()]
     if not review_models:
         raise ValueError("--review_models 不能为空")
 
-    existing_offsets = {}
-    existing_file = output_path.open("rb")
-    while True:
-        offset = existing_file.tell()
-        line = existing_file.readline()
-        if not line:
-            break
-        if line.strip():
-            record = json.loads(line)
-            if "uid" in record:
-                existing_offsets[record["uid"]] = offset
-    log.info("输出文件已有 %d 条记录", len(existing_offsets))
+    timestamp = int(time.time())
+    out_path_tmp = Path(f"{output_path}.tmp_{timestamp}")
+    history_backup_path = Path(f"{output_path}.resume.jsonl")
+    history_backup_tmp_path = Path(f"{history_backup_path}.tmp_{timestamp}")
+    pending_path = Path(f"{output_path}.pending_{timestamp}.jsonl")
 
-    out_path_tmp = Path(f"{output_path}.tmp_{int(time.time())}")
-    input_count = filtered_count = reused_count = 0
-    todo_records = []
-    with input_path.open("rb") as fin, out_path_tmp.open("w", encoding="utf-8") as fout:
-        for line in fin:
-            if not line.strip():
+    # Follow 07/04's recovery order: formal rows win; resume fills rows that
+    # were absent after an interrupted run. Keep the merged copy until the next
+    # invocation has fully written all input UIDs.
+    merge_history_files(output_path, history_backup_path, history_backup_tmp_path)
+    if args.execute:
+        os.replace(str(history_backup_tmp_path), str(history_backup_path))
+        history_path = history_backup_path
+    else:
+        history_path = history_backup_tmp_path
+    existing_offsets = index_jsonl_offsets(history_path)
+    log.info("历史输出/恢复文件已有 %d 条 UID", len(existing_offsets))
+
+    input_count = filtered_count = reused_count = pending_count = 0
+    staged_count = 0
+    with history_path.open("rb") as history_file, input_path.open("rb") as fin, out_path_tmp.open("w", encoding="utf-8") as fout, pending_path.open("w", encoding="utf-8") as pending:
+        for raw in fin:
+            if not raw.strip():
                 continue
-            record = json.loads(line)
+            record = json.loads(raw)
             input_count += 1
             _, filtered, _ = filter_records(
                 [record], args.min_short_side, args.min_aesthetic_clip,
                 args.min_aesthetic_portrait, log_stats=False)
             if filtered:
-                filtered_count += 1
                 fout.write(json.dumps(record, ensure_ascii=False) + "\n")
+                staged_count += 1
+                filtered_count += 1
                 continue
 
             current_tgt = get_best_qualified_target_image_path(record)
             previous = None
-            old_offset = existing_offsets.get(record.get("uid"))
-            if old_offset is not None:
-                existing_file.seek(old_offset)
-                previous = json.loads(existing_file.readline())
+            previous_offset = existing_offsets.get(record.get("uid"))
+            if previous_offset is not None:
+                history_file.seek(previous_offset)
+                previous = json.loads(history_file.readline())
             previous_reverse = (previous or {}).get("reverse_info")
             previous_verdict = ((previous_reverse or {}).get("summary") or {}).get("reverse_verdict")
-            if (isinstance(previous_reverse, dict)
+            if (has_complete_field(previous)
+                    and isinstance(previous_reverse, dict)
                     and reverse_tgt_path(previous) == current_tgt
                     and previous_verdict == "pass"):
                 output_record = dict(record)
                 output_record["reverse_info"] = previous_reverse
                 fout.write(json.dumps(output_record, ensure_ascii=False) + "\n")
+                staged_count += 1
                 reused_count += 1
             else:
-                todo_records.append((record, previous_reverse if isinstance(previous_reverse, dict) else None))
+                # Pending rows stay in a separate durable file. Keep the prior
+                # reverse result in the pending record so an API failure cannot erase it.
+                if isinstance(previous_reverse, dict):
+                    record["reverse_info"] = previous_reverse
+                pending.write(json.dumps(record, ensure_ascii=False) + "\n")
+                pending_count += 1
         fout.flush()
         os.fsync(fout.fileno())
-    existing_file.close()
+        pending.flush()
+        os.fsync(pending.fileno())
 
     log.info("读入 %d 条记录；筛掉 %d，复用 %d，需要处理 %d",
-             input_count, filtered_count, reused_count, len(todo_records))
+             input_count, filtered_count, reused_count, pending_count)
     if not args.execute:
         out_path_tmp.unlink(missing_ok=True)
+        pending_path.unlink(missing_ok=True)
+        if history_path == history_backup_tmp_path:
+            history_backup_tmp_path.unlink(missing_ok=True)
         log.info("Dry run only; no output was changed. Add --execute to call models and write output.")
         return
 
+    # Commit the complete reusable/filtered stage atomically. The .resume copy
+    # and .pending file remain until every input UID is back in the formal file.
     os.replace(str(out_path_tmp), output_path)
-    log.info("开始处理 %d 条记录...", len(todo_records))
     counters = {"reverse_pass": 0, "reverse_fail": 0, "reverse_fixed": 0, "error": 0}
-    with output_path.open("a", encoding="utf-8") as fout:
+    appended_count = 0
+    log.info("开始处理 %d 条记录...", pending_count)
+    with pending_path.open("r", encoding="utf-8") as todo, output_path.open("a", encoding="utf-8") as fout:
         with ThreadPoolExecutor(max_workers=args.workers) as pool:
             futures = {}
             completed = 0
 
             def collect_done(done):
-                nonlocal completed
+                nonlocal completed, appended_count
                 for future in done:
                     record = futures.pop(future)
                     completed += 1
@@ -1209,9 +1295,14 @@ def main():
                         message = "处理失败：%s" % exc
                     fout.write(json.dumps(record, ensure_ascii=False) + "\n")
                     fout.flush()
-                    log.info("[%d/%d] %s: %s", completed, len(todo_records), record.get("uid"), message)
+                    appended_count += 1
+                    log.info("[%d/%d] %s: %s", completed, pending_count, record.get("uid"), message)
 
-            for record, prior_reverse_info in todo_records:
+            for line in todo:
+                if not line.strip():
+                    continue
+                record = json.loads(line)
+                prior_reverse_info = record.get("reverse_info") if isinstance(record.get("reverse_info"), dict) else None
                 future = pool.submit(
                     process_one_record,
                     uid=record["uid"],
@@ -1223,6 +1314,7 @@ def main():
                     fix_model=args.fix_model,
                     max_fix_retries=args.max_fix_retries,
                     existing_reverse_info=prior_reverse_info,
+                    max_image_size=args.max_image_size,
                 )
                 futures[future] = record
                 if len(futures) >= 2 * args.workers:
@@ -1231,13 +1323,23 @@ def main():
             while futures:
                 done, _ = wait(futures, return_when=FIRST_COMPLETED)
                 collect_done(done)
+        fout.flush()
+        os.fsync(fout.fileno())
 
+    written_count = staged_count + appended_count
     log.info("处理完成：初稿 pass %d，fix 后 pass %d，仍 fail %d，错误 %d",
              counters["reverse_pass"], counters["reverse_fixed"],
              counters["reverse_fail"], counters["error"])
-    log.info("总计写出 %d 条：筛掉 %d + 复用 %d + 重跑 %d",
-             filtered_count + reused_count + len(todo_records), filtered_count,
-             reused_count, len(todo_records))
+    log.info("总计写出 %d 条：复用/筛掉 %d + 差集 %d",
+             written_count, staged_count, appended_count)
+    if written_count == input_count:
+        history_backup_path.unlink(missing_ok=True)
+        pending_path.unlink(missing_ok=True)
+        log.info("输入输出数目匹配；已清理恢复文件 %s 和待处理文件 %s",
+                 history_backup_path, pending_path)
+    else:
+        log.error("输入输出数目不匹配，保留恢复文件 %s 和待处理文件 %s",
+                  history_backup_path, pending_path)
 
 
 if __name__ == "__main__":

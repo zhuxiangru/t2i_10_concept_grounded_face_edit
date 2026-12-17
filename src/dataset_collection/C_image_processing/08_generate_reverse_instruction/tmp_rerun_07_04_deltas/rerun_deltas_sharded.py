@@ -1,6 +1,16 @@
 # encoding=utf-8
 """单模型 generate + 多模型投票式 review + 单模型 fix，循环审查 tgt → src 的反向指令。
 
+文件用途与用法：
+  为 07/04 delta 流程准备独立分片、运行单片并把完成的结果合并回 08 输出。
+  在本目录上级（08_generate_reverse_instruction）按顺序运行，例如：
+    python tmp_rerun_07_04_deltas/rerun_deltas_sharded.py --dataset imgedit --subset action --action prepare
+    python tmp_rerun_07_04_deltas/rerun_deltas_sharded.py --dataset imgedit --subset action --action run --part 1
+    python tmp_rerun_07_04_deltas/rerun_deltas_sharded.py --dataset imgedit --subset action --action status
+    python tmp_rerun_07_04_deltas/rerun_deltas_sharded.py --dataset imgedit --subset action --action merge
+  run 中断后用相同 work_id 和 part 重跑；非分片参数可在 run 时通过模型、workers、
+  max_fix_retries、max_image_size 等选项指定。具体选项见 --help。
+
 三个阶段，一次调用里完成：
 
   1. **单模型 generate reverse** —— 读取 07 已选出的真实目标图 tgt、原图 src，
@@ -865,7 +875,8 @@ def process_one_record(uid, src_image_path, tgt_image_path, instruction,
     prior_generate_info = (existing_reverse_info or {}).get("generate_info") or {}
     prior_instruction = prior_summary.get("instruction")
     prior_restored_state = prior_generate_info.get("restored_state")
-    if isinstance(prior_instruction, str) and prior_instruction.strip():
+    can_reuse_prior_instruction = isinstance(prior_instruction, str) and bool(prior_instruction.strip())
+    if can_reuse_prior_instruction:
         if not isinstance(prior_restored_state, list) or not prior_restored_state:
             prior_restored_state = ((existing_reverse_info or {}).get("judge_info") or {}).get("restored_state")
         if not isinstance(prior_restored_state, list) or not prior_restored_state:
@@ -877,10 +888,9 @@ def process_one_record(uid, src_image_path, tgt_image_path, instruction,
                     prior_restored_state = parsed.get("restored_state")
                     if isinstance(prior_restored_state, list) and prior_restored_state:
                         break
-        if not isinstance(prior_restored_state, list) or not prior_restored_state:
-            raise ValueError(
-                "Existing reverse instruction is present, but its restored_state is unavailable; "
-                "skipping generation as requested and stopping this record")
+        can_reuse_prior_instruction = isinstance(prior_restored_state, list) and bool(prior_restored_state)
+
+    if can_reuse_prior_instruction:
         log.info("  [%s] 复用已有 reverse instruction，跳过 generate，直接 review", uid)
         generate_info = prior_generate_info
         if not generate_info:
@@ -892,6 +902,8 @@ def process_one_record(uid, src_image_path, tgt_image_path, instruction,
         instructions = [prior_instruction]
         restored_state = prior_restored_state
     else:
+        if isinstance(prior_instruction, str) and prior_instruction.strip():
+            log.warning("  [%s] Existing reverse instruction has no restored_state; regenerate reverse draft", uid)
         log.info("  [%s] generate reverse（用 %s）...", uid, generator_engine)
         generate_info = generate_reverse_instruction(
             instruction, image_paths, generator_engine, interaction_logger,
@@ -1368,14 +1380,14 @@ def sharded_main():
     ap.add_argument("--max_shards", type=int, default=15)
     ap.add_argument("--shard_size", type=int, default=1000,
                     help="目标每片待处理记录数；少于此数量时自动使用单片")
-    ap.add_argument("--workers", type=int, default=10)
+    ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--max_image_size", type=int, default=None,
                     help="可选：缩放请求图片，使宽高均不超过该值")
     ap.add_argument("--generator_engine", default="gpt-6.1-sol-tiantoken")
     # ap.add_argument("--generator_engine", default="deepseek-v4.1-flash-1214")
     # ap.add_argument("--review_models", default="qwen3.8-flash,MiniMax-M3.1-Flash,gpt-6.2-sol-tiantoken")
-    # ap.add_argument("--review_models", default="qwen3.8-flash,gemini-3.8-flash,gpt-6.2-sol-tiantoken")
-    ap.add_argument("--review_models", default="gemini-3.8-flash,MiniMax-M3.1-Flash,gpt-6.2-sol-tiantoken")
+    ap.add_argument("--review_models", default="qwen3.8-flash,gemini-3.8-flash,gpt-6.1-sol-tiantoken")
+    # ap.add_argument("--review_models", default="gemini-3.8-flash,MiniMax-M3.1-Flash,gpt-6.2-sol-tiantoken")
     ap.add_argument("--fix_model", default="gpt-6.1-sol-tiantoken")
     # ap.add_argument("--fix_model", default="deepseek-v4.1-flash-1214")
     ap.add_argument("--max_fix_retries", type=int, default=4)
