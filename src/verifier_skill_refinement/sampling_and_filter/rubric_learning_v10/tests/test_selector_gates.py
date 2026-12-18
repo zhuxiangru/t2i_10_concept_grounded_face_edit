@@ -5,7 +5,6 @@ import sys,tempfile,unittest
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from src.orchestrator.dataset_selector import select_candidates
-from src.orchestrator.preference import SELECTION_VERSION
 runner=importlib.import_module('src.orchestrator.run_one_sample')
 
 def row(score,c=False,e=False,p=False):
@@ -56,7 +55,4 @@ class SelectorGateTest(unittest.TestCase):
   self.assertEqual(select_candidates({0:candidate(5.5,8,8)}),{'best':[0],'best_qualified':[0]})
  def test_custom_threshold_gap_above_one(self):
   self.assertEqual(select_candidates({0:candidate(5,8,8)},C_threshold=7),{'best':[0],'best_qualified':[]})
- def test_selection_version(self):
-  self.assertEqual(SELECTION_VERSION,'max_gap_single_defect_e_band_p_v2')
-
 if __name__=='__main__':unittest.main()

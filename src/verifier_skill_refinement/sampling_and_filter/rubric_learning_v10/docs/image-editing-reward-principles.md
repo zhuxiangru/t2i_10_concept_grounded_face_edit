@@ -225,7 +225,21 @@ key = (
 
 如果 D 改为 8、8、8，排序键仍是 `(0, 0, 0)`，与 8、9、10 并列。该规则刻意把达到目标后的 C/E/P 分数视为同等满足，不再区分 8、9、10。这个性质避免奖励模型为追求更高 C 分而做更强、更夸张的编辑；同时也意味着该缺口排序本身不能在所有要求都达到 8 后继续挑选更美观的图片。
 
-#### 如何从排序变成 RL reward
+#### 代码变量命名
+
+实现中保留有语义的变量名，避免三元组只剩下位置含义：
+
+```python
+per_question_gaps = [...]
+maximum_gap = max(per_question_gaps, default=0.0)
+deficient_question_count = sum(gap > 0 for gap in per_question_gaps)
+total_gap = sum(per_question_gaps)
+return maximum_gap, deficient_question_count, total_gap
+```
+
+这三个值只描述 RL 的逐题缺口比较。数据筛选另行返回 `(maximum_threshold_gap, deficient_question_count, edit_visual_quality_mean, preserve_quality_mean)`，即 `(D,N,E,P)`；不能把 reward 三元组当成数据筛选 rating。
+
+### 如何从排序变成 RL reward
 
 当前的初版接口在同一 RL rollout/group 内逐图计算排序键，再按字典序确定次序；不把三项加权求和，以免后项补偿前项。随后把排序位置线性映射到 [0,1]：最佳为 1、最差为 0、并列候选按其占据名次的平均位置取相同 reward；评估失败或不完整的候选暂给 0 并列在末尾。这样排序只表达偏好次序，名次间默认等距，不表达原始缺口大小差异。
 
@@ -286,8 +300,8 @@ key = (
 当前实现先保留现有 Q/C 阈值及 E 组内容差，不将本文的固定分档方案直接替换上线：
 
 - `atomic_answers_generator.py`：原子视觉评估。
-- `rubric_aggregator.py` 的 `rating()`：返回 `(Q缺口(max,sum), C缺口总和, E均分, P均分)`；Q/C 缺口直接用现有阈值减逐题分数并截断至零，E/P 沿用 0～1 均分。前两项越小越好，后两项越大越好。这是当前实现的四元组，不是上文固定分档后的全损失元组。
-- `preference.py`：先比较 Q 缺口；存在 Q 缺口时平局即停止。没有 Q 缺口时，比较 C 缺口，再使用旧 E 四分位距容差，最后比较 P。E 容差依赖当前层候选集合，因此接口接收候选集合，不是独立两两比较。
+- `rubric_aggregator.py` 的数据筛选聚合器返回 `(D,N,E,P)`：D 是最大适用阈值缺口，N 是缺口题数，之后才用 E 的 IQR 邻域和 P。RL 使用独立的 `RewardQuestionGapRatingAggregator`，只返回最大缺口、缺口题数、缺口总和三元组，不返回也不读取 Q/C/E/P 聚合值。
+- `dataset_selector.py`：先比较 Q 缺口；存在 Q 缺口时平局即停止。没有 Q 缺口时，比较 C 缺口，再使用旧 E 四分位距容差，最后比较 P。E 容差依赖当前层候选集合，因此接口接收候选集合，不是独立两两比较。
 - `dataset_selector.py`：返回 `best`、`best_qualified` 两个候选索引列表，只包含并列最优，内部顺序不代表排名。合格要求 Q/C 缺口均为零。
 
 `run_one_sample.py` 调用筛选层；评估出错的候选不参与比较。旧 `best_tgt_index/path` 暂保留为 `best_qualified` 首项的展示兼容字段。GRPO advantage 尚未实现。

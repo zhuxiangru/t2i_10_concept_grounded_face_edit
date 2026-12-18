@@ -31,7 +31,7 @@ canny_black。图像含义见[辅助图说明](AUXILIARY_IMAGES.md)。
 
 ```python
 {"results": [...], "score": {"Q": True, "C": True, "E": 0.8, "P": 0.9},
- "rating": [max_gap, deficient_question_count, E_mean, P_mean],
+ "rating": [maximum_threshold_gap, deficient_question_count, edit_visual_quality_mean, preserve_quality_mean],
  "image_paths": {"source": src_path, "target": tgt_path, "chroma_change": "...", ...}}
 ```
 
@@ -124,7 +124,7 @@ bbox 使用相对整图的 0–1000 整数坐标，存为 `[[x1,y1,x2,y2], ...]`
 
 - 阈值：Q=5、C=6、E=6、P=6。
 - 每题门槛是 Q 与该题适用 C/E/P 门槛的最大值。
-- D 是所有题最大门槛缺口；N 是低于适用门槛的不同原子题数，多维同题只计一次。
+- `maximum_threshold_gap`（D）是所有题最大适用门槛缺口；`deficient_question_count`（N）是低于适用门槛的不同原子题数，多维同题只计一次。
 - 排序依次最小化 D、最小化 N、比较 E（IQR 容差）、比较 P。
 - best 在所有完整候选中选择；best_qualified 在合格子集中用相同排序。
 - 严格合格要求 D=0；仅为缓冲 MLLM 评分误差，操作性 best_qualified 另容忍 D≤1、N=1 且所有题 Q≥5。Q 是不能容忍的底线，缺口题仍记为未严格达标。

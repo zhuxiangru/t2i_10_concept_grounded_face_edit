@@ -1,13 +1,13 @@
 """Rank-based scalar rewards for RL image-editing candidate groups.
 
-This module is intentionally separate from dataset_selector.py and
-preference.py. Data selection uses operational gates and its own E/P ordering;
+This module is intentionally separate from dataset_selector.py. Data selection uses operational gates and its own E/P ordering;
 RL compares every successfully scored candidate by a fixed target-gap tuple.
 """
 from collections.abc import Mapping
 import math
 from numbers import Real
 from typing import Any
+from .rubric_aggregator import RewardQuestionGapRatingAggregator
 
 
 def select_candidates_rl_reward(
@@ -20,11 +20,9 @@ def select_candidates_rl_reward(
 ) -> list[float]:
     """Order a candidate group and assign normalized ordinal rewards.
 
-    For each atomic question, Q_threshold is always applicable; the C/E/P
-    threshold for each flagged dimension is also applicable. Its gap is the
-    positive difference between the highest applicable threshold and its
-    ``quality_score``. A question tagged with multiple dimensions is counted
-    once. Sort scored candidates by the
+    For each atomic question, the common reward target is Q_threshold. CEP
+    tags and C/E/P thresholds are deliberately ignored. Its gap is the
+    positive difference between that target and ``quality_score``. Sort scored candidates by the
     lexicographic key ``(maximum gap, number of questions with a gap, sum of
     gaps)``; lower is better. No Q/C/E/P qualification gate is applied here:
     a group whose scores are all low can still provide relative learning signal.
@@ -38,8 +36,9 @@ def select_candidates_rl_reward(
     Args:
         candidate_results: Candidate index to a single-candidate result. Each
             result must contain per-question atomic answers in ``results``.
-        Q_threshold, C_threshold, E_threshold, P_threshold: Per-question
-            thresholds on the 0..10 score scale. Each defaults to 8.
+        Q_threshold: Common reward target on the 0..10 score scale.
+            The other threshold keywords remain accepted for API compatibility
+            but do not affect reward ordering.
 
     Returns:
         A list with one scalar reward per candidate, aligned with the insertion
@@ -54,14 +53,11 @@ def select_candidates_rl_reward(
     ):
         raise ValueError("Q/C/E/P thresholds must be finite numbers in [0, 10]")
 
+    rating_aggregator = RewardQuestionGapRatingAggregator(
+        Q_threshold, C_threshold, E_threshold, P_threshold
+    )
     comparison_keys: dict[int, tuple[float, int, float]] = {}
     excluded: dict[int, str] = {}
-    dimension_thresholds = (
-        ("correctness", float(C_threshold)),
-        ("edit_visual_quality", float(E_threshold)),
-        ("preserve_quality", float(P_threshold)),
-    )
-
     for index, candidate in candidate_results.items():
         if candidate is None:
             excluded[index] = "missing_candidate_result"
@@ -76,21 +72,9 @@ def select_candidates_rl_reward(
             excluded[index] = "missing_question_results"
             continue
 
-        gaps = []
         for row_number, row in enumerate(rows):
             if not isinstance(row, Mapping):
                 raise TypeError(f"candidate {index} results[{row_number}] must be a mapping")
-            usage = row.get("cep_usage")
-            if not isinstance(usage, Mapping):
-                raise ValueError(
-                    f"candidate {index} results[{row_number}] has no valid cep_usage"
-                )
-            applicable_thresholds = [float(Q_threshold)]
-            applicable_thresholds.extend(
-                threshold for dimension, threshold in dimension_thresholds
-                if usage.get(dimension) is True
-            )
-
             score = row.get("quality_score")
             if (not isinstance(score, Real) or isinstance(score, bool)
                     or not math.isfinite(float(score))
@@ -98,13 +82,7 @@ def select_candidates_rl_reward(
                 raise ValueError(
                     f"candidate {index} results[{row_number}].quality_score must be in [0, 10]"
                 )
-            gaps.append(max(0.0, max(applicable_thresholds) - float(score)))
-
-        comparison_keys[index] = (
-            max(gaps, default=0.0),
-            sum(gap > 0.0 for gap in gaps),
-            sum(gaps),
-        )
+        comparison_keys[index] = rating_aggregator.rating(rows)
 
     scored = sorted(comparison_keys, key=lambda index: (comparison_keys[index], index))
     failed = sorted(excluded)

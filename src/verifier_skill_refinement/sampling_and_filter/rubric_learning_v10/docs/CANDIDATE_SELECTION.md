@@ -1,4 +1,4 @@
-# 候选图选择：最大缺口、未达标题数、E 容差、P
+# 候选图选择：D/N 质量过滤、E 高位邻域、P 最终偏好
 
 统一门槛为 Q=5、C=6、E=6、P=6，适用于单候选和多候选。阈值用于逐题筛选，不改模型原始评分。
 
@@ -9,7 +9,49 @@
 3. D 和 N 都相同时，E 均分越高越优先，允许 IQR 容差。
 4. E 容差组内，P 均分越高越优先。
 
-这是先按 (D,N) 做字典序，再按 E 容差和 P 选胜者。N 只打破 D 相同的情况，不覆盖最大缺口优先级。
+这是一个面向 Top 1 的分阶段筛选过程：D 先过滤明显不合格候选；N 只在 D 相同的候选中提供有限的边界评分容忍；之后才按 E 的高位 IQR 邻域保留一组，最后按 P 选胜者。它不是把四项相加，也不是 RL 的 pairwise reward。
+
+## 代码变量与返回值
+
+`DataSelectionDNEPRatingAggregator.rating()` 在返回前明确计算以下变量：
+
+```python
+maximum_threshold_gap
+# D：所有题目中最大的适用阈值缺口
+deficient_question_count
+# N：有正缺口的不同原子题数量
+edit_visual_quality_mean
+# E：编辑视觉质量题平均分，除以 10 后为 0..1
+preserve_quality_mean
+# P：保留质量题平均分，除以 10 后为 0..1
+```
+
+返回值为：
+
+```python
+(maximum_threshold_gap, deficient_question_count,
+ edit_visual_quality_mean, preserve_quality_mean)
+```
+
+这四个位置分别对应 `(D,N,E,P)`。变量名保留在算法代码中，避免只看元组位置时忘记每一项的含义。
+
+`RewardQuestionGapRatingAggregator.rating()` 使用独立变量：
+
+```python
+maximum_gap
+deficient_question_count
+total_gap
+```
+
+返回 `(maximum_gap, deficient_question_count, total_gap)`。它不返回 E/P 均值，也不使用数据筛选的 DNEP 返回值。
+
+## 方法动机
+
+数据筛选的目标是从候选集合中找出最终 Top 1。项目的工作假设是，经过模型选型后多数候选已经基本完成编辑，欠编辑相对少，过编辑更常见。因此 D 先作为硬性质量过滤，排除最严重的单题短板；N 只在 D 相同的候选中继续过滤，并容忍极少数可能来自 MLLM 测量误差的边界缺口。D、N 之后留下的候选应至少达到基本质量边界。
+
+在这个集合中，E 表达人像编辑的视觉质量和美观偏好。采用 E 的 IQR 高位邻域可以保留一组稳定的高质量候选，避免一个噪声最高分直接决定结果；最后用 P 最高值选择保留内容最好、过编辑最少的候选。
+
+这解释了顺序 `D → N → E IQR → P`：先过滤质量，再表达偏好。它回答“谁是这一组候选中的 Top 1”。RL reward 的目标是比较任意两个候选，使用独立的三元组缺口排序，不能套用本筛选过程。
 
 ## 逐题缺口
 
@@ -80,11 +122,11 @@ Q=5、C=E=P=6：
 
 pipeline 的概念目标是先挡掉不合格候选，再从编辑完成度和保持度足够好的结果中偏好 E 美观，并尽量减少过编辑。当前代码的精确比较顺序仍是最大逐题缺口、未达标题数、E 均分 IQR 容差组、P 均分；它不是一个额外的硬性“先 C/P 分阶段过滤、再最大化 E”的实现。目标动机与实现顺序应在报告和论文中分别说明。
 
-RL 策略输出不能假定已达到这些门槛，因此其 reward/候选比较应独立设计，不默认沿用 07 的阈值或单题容忍。可以共用逐题评分定义，但需另行规定持续改进信号、目标饱和、欠编辑/过编辑处理、维度优先级及 advantage 映射。具体 RL 规则待校准，不由本选择器文档确定。
+RL reward 与本数据筛选器分开实现，不能假定 RL 候选已达到筛选门槛，也不沿用筛选的 E/P 均分排序或单题容忍。当前实现见 [RL reward selector](../src/orchestrator/reward_selector.py)：从逐题 `quality_score` 与统一 reward target 计算 `maximum_gap`、`deficient_question_count`、`total_gap`，按该三元组升序排序，再将名次映射为标量 reward。RL 使用统一 reward target 计算 `maximum_gap`、`deficient_question_count` 和 `total_gap`；不读取 `score`、数据筛选 `(D,N,E,P)` rating、E/P 均分或 CEP 标签。后续若改变持续改进信号、目标饱和、欠编辑/过编辑处理或 advantage 映射，应另行校准并记录。
 
 ## 接口和旧结果
 
-- RubricAggregator.rating() 返回 (max_gap, deficient_question_count, E_mean, P_mean)。旧格式 rating 必须从逐题答案重算。
+- `DataSelectionDNEPRatingAggregator.rating()` 返回 `(maximum_threshold_gap, deficient_question_count, edit_visual_quality_mean, preserve_quality_mean)`，即 `(D,N,E,P)`，只供数据筛选排序。旧格式 rating 必须从逐题答案重算。`RewardQuestionGapRatingAggregator.rating()` 返回 `(maximum_gap, deficient_question_count, total_gap)`，与此四元组分开。
 - select_candidates() 忽略旧的 score/rating/best，从逐题答案计算 best 和 best_qualified。
 - preferred_indices() 接受上述四项有限数值，按索引升序返回并列。
 - 规则版本为 max_gap_single_defect_e_band_p_v2。旧版缓存选择需要重算后才能作为当前结果使用。

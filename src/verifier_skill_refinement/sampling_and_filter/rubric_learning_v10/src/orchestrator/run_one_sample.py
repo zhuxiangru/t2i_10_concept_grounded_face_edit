@@ -20,9 +20,8 @@ from ..utils.llm_clients.interaction_logger import InteractionLogger
 
 from .image_inputs import AUXILIARY_DESCRIPTIONS, normalize_auxiliary_tools
 from .judge_one_pair import FullJudgeOnePair, SimpleJudgeOnePair
-from .rubric_aggregator import RubricAggregator
+from .rubric_aggregator import DataSelectionDNEPRatingAggregator, RewardQuestionGapRatingAggregator
 from .dataset_selector import select_candidates
-from .preference import SELECTION_VERSION, compute_epsilon_E  # 保留旧导入入口
 
 
 def run_one_sample(
@@ -58,7 +57,7 @@ def run_one_sample(
     {"uid": "example", "instruction": "Make the person smile",
      "src_path": "/data/source.jpg", "tgt_paths": ["/data/target1.png", "/data/target2.png"]}
     返回值保留 sample 全部字段，并加入模型配置、阈值、辅助图目录及：
-    {"results": [{"results": 逐题答案列表, "score": Q/C/E/P汇总, "rating": 选择排序元组, "image_paths": 图片角色路径}],
+    {"results": [{"results": 逐题答案列表, "rating": 用途对应的结果, "image_paths": 图片角色路径}],
      "best_tgt_path": 最佳候选绝对路径或None, "interactions": 完整交互记录}。
 
     题目配置由 AtomicQuestionsDeterminer 使用；judge_engine 是答案生成模型。
@@ -70,8 +69,8 @@ def run_one_sample(
     select_candidates_fun_handler 默认是数据筛选器 select_candidates；可传入其他候选选择器。
     默认筛选器接收当前阈值参数；自定义 handler 只接收候选索引到逐图评分结果的映射。
     best/best_qualified 为默认数据筛选器提供的并列最优候选索引列表，不代表内部排名。
-    候选排序只依据选择器从逐题答案计算的结果；保存的 score 汇总不参与选择。
-    best 在完整评分中选优；best_qualified 允许最多一道题缺口≤1，但全题须满足 Q。
+    数据筛选 rating 为 (D, N, E, P)；RL rating 为独立的最大缺口、缺口题数、缺口总和。
+    顶层不保存 score 字段。best_qualified 只包含 Q、C 均达标候选。
     best_tgt_path/index 是 best_qualified 首项的兼容展示字段。
     增量调用传入 existing_question_infos=上次结果["question_infos"] 和 existing_results=上次结果["results"]；
     按 image_paths.target 匹配，存在条目即复用，包括 error 条目，不依赖 best/rating。
@@ -124,7 +123,6 @@ def run_one_sample(
         "question_infos": question_infos,
         "question_review": None,
         "results": [],
-        "selection_version": SELECTION_VERSION,
         "best": [],
         "best_qualified": [],
         "best_tgt_path": None,
@@ -175,7 +173,8 @@ def run_one_sample(
             if not success:
                 result = {
                     "results": [],
-                    "score": None,
+        "rating_type": "data_selection_dnep",
+                    "rating": None,
                     "image_paths": {"source": sample["src_path"], "target": tgt_path},
                     "error": pair_reason,
                 }
@@ -183,10 +182,11 @@ def run_one_sample(
             result["mode"] = mode
 
         if not result.get("error") and result.get("results"):
-            aggregator = RubricAggregator(Q_threshold, C_threshold, effective_E_threshold, effective_P_threshold)
-            result["score"] = aggregator.score(aggregator.cep_aggregate(result["results"]))
             try:
-                result["rating"] = aggregator.rating(result["results"])
+                result["rating_type"] = "data_selection_dnep"
+                result["rating"] = DataSelectionDNEPRatingAggregator(
+                    Q_threshold, C_threshold, effective_E_threshold, effective_P_threshold
+                ).rating(result["results"])
             except ValueError as exc:
                 result = dict(result, error=str(exc), rating=None)
         if result.get("error"):
@@ -209,6 +209,15 @@ def run_one_sample(
     else:
         sample_result["rewards"] = selection
         best_tgt_index = None
+        for entry in results:
+            if entry.get("error") or not entry.get("results"):
+                entry["rating_type"] = "reward_question_gap"
+                entry["rating"] = None
+            else:
+                entry["rating_type"] = "reward_question_gap"
+                entry["rating"] = RewardQuestionGapRatingAggregator(
+                    Q_threshold, C_threshold, effective_E_threshold, effective_P_threshold
+                ).rating(entry["results"])
     best_tgt_path = (sample["tgt_paths"][best_tgt_index]
                      if best_tgt_index is not None else None)
 

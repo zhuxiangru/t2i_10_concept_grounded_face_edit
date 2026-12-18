@@ -12,7 +12,7 @@ from ..utils import logging_config  # noqa: F401  导入即完成日志配置，
 from .atomic_answers_generator import FullAtomicAnswersGenerator, SimpleAtomicAnswersGenerator
 from .atomic_questions_determiner import AtomicQuestionsDeterminer
 from .auxiliary_image_generator import AuxiliaryImageGenerator
-from .rubric_aggregator import RubricAggregator
+from .rubric_aggregator import DataSelectionDNEPRatingAggregator
 
 
 class FullJudgeOnePair:
@@ -71,12 +71,12 @@ class FullJudgeOnePair:
         question_infos: Sequence[Dict],
         auxiliary_tools: Sequence[str] | None = None,
     ) -> Tuple[Optional[Dict], bool, str]:
-        """使用调用方提供的共用题目 → 生成辅助图 → 生成并审查答案 → 聚合单对图片分数。
+        """使用调用方提供的共用题目 → 生成辅助图 → 生成并审查答案 → 生成数据筛选 rating。
 
         题目必须在调用本方法前生成并通过审查；同一 source 的全部候选共用一套题目。
         返回 (result, success, reason)，success 表示评估是否完成，不代表 Q/C 通过。
         result 为 {"results": 完整逐题答案列表,
-              "score": {"Q": True, "C": True, "E": 0.8, "P": 0.9},
+              "rating": {"Q": True, "C": True, "E": 0.8, "P": 0.9},
               "image_paths": {"source": "/data/source.jpg", "target": "/data/target.png", ...}}。
         题目流程未通过时返回失败原因；答案审查达到上限时使用最后答案继续聚合。
         本方法只评估一对图片，不比较或选择候选。
@@ -102,10 +102,11 @@ class FullJudgeOnePair:
             if not passed:
                 logging.warning("答案审查未通过，使用当前答案继续聚合：%s", reason)
 
-            # 【3. 聚合当前图片的分数，不重新判断题目或答案内容】
-            aggregator = RubricAggregator(Q_threshold, C_threshold, E_threshold, P_threshold)
-            score = aggregator.score(aggregator.cep_aggregate(results))
-            result = {"results": results, "score": score,
+            # 【3. 生成数据筛选专用 rating；reward rating 在 reward selector 中独立计算】
+            aggregator = DataSelectionDNEPRatingAggregator(Q_threshold, C_threshold,
+                                                            E_threshold, P_threshold)
+            result = {"results": results,
+                      "rating_type": "data_selection_dnep",
                       "rating": aggregator.rating(results), "image_paths": image_paths,
                       "answer_review": {"passed": passed, "reason": reason}}
             return result, True, "评估完成"
@@ -159,10 +160,11 @@ class SimpleJudgeOnePair:
             ).generate_answers(instruction, image_paths, question_infos)
             if not success:
                 return None, False, reason
-            aggregator = RubricAggregator(Q_threshold, C_threshold, E_threshold, P_threshold)
             result = {"results": results,
-                      "score": aggregator.score(aggregator.cep_aggregate(results)),
-                      "rating": aggregator.rating(results), "image_paths": image_paths,
+                      "rating_type": "data_selection_dnep",
+                      "rating": DataSelectionDNEPRatingAggregator(
+                          Q_threshold, C_threshold, E_threshold, P_threshold
+                      ).rating(results), "image_paths": image_paths,
                       "answer_review": {"passed": None, "reason": "Skipped in simple mode"}}
             return result, True, "评估完成"
         except Exception as error:

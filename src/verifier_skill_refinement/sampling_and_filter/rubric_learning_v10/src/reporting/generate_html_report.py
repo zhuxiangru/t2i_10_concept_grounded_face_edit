@@ -55,21 +55,40 @@ button { padding: 0.8rem; background: #38BDF8; border: none; border-radius: 6px;
 """
 
 
-def _render_scores(data: dict) -> str:
-    score = data["score"]
+def _render_rating(data: dict) -> str:
+    rating = data.get("rating")
+    rating_type = data.get("rating_type")
+    if rating_type == "reward_question_gap":
+        if not isinstance(rating, (tuple, list)) or len(rating) != 3:
+            return ""
+        maximum_gap, deficient_question_count, total_gap = rating
+        return (f'<div class="section"><h2>Reward question-gap rating</h2>'
+                f'<p>Maximum gap: {maximum_gap:.3f} · Questions with gaps: '
+                f'{deficient_question_count} · Total gap: {total_gap:.3f}</p></div>')
+    if rating_type == "data_selection_dnep":
+        if not isinstance(rating, (tuple, list)) or len(rating) != 4:
+            return ""
+        maximum_threshold_gap, deficient_question_count, edit_visual_quality_mean, preserve_quality_mean = rating
+        e_text = "Not applicable" if edit_visual_quality_mean is None else f"{edit_visual_quality_mean:.3f}"
+        p_text = "Not applicable" if preserve_quality_mean is None else f"{preserve_quality_mean:.3f}"
+        return (f'<div class="section"><h2>Data-selection D/N/E/P rating</h2>'
+                f'<p>D (maximum threshold gap): {maximum_threshold_gap:.3f} · '
+                f'N (deficient questions): {deficient_question_count} · '
+                f'E mean: {e_text} · P mean: {p_text}</p></div>')
+    # Historical reports may still contain the old dictionary representation.
+    if not isinstance(rating, dict):
+        return ""
     cards = []
     for layer, label in (("Q", "Hard gate: all questions"), ("C", "Correctness")):
-        qualified = score[layer]
-        cards.append(f'''<div class="qcep-card {'pass' if qualified else 'fail'}">
-            <div class="qcep-layer">{layer}</div>
-            <div class="qcep-status">{'✅ PASS' if qualified else '❌ FAIL'}</div>
-            <div>{label} &gt;= {data[f'{layer}_threshold']}</div></div>''')
+        qualified = rating[layer]
+        status = "pass" if qualified else "fail"
+        verdict = "✅ PASS" if qualified else "❌ FAIL"
+        cards.append(f'<div class="qcep-card {status}"><div class="qcep-layer">{layer}</div><div class="qcep-status">{verdict}</div><div>{label} &gt;= {data[f"{layer}_threshold"]}</div></div>')
     for layer, label in (("E", "Edit Quality"), ("P", "Preserve Quality")):
-        value = score[layer]
+        value = rating[layer]
         display = "Not applicable" if value is None else f"Score: {value:.3f}"
-        cards.append(f'''<div class="qcep-card"><div class="qcep-layer">{layer}</div>
-            <div class="qcep-status">{display}</div><div>{label}</div></div>''')
-    return '<div class="section"><h2>Q-C-E-P Layer Results</h2><div class="qcep-grid">' + ''.join(cards) + '</div></div>'
+        cards.append(f'<div class="qcep-card"><div class="qcep-layer">{layer}</div><div class="qcep-status">{display}</div><div>{label}</div></div>')
+    return '<div class="section"><h2>Historical Q-C-E-P Layer Results</h2><div class="qcep-grid">' + ''.join(cards) + '</div></div>'
 
 
 def _render_question(question: dict, image_paths: dict[str, str], Q_threshold: float | None) -> str:
@@ -147,11 +166,13 @@ def generate_html_report(
     """Display one saved candidate; E/P=None means no applicable questions."""
     data = sample_candidate_for_report(sample, candidate_index)
     uid = data["uid"]
-    has_scores = bool(data.get("score")) and not data.get("error")
-    qualified = data["score"]["Q"] and data["score"]["C"] if has_scores else None
+    has_rating = data.get("rating") is not None and not data.get("error")
+    data_selection = data.get("rating_type") == "data_selection_dnep"
+    qualified = (data["rating"]["Q"] and data["rating"]["C"]
+                 if has_rating and data_selection else None)
     verdict = ("pass" if qualified else "fail") if has_scores else "unavailable"
     final_verdict = ""
-    if has_scores:
+    if has_rating and data_selection:
         final_verdict = f'''<div class="final-verdict {verdict}">
             <h2>{'✅ QUALIFIED' if qualified else '❌ NOT QUALIFIED'}</h2>
             <p>{'This candidate passes Q and C layers.' if qualified else 'This candidate failed Q or C layer.'}</p>
@@ -167,7 +188,7 @@ def generate_html_report(
         _render_question(question, data["image_paths"], data.get("Q_threshold"))
         for question in data["results"]
     )
-    annotation = _render_annotation_form(uid, verdict) if annotate and has_scores else ''
+    annotation = _render_annotation_form(uid, verdict) if annotate and has_rating and data_selection else ''
     question_review = _render_question_review(sample["question_review"]) if "question_review" in sample else ''
     html = f'''<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
@@ -178,7 +199,7 @@ def generate_html_report(
         <div class="meta">UID: {escape(uid)}</div>
         <p>{escape(data['instruction'])}</p></div>
     {render_judge_evidence(data['image_paths'])}
-    {_render_scores(data) if has_scores else ""}
+    {_render_rating(data) if has_rating else ""}
     {answer_review}
     {question_review}
     <div class="section"><h2>Atomic Question Details</h2>{questions}</div>
